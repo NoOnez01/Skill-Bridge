@@ -5,16 +5,21 @@ import { fmtDate, avatar, aiLabel, scoreBox, notFound, verificationBadge, REVIEW
 import { me, personOf, eligibilityOf, creditOf, isBlocked, iBlocked, isVerified } from '../../selectors.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
 import { STATUS_LABEL } from '../../domain/hire.js';
-import { skillGraphPanel, profileFieldOf } from './skills.js';
+import { skillGraphPanel, profileFieldOf, assessedFields } from './skills.js';
+import { fieldById } from '../../data/skills/fields.js';
 
-// Skill graph next to the portfolio. Others don't see it when the owner hid it; the owner always does, with a note.
-function skillSection(state, p) {
-  const fieldId = profileFieldOf(state, p.id);
-  if (!fieldId) return '';
+// Skill graph next to the portfolio, with a switcher for every assessed field.
+// Others don't see it when the owner hid it; the owner always does, with a note.
+function skillSection(state, p, requestedField) {
+  const fields = assessedFields(state, p.id);
+  if (!fields.length) return '';
+  const fieldId = fields.includes(requestedField) ? requestedField : profileFieldOf(state, p.id);
   const own = state.session === p.id;
   const hidden = Boolean(state.skillPrefs?.[p.id]?.hideGraph);
   if (hidden && !own) return '';
-  return html`${hidden ? html`<p class="notice warn">กราฟทักษะนี้ซ่อนจากนายจ้างอยู่ เห็นเฉพาะคุณ</p>` : ''}${skillGraphPanel(state, p.id, fieldId, { forViewer: !own })}`;
+  return html`${hidden ? html`<p class="notice warn">กราฟทักษะนี้ซ่อนจากนายจ้างอยู่ เห็นเฉพาะคุณ</p>` : ''}
+    ${fields.length > 1 ? html`<div class="row wrap field-switch">${fields.map((f) => html`<a class="chip ${f === fieldId ? 'sponsor' : ''}" href="#/profile/${p.id}?field=${f}">${fieldById(f).name}</a>`)}</div>` : ''}
+    ${skillGraphPanel(state, p.id, fieldId, { forViewer: !own })}`;
 }
 
 function portfolio(state, uid) {
@@ -96,7 +101,7 @@ function safety(state, p) {
   </div>`;
 }
 
-export function renderProfile(state, id, now) {
+export function renderProfile(state, id, now, fieldId = null) {
   const p = personOf(state, id);
   if (!p) return String(notFound('โปรไฟล์นี้'));
   const e = p.kind === 'user' ? eligibilityOf(state, p.id, now) : null;
@@ -109,7 +114,7 @@ export function renderProfile(state, id, now) {
       <h1>${p.name}</h1><div class="row wrap">${badges}</div>
       <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p></div></div></header>
     <div class="two-col">
-      <div class="col">${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p) : ''}${p.kind === 'user' ? portfolio(state, p.id) : ''}${history(state, p)}</div>
+      <div class="col">${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? portfolio(state, p.id) : ''}${history(state, p)}</div>
       <div class="col">${creditPanel(state, p)}${safety(state, p)}</div>
     </div>`);
 }

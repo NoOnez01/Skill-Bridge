@@ -97,3 +97,13 @@ test('mock courses: 3–5 per field, axes belong to the field, from < to', () =>
     }
   }
 });
+
+test('keywords are specific enough for substring matching (3+ characters, no generic words)', () => {
+  const generic = ['แกน', 'ระดับ', 'ทุก', 'ตอบ', 'ข้อ', 'เชี่ยวชาญ', 'expert'];
+  for (const p of PROBLEMS) for (const [axis, words] of Object.entries(p.keywords)) {
+    for (const w of words) {
+      assert.ok([...w].length >= 3, `${p.id} ${axis} keyword too short: ${w}`);
+      assert.ok(!generic.includes(w.toLowerCase()), `${p.id} generic keyword: ${w}`);
+    }
+  }
+});

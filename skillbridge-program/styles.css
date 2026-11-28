@@ -711,3 +711,5 @@ a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible, .port-car
 .chip.conf-high { background: var(--ok-soft); color: var(--ok); }
 .reco { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
 .reco > li { display: grid; gap: 4px; }
+.field-switch { margin-bottom: 4px; }
+.field-switch .chip { text-decoration: none; }

@@ -1,2 +1,4 @@
 node_modules/
 .superpowers/
+test/e2e/out/
+__pycache__/

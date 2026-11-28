@@ -162,6 +162,9 @@ label.field-label { display: block; font-weight: 600; margin-bottom: 4px; }
 .profile { display: grid; gap: 24px; }
 @media (min-width: 760px) { .profile { grid-template-columns: minmax(0, 1fr) 300px; } }
 .credit-method { font-size: .88rem; color: var(--ink-soft); padding-left: 1.1em; margin: 8px 0 0; }
+.q { display: flex; justify-content: space-between; gap: 12px; font-size: .88rem; color: var(--ink-soft); }
+.q span:last-child { white-space: nowrap; color: var(--ink); font-weight: 600; }
+.profile aside h3 { margin-top: 16px; }
 .meter { height: 6px; background: var(--indigo-wash); border-radius: 3px; overflow: hidden; }
 .meter > span { display: block; height: 100%; background: var(--indigo); }
 

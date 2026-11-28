@@ -13,9 +13,10 @@ const store = createStore({ storage: safeStorage });
 const $ = (sel) => document.querySelector(sel);
 
 import { routes as workshopRoutes } from './ui/views/workshops.js';
+import { routes as profileRoutes } from './ui/views/profile.js';
 
 // First path segment → (state, params, query, now) → string.
-const routes = { ...workshopRoutes };
+const routes = { ...workshopRoutes, ...profileRoutes };
 
 const NAV = {
   user: [['workshops', 'Workshop'], ['profile', 'พอร์ตของฉัน'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],

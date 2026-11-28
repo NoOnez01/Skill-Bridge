@@ -1,6 +1,8 @@
 // Workshops from spec §3: append-only versions as proof of own work, mock AI grading on a public rubric,
 // cohorts with deadlines, sponsor-company priority.
 
+import { gradableText } from './course.js';
+
 export const FREE_GRADES = 3;
 
 export function addVersion(sub, text, now) {
@@ -28,7 +30,7 @@ export function gradeLatest(sub, workshop, now) {
   const versionIndex = sub.versions.length - 1;
   if (sub.grades.some((g) => g.versionIndex === versionIndex)) return { ok: false, error: 'already_graded' };
   if (gradesRemaining(sub) === 0) return { ok: false, error: 'limit_reached' };
-  const grade = { versionIndex, ...gradeText(workshop, sub.versions[versionIndex].text), at: now };
+  const grade = { versionIndex, ...gradeText(workshop, gradableText(sub.versions[versionIndex])), at: now };
   return { ok: true, sub: { ...sub, grades: [...sub.grades, grade] } };
 }
 

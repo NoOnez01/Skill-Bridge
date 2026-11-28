@@ -39,7 +39,7 @@ test('loginEmail signs in a known email case-insensitively and rejects unknown o
   assert.equal(store.getState().session, null);
 });
 
-test('signup creates a user or an employer and signs in', () => {
+test('signup creates a user (never an employer) and signs in', () => {
   const store = make();
   assert.deepEqual(store.dispatch({ type: 'signup', kind: 'user', name: 'เด็ก', email: 'kid@x.test', birthDate: '2013-01-01' }), { ok: false, error: 'too_young' });
   assert.deepEqual(store.dispatch({ type: 'signup', kind: 'user', name: 'ซ้ำ', email: 'mintra@demo.test', birthDate: '2000-01-01' }), { ok: false, error: 'email_taken' });
@@ -50,10 +50,7 @@ test('signup creates a user or an employer and signs in', () => {
   assert.equal(me.guardianVerified, false);
   assert.ok(!('password' in me));
   store.dispatch({ type: 'logout' });
-  assert.equal(store.dispatch({ type: 'signup', kind: 'employer', name: 'ร้าน', email: 'shop@x.test', employerType: 'juristic' }).ok, true);
-  const emp = store.getState().people[store.getState().session];
-  assert.equal(emp.verification, 'pending');
-  assert.equal(emp.requestedType, 'juristic');
+  assert.deepEqual(store.dispatch({ type: 'signup', kind: 'employer', name: 'ร้าน', email: 'shop@x.test', employerType: 'juristic' }), { ok: false, error: 'wrong_role' });
 });
 
 test('the seeded e2/u5 job auto-closes on load', () => {

@@ -5,7 +5,7 @@ import { parseRoute } from './ui/router.js';
 import { html } from './ui/html.js';
 import { createClickGuard } from './ui/click-guard.js';
 import { ERROR_TEXT, SUCCESS_TEXT } from './ui/format.js';
-import { me, unreadCount, eligibilityOf } from './selectors.js';
+import { me, unreadCount, eligibilityOf, canEmploy } from './selectors.js';
 import { renderHome } from './ui/views/home.js';
 import { renderLogin, renderSignup, renderOnboarding } from './ui/views/auth.js';
 import * as real from './auth/supabase-auth.js';
@@ -14,7 +14,7 @@ import { onboardingRow, displayNameFrom } from './auth/profile.js';
 import { localDate } from './domain/age.js';
 import { renderGuardianInvite, renderGuardianForm } from './ui/views/guardian.js';
 import { guardianFormCheck, inviteUrl, CONSENT_VERSION } from './auth/guardian.js';
-import { renderDashboard } from './ui/views/dashboard.js';
+import { renderDashboard, renderSearch } from './ui/views/dashboard.js';
 import { renderWorkshopList, renderWorkshopDetail } from './ui/views/workshops.js';
 import { renderProfile } from './ui/views/profile.js';
 import { renderChat, renderChatList, renderNotifications } from './ui/views/chat.js';
@@ -23,6 +23,18 @@ import { renderSkills } from './ui/views/skills.js';
 import { renderSidebar } from './ui/views/sidebar.js';
 import { renderAdmin } from './ui/views/admin.js';
 import { createAssessor } from './domain/assessor.js';
+import { renderDiscover } from './ui/views/discover.js';
+import { renderCourses, renderCourseDetail } from './ui/views/courses.js';
+import { renderVerifyAge } from './ui/views/identity.js';
+import { renderPrivacy, renderConsent } from './ui/views/privacy.js';
+import { needsConsent, PDPA_VERSION } from './domain/pdpa.js';
+import { normalizeThaiPhone, isOtp } from './auth/phone.js';
+import { renderVerify } from './ui/views/verify.js';
+import { discoveryInput, discoveryComplete, discoveryProfile } from './domain/discovery.js';
+import { checkPicked, contentTypeFor, safeFileName } from './domain/media.js';
+import { certifiedVersion, isCode } from './domain/certificate.js';
+import { mascot } from './domain/gamify.js';
+import { rulesOf, checkSubmission } from './domain/course.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
 const storage = (() => {
@@ -34,13 +46,17 @@ const $ = (s) => document.querySelector(s);
 // name → [view(state, params, query, now), needsSignIn]
 const ROUTES = {
   home: [(s, _p, q, now) => renderHome(s, q, now), false],
-  login: [(s, _p, q, now) => renderLogin(s, q, now), false],
-  signup: [(s, _p, q) => renderSignup(s, q), false],
+  login: [(s, _p, q, now) => renderLogin(s, q, now, phoneState), false],
+  signup: [(s, _p, q) => renderSignup(s, q, phoneState), false],
+  'verify-age': [(s, _p, _q, now) => renderVerifyAge(s, now), true],
+  privacy: [() => renderPrivacy(), false],
+  consent: [(s) => renderConsent(s), true],
   dashboard: [(s, _p, q, now) => renderDashboard(s, q, now), true],
-  search: [(s, _p, q, now) => renderDashboard(s, q, now), true],
-  workshops: [(s, [id], _q, now) => (id ? renderWorkshopDetail(s, id, now) : renderWorkshopList(s, now)), true],
+  search: [(s, _p, q, now) => renderSearch(s, q, now), true],
+  workshops: [(s, [id], _q, now) => (id ? renderWorkshopDetail(s, id, now) : renderCourses(s, {})), true],
+  courses: [(s, [id], q, now) => (id ? renderCourseDetail(s, id, now) : renderCourses(s, q)), false],
   profile: [(s, [id], q, now) => renderProfile(s, id ?? s.session, now, q.field ?? null), true],
-  chats: [(s) => renderChatList(s), true],
+  chats: [(s, _p, q) => renderChatList(s, q), true],
   chat: [(s, [id], q, now) => renderChat(s, id, q, now), true],
   notifications: [(s) => renderNotifications(s), true],
   'guardian-invite': [(s) => renderGuardianInvite(s, inviteState), true],
@@ -48,6 +64,8 @@ const ROUTES = {
   assessment: [(s, _p, _q, now) => renderAssessment(s, now), true],
   skills: [(s, [fieldId], _q, now) => renderSkills(s, fieldId ?? null, now), true],
   admin: [(s, _p, q, now) => renderAdmin(s, q, now, realAdminState), true],
+  discover: [(s, _p, q) => renderDiscover(s, q), true],
+  verify: [(s) => renderVerify(s, verifyState), false],
   onboarding: [(s) => renderOnboarding(s, { name: displayNameFrom(pendingUser), email: pendingUser?.email ?? '' }), false],
 };
 
@@ -55,6 +73,29 @@ const ROUTES = {
 let pendingUser = null; // signed in with Supabase but has no profile row yet
 let inviteState = { status: 'loading' };   // the child's guardian link
 let guardianState = { status: 'loading' }; // the guardian's form, keyed by token
+let verifyState = { status: 'loading', code: null }; // public certificate check, keyed by code
+let phoneState = { step: 'enter' }; // SMS sign-in: enter number → enter the 6-digit code
+const appBase = () => `${location.origin}${location.pathname}`;
+
+// Certificate lookup: the public RPC when Supabase is set up, otherwise the local (demo/test) data.
+function localCertificate(code) {
+  const st = store.getState();
+  const cert = (st.certificates ?? []).find((c) => c.code === code);
+  if (!cert) return null;
+  const sub = st.submissions.find((x) => x.id === cert.submissionId);
+  return { ...cert, work: certifiedVersion(sub)?.version ?? null };
+}
+
+async function loadVerify(code) {
+  verifyState = { status: 'loading', code, base: appBase() };
+  let cert = null;
+  if (isCode(code)) {
+    try { cert = real.isConfigured() ? await remote.verifyCertificate(code) : null; } catch { cert = null; }
+    cert ??= localCertificate(code);
+  }
+  verifyState = cert ? { status: 'ready', code, cert, base: appBase() } : { status: 'invalid', code, base: appBase() };
+  render();
+}
 const errText = (e) => ERROR_TEXT[e?.message] ?? realError(e);
 
 async function makeInvite() {
@@ -192,28 +233,38 @@ function render() {
   if ((name === 'login' || name === 'signup') && state.session) { location.replace('#/dashboard'); return; }
   if (name === 'dashboard' && me(state)?.kind === 'admin') { location.replace('#/admin'); return; }
   if (name === 'onboarding' && !pendingUser) { location.replace(home()); return; }
+  // PDPA: signed-in people accept the current privacy notice before using the app.
+  if (state.session && needsConsent(me(state)) && !['consent', 'privacy', 'verify'].includes(name)) { location.replace('#/consent'); return; }
   if (name === 'guardian' && guardianState.token !== query.t) { guardianState = { status: 'loading', token: query.t }; loadGuardianForm(query.t); }
   if (name === 'guardian-invite' && !state.session?.startsWith('sb:')) { location.replace(home()); return; }
+  if (name === 'verify' && verifyState.code !== (path[1] ?? '').toUpperCase()) {
+    verifyState = { status: 'loading', code: (path[1] ?? '').toUpperCase() };
+    loadVerify(verifyState.code);
+  }
   renderAccount(state);
   document.body.classList.toggle('has-sidebar', Boolean(state.session));
-  $('#sidebar').innerHTML = renderSidebar(state, name);
   const now = store.now();
+  $('#sidebar').innerHTML = renderSidebar(state, name, now, query);
+  // Realtime refreshes re-render the page: keep what the person was typing (and the focus) on the same route.
+  const kept = location.hash === lastRoute ? keepFields() : null;
   $('#app').innerHTML = String(route[0](state, path.slice(1), query, now));
+  if (kept) restoreFields(kept);
+  if (name === 'chat' && !query.report) $('.messages')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
   document.title = 'SkillBridge';
   syncLayoutVars();
   if (location.hash !== lastRoute) {
     lastRoute = location.hash;
-    if (name === 'search') $('#search')?.scrollIntoView();
-    else if (query.track && name === 'home') $('#courses')?.scrollIntoView();
+    if (query.track && name === 'home') $('#courses')?.scrollIntoView();
     else window.scrollTo(0, 0);
   }
   if (name === 'notifications' && unreadCount(state, state.session)) queueMicrotask(() => markNotificationsRead());
+  if (name === 'dashboard' && me(state)?.kind === 'user') queueMicrotask(() => browserNudge(state));
   if (name === 'assessment') maybeFinishAssessment();
   if (name === 'admin' && query.tab === 'real') loadRealAdmin();
   // Spec §7 KPI: count once per visit when an employer opens a user's profile.
   const viewer = me(state);
   const viewKey = `${state.session}:${location.hash}`;
-  if (name === 'profile' && viewer?.kind === 'employer' && path[1] && state.people[path[1]]?.kind === 'user' && lastViewKey !== viewKey) {
+  if (name === 'profile' && viewer && canEmploy(state, viewer.id, now) && path[1] !== viewer.id && path[1] && state.people[path[1]]?.kind === 'user' && lastViewKey !== viewKey) {
     lastViewKey = viewKey;
     queueMicrotask(() => {
       if (isRemoteSession()) remote.trackView(path[1]).catch(() => {});
@@ -222,6 +273,37 @@ function render() {
   }
 }
 let lastViewKey = '';
+
+const KEEP = 'input[id]:not([type=password]):not([type=file]):not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea[id]';
+function keepFields() {
+  const active = document.activeElement;
+  return {
+    values: [...document.querySelectorAll(`#app ${KEEP}`)].map((el) => [el.id, el.value]).filter(([, v]) => v),
+    focus: active?.closest?.('#app') && active.id ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null,
+  };
+}
+function restoreFields({ values, focus }) {
+  for (const [id, v] of values) { const el = document.getElementById(id); if (el && !el.value) el.value = v; }
+  if (focus) {
+    const el = document.getElementById(focus.id);
+    if (el) { el.focus(); try { el.setSelectionRange(focus.start, focus.end); } catch { /* not a text field */ } }
+  }
+}
+
+// Smart nudge as a browser notification: at most once a day, only if the user allowed it and the mascot has
+// something to say (deadline close or the user has been away). LINE push needs the Messaging API (later phase).
+function browserNudge(state) {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const m = mascot(state, state.session, store.now());
+    if (m.mood !== 'worried' && m.mood !== 'miss') return;
+    const key = `skillbridge-nudge:${state.session}`;
+    const today = new Date().toISOString().slice(0, 10);
+    if (storage.getItem(key) === today) return;
+    storage.setItem(key, today);
+    new Notification('SkillBridge · ปุยฟ้า', { body: m.text });
+  } catch { /* notifications blocked: the dashboard card still shows the nudge */ }
+}
 
 // ---------- Admin: real Supabase accounts (only for real accounts flagged is_admin) ----------
 let realAdminState = { status: 'need-real-admin' };
@@ -300,7 +382,7 @@ function payloadFrom(el, form) {
   if (step) payload.action = step; // data-action carries the type, so the job step travels as data-step
   if (form) {
     const fd = new FormData(form);
-    for (const [k, v] of fd) if (k !== 'messageIndexes') payload[k] = v;
+    for (const [k, v] of fd) if (k !== 'messageIndexes' && !(typeof File !== 'undefined' && v instanceof File)) payload[k] = v;
     payload.messageIndexes = fd.getAll('messageIndexes').map(Number);
     if (fd.has('axes')) payload.axes = fd.getAll('axes');
     if (action === 'review') payload.answers = Object.fromEntries(['rehire', 'onTime', 'asAgreed'].map((k) => [k, fd.get(k) === 'yes']));
@@ -327,11 +409,74 @@ const AFTER = {
   report: (_r, _then, payload) => { if (payload.chatId) location.hash = `#/chat/${payload.chatId}`; },
   draftStart: () => { location.hash = '#/assessment'; },
   draftCancel: () => { location.hash = '#/assessment'; },
+  saveDiscovery: () => { location.hash = '#/discover'; },
+  issueCertificate: (r) => { if (r.code) location.hash = `#/verify/${r.code}`; },
+  verifyAge: () => { location.hash = '#/dashboard'; },
+  acceptPdpa: () => { location.hash = returnTo(location.hash) === '#/dashboard' ? '#/dashboard' : returnTo(location.hash); },
 };
 
+// Uploads picked files to Storage (own folder), then returns their metadata for submit_version.
+async function uploadPicked(form) {
+  const input = form?.querySelector('input[type=file]');
+  const picked = [...(input?.files ?? [])];
+  if (!picked.length) return { ok: true, files: [] };
+  const check = checkPicked(picked);
+  if (!check.ok) return check;
+  const folder = remote.toDbId(store.getState().session);
+  const files = [];
+  for (const f of picked) {
+    const path = `${folder}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}-${safeFileName(f.name)}`;
+    try { files.push(await real.uploadPortfolioFile(folder, f, path, contentTypeFor(f))); } catch { return { ok: false, error: 'upload_failed' }; }
+  }
+  return { ok: true, files };
+}
+
 const REMOTE_HANDLERS = {
-  submitVersion: async ({ workshopId, cohortId, text }) => {
-    await remote.submitVersion(workshopId, cohortId, text);
+  submitVersion: async ({ workshopId, cohortId, text = '', link = '' }, state, _now, form) => {
+    const w = state.workshops.find((x) => x.id === workshopId);
+    const up = await uploadPicked(form);
+    if (!up.ok) return up;
+    const okRules = checkSubmission(rulesOf(w), { text, link, files: up.files });
+    if (!okRules.ok) return okRules;
+    await remote.submitVersion(workshopId, cohortId, text, up.files, link);
+    return { ok: true };
+  },
+  startWorkshop: async ({ workshopId, cohortId }) => {
+    await remote.startWorkshop(workshopId, cohortId);
+    return { ok: true };
+  },
+  // The mock NLP runs in the browser; only the profile (and matched keywords) goes to the database.
+  saveDiscovery: async (payload) => {
+    const { answers, texts } = discoveryInput(payload);
+    if (!discoveryComplete(answers)) return { ok: false, error: 'discovery_incomplete' };
+    const prof = discoveryProfile({ answers, texts });
+    await remote.saveDiscovery({ riasec: prof.riasec, fit: prof.fit, keywords: prof.keywords, avatar: prof.avatar });
+    return { ok: true };
+  },
+  issueCertificate: async ({ submissionId }) => {
+    const code = await remote.issueCertificate(submissionId);
+    return { ok: true, code };
+  },
+  adminRevokeCertificate: ({ code }) => remote.adminRevokeCertificate(code),
+  payJob: async ({ jobId }) => {
+    await remote.payJob(jobId);
+    return { ok: true };
+  },
+  acceptPdpa: async ({ agree }) => {
+    if (!agree) return { ok: false, error: 'consent_required' };
+    await remote.acceptPdpa(PDPA_VERSION);
+    return { ok: true };
+  },
+  requestData: async ({ kind, note }) => {
+    await remote.requestData(kind, note);
+    return { ok: true };
+  },
+  adminCloseDataRequest: async ({ id }) => {
+    await remote.adminCloseDataRequest(id);
+    return { ok: true };
+  },
+  verifyAge: async ({ idNumber }) => {
+    await remote.verifyMyAge(idNumber);
     return { ok: true };
   },
   requestGrade: ({ submissionId }, state, now) => remote.requestGrade(submissionId, state, now),
@@ -361,8 +506,8 @@ const REMOTE_HANDLERS = {
     await remote.reportUser({ targetId, chatId: chatId || null, messageIds });
     return { ok: true };
   },
-  hire: async ({ userId, title }) => {
-    const { jobId, chatId } = await remote.hire(userId, title);
+  hire: async ({ userId, title, amount }) => {
+    const { jobId, chatId } = await remote.hire(userId, title, amount);
     return { ok: true, jobId, chatId };
   },
   jobAction: async ({ jobId, action, from }) => {
@@ -396,14 +541,14 @@ async function run({ payload, then }, form) {
     if (inFlight) return false;
     inFlight = true;
     try {
-      const result = await REMOTE_HANDLERS[payload.type](payload, store.getState(), store.now());
+      const result = await REMOTE_HANDLERS[payload.type](payload, store.getState(), store.now(), form);
       if (!result.ok) {
         banner(ERROR_TEXT[result.error] ?? `ทำรายการไม่สำเร็จ (${result.error})`, true);
         return false;
       }
+      form?.reset(); // before the refresh, so keepFields() doesn't bring a sent message back
       await syncRealSession({ navigate: false });
       if (SUCCESS_TEXT[payload.type]) banner(SUCCESS_TEXT[payload.type], false);
-      form?.reset();
       AFTER[payload.type]?.(result, then, payload, from);
       return true;
     } catch (e) {
@@ -431,6 +576,13 @@ document.addEventListener('click', async (e) => {
       if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
       const { error } = await real.signInWithLine().catch((err) => ({ error: err }));
       if (error) banner(realError(error), true);
+    } else if (realBtn.dataset.real === 'google') {
+      if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
+      const { error } = await real.signInWithGoogle().catch((err) => ({ error: err }));
+      if (error) banner(realError(error), true);
+    } else if (realBtn.dataset.real === 'phone-reset') {
+      phoneState = { step: 'enter' };
+      render();
     } else if (realBtn.dataset.real === 'guardian-invite') {
       makeInvite();
     } else if (realBtn.dataset.real === 'admin-set') {
@@ -455,6 +607,12 @@ document.addEventListener('click', async (e) => {
   if (local?.dataset.local === 'dismiss') { $('#banner').hidden = true; return; }
   if (local?.dataset.local === 'toggle-nav') { document.body.classList.toggle('nav-open'); return; }
   if (local?.dataset.local === 'close-nav') { document.body.classList.remove('nav-open'); return; }
+  if (local?.dataset.local === 'print') { window.print(); return; }
+  if (local?.dataset.local === 'enable-notify') {
+    if (!('Notification' in window)) { banner('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน', true); return; }
+    Notification.requestPermission().then((r) => banner(r === 'granted' ? 'เปิดแจ้งเตือนแล้ว ปุยฟ้าจะเตือนเมื่อใกล้หมดเวลา' : 'ยังไม่ได้อนุญาตการแจ้งเตือน', r !== 'granted'));
+    return;
+  }
   if (e.target.closest('.sidebar a')) document.body.classList.remove('nav-open');
   const go = e.target.closest('[data-go]');
   if (go) { location.hash = go.dataset.go; return; }
@@ -476,6 +634,8 @@ document.addEventListener('submit', async (e) => {
     if (kind === 'onboard') { await finishOnboarding(realForm); return; }
     if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
     if (kind === 'login-email') { await realPasswordLogin(realForm, fields); return; }
+    if (kind === 'phone-start') { await phoneStart(fields); return; }
+    if (kind === 'phone-verify') { await phoneVerify(fields); return; }
     if (kind === 'signup-email') { await realSignup(realForm, fields); return; }
     if (kind === 'update-bio') { await saveBio(fields); return; }
     return;
@@ -494,6 +654,25 @@ async function saveBio({ bio }) {
   } catch (e) {
     banner(errText(e), true);
   }
+}
+
+// Phone sign-in: Supabase sends an SMS code (needs an SMS provider under Auth → Phone in the dashboard).
+async function phoneStart({ phone }) {
+  const e164 = normalizeThaiPhone(phone);
+  if (!e164) { banner(ERROR_TEXT.bad_phone, true); return; }
+  const { error } = await real.sendPhoneOtp(e164).catch((err) => ({ error: err }));
+  if (error) { banner(realError(error), true); return; }
+  phoneState = { step: 'code', phone: e164 };
+  banner('ส่งรหัสทาง SMS แล้ว', false);
+  render();
+}
+
+async function phoneVerify({ otp }) {
+  if (!isOtp(otp)) { banner(ERROR_TEXT.bad_otp, true); return; }
+  const { error } = await real.verifyPhoneOtp(phoneState.phone, String(otp).trim()).catch((err) => ({ error: err }));
+  if (error) { banner(realError(error), true); return; }
+  phoneState = { step: 'enter' };
+  await syncRealSession();
 }
 
 // Passwords are read straight from the field and handed to Supabase only; they never reach the store.

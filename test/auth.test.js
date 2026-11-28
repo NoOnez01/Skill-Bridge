@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { PDPA_VERSION } from '../src/domain/pdpa.js';
 import assert from 'node:assert/strict';
 import { personFromProfile, onboardingRow, displayNameFrom } from '../src/auth/profile.js';
 import { createStore } from '../src/store.js';
@@ -17,10 +18,11 @@ test('onboardingRow validates and builds the insert row', () => {
   assert.deepEqual(onboardingRow(user, { kind: 'user', name: ' ', birthDate: '2000-01-01' }, today), { ok: false, error: 'empty' });
   assert.deepEqual(onboardingRow(user, { kind: 'user', name: 'ก', birthDate: '' }, today), { ok: false, error: 'bad_birthdate' });
   assert.deepEqual(onboardingRow(user, { kind: 'user', name: 'ก', birthDate: '2013-01-01' }, today), { ok: false, error: 'too_young' });
-  assert.deepEqual(onboardingRow(user, { kind: 'user', name: ' ก ', birthDate: '2008-01-01' }, today),
-    { ok: true, row: { id: user.id, kind: 'user', name: 'ก', birth_date: '2008-01-01', employer_type: null } });
-  assert.deepEqual(onboardingRow(user, { kind: 'employer', name: 'ร้าน', employerType: 'juristic', birthDate: '1990-01-01' }, today),
-    { ok: true, row: { id: user.id, kind: 'employer', name: 'ร้าน', birth_date: null, employer_type: 'juristic' } });
+  assert.deepEqual(onboardingRow(user, { kind: 'user', name: ' ก ', birthDate: '2008-01-01' }, today), { ok: false, error: 'consent_required' }, 'PDPA consent is required');
+  assert.deepEqual(onboardingRow(user, { kind: 'user', name: ' ก ', birthDate: '2008-01-01', pdpa: 'on' }, today),
+    { ok: true, row: { id: user.id, kind: 'user', name: 'ก', birth_date: '2008-01-01', employer_type: null, pdpa_version: PDPA_VERSION } });
+  // Sign-up is user-only now: users aged 20+ get the employer menu instead of a separate employer account.
+  assert.deepEqual(onboardingRow(user, { kind: 'employer', name: 'ร้าน', employerType: 'juristic' }, today), { ok: false, error: 'wrong_role' });
   assert.deepEqual(onboardingRow(user, { kind: 'admin', name: 'x' }, today), { ok: false, error: 'wrong_role' });
 });
 

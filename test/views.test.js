@@ -45,7 +45,7 @@ test('auth: password fields are never named, so they are never submitted', () =>
   }
   assert.ok(!renderLogin(as(null), {}, NOW).includes('data-action="login"'));
   assert.ok(renderLogin(as(null), {}, NOW).includes('data-real="login-email"'));
-  assert.ok(renderSignup(as(null), { kind: 'employer' }).includes('value="employer" checked'));
+  assert.ok(!renderSignup(as(null), {}).includes('value="employer"'), 'sign-up offers no employer role');
 });
 
 test('dashboard: employer sees results with sponsor priority; pending employer and guardian-pending user see a lock', () => {
@@ -58,6 +58,7 @@ test('dashboard: employer sees results with sponsor priority; pending employer a
   assert.ok(e3.includes('class="locked"') && !e3.includes('data-action="approveEmployer"'));
   const u4 = renderDashboard(as('u4'), {}, NOW);
   assert.ok(u4.includes('class="locked"') && u4.includes('data-real="guardian-invite"') && !u4.includes('data-action="approveGuardian"'));
+  assert.ok(!renderDashboard(as('u1'), {}, NOW).includes('id="search"'), 'talent search moved to the employer menu (#/search)');
   assert.ok(renderDashboard(as('e1'), { q: '<b>x' }, NOW).includes('&lt;b&gt;x'));
 });
 
@@ -93,7 +94,7 @@ test('profile: new-user badge instead of 0, credit method, contact rules', () =>
 test('chat: notice, party-specific buttons with data-from, stepper order, reviews, report, block', () => {
   const offered = (s) => { s.jobs.push(createJob({ id: 'jx', employerId: 'e1', userId: 'u1', title: 'งานทดสอบ' }, NOW)); return s; };
   const asUser = renderChat(as('u1', offered), 'ch1', {}, NOW);
-  assert.ok(asUser.includes('ข้อความเข้ารหัส ระบบอ่านไม่ได้ (จำลอง)'));
+  assert.ok(asUser.includes('ข้อความเก็บในระบบและเห็นเฉพาะคู่สนทนา'));
   assert.ok(asUser.includes('data-step="accept" data-from="offered"'));
   assert.ok(!renderChat(as('e1', offered), 'ch1', {}, NOW).includes('data-step="accept"'));
   const labels = [...asUser.slice(asUser.indexOf('class="stepper"')).matchAll(/<span class="step-label">([^<]+)</g)].slice(0, 5).map((m) => m[1]);
@@ -125,12 +126,12 @@ test('login offers LINE sign-in and has no demo persona picker', async () => {
   assert.ok(!out.includes('persona-pick'));
 });
 
-test('onboarding asks for role, name, birth date or employer type, prefilled and escaped', async () => {
+test('onboarding asks for name and birth date only (user account), prefilled and escaped', async () => {
   const { renderOnboarding } = await import('../src/ui/views/auth.js');
   const out = renderOnboarding(as(null), { name: '<b>LINE</b>', email: 'a@x.test' });
   assert.ok(out.includes('data-real="onboard"'));
-  assert.ok(out.includes('name="kind" value="user"') && out.includes('name="kind" value="employer"'));
-  assert.ok(out.includes('name="birthDate"') && out.includes('name="employerType"'));
+  assert.ok(out.includes('name="kind" value="user"') && !out.includes('value="employer"'));
+  assert.ok(out.includes('name="birthDate"') && !out.includes('name="employerType"'));
   assert.ok(out.includes('value="&lt;b&gt;LINE&lt;/b&gt;"'));
   assert.match(out.trimStart(), /^<header class="hero/);
 });

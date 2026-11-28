@@ -35,7 +35,7 @@ const STEPS = [
   ['เก็บเข้าพอร์ต', 'งานที่ทำจบขึ้นโปรไฟล์ นายจ้างเห็นฉบับแรกจนฉบับล่าสุด'],
   ['รับงานแรก', 'คุยและยืนยันจ้างในระบบ ทุกขั้นบันทึกไว้ รีวิวกันได้เมื่อปิดงาน'],
 ];
-const FLOW = [['ยืนยันจ้าง', 'นายจ้าง'], ['รับงาน', 'ผู้ใช้'], ['ส่งงานแล้ว', 'ผู้ใช้'], ['ปิดงาน', 'นายจ้าง'], ['ยืนยันปิดงาน', 'ผู้ใช้']];
+const FLOW = [['ยืนยันจ้าง', 'ผู้จ้าง'], ['รับงาน', 'ผู้รับงาน'], ['ส่งงานแล้ว', 'ผู้รับงาน'], ['ปิดงาน', 'ผู้จ้าง'], ['ยืนยันปิดงาน', 'ผู้รับงาน']];
 const AGES = [
   ['ต่ำกว่า 15', 'ยังใช้งานไม่ได้', false],
   ['15–17', 'ทำเวิร์กช็อปและเก็บพอร์ตได้ ต้องมีผู้ปกครองยืนยัน', false],
@@ -52,7 +52,6 @@ const FAQ = [
 
 export function renderHome(state, query = {}, now) {
   const users = Object.values(state.people).filter((p) => p.kind === 'user');
-  const employers = Object.values(state.people).filter((p) => p.kind === 'employer' && p.verification !== 'pending');
   const tracks = [...new Set(state.workshops.map((w) => w.track))];
   const picked = tracks.includes(query.track) ? query.track : '';
   const shown = state.workshops.filter((w) => !picked || w.track === picked);
@@ -71,7 +70,7 @@ export function renderHome(state, query = {}, now) {
         </ul>
         <div class="hero-cta">
           <a class="btn primary" href="#/signup">เริ่มเวิร์กช็อปฟรี ${arrow()}</a>
-          <a class="btn ghost" href="#/signup?kind=employer">ฉันเป็นนายจ้าง</a>
+          <a class="btn ghost" href="#/courses">ดูคอร์สและเวิร์กช็อป</a>
         </div>
       </div>
       ${heroVisual(state)}
@@ -95,7 +94,7 @@ export function renderHome(state, query = {}, now) {
         <p class="eyebrow">ปลอดภัยทั้งสองฝ่าย</p>
         <h2 class="section-title">จ้างงานแบบยืนยันสองฝ่าย<br><span class="soft-dark">ไม่มีใครถูกเท</span></h2>
         <ul class="feature-list">
-          <li><strong>นายจ้างต้องยืนยันตัวตน</strong><span>นิติบุคคลหรือบุคคลธรรมดา มีป้ายบอกประเภท ทีมงานตรวจเอกสารก่อนทักแชทหรือจ้างได้</span></li>
+          <li><strong>บัญชีเดียว ทั้งเรียนและจ้าง</strong><span>ทุกคนสมัครเป็นผู้ใช้ อายุ 20 ปีขึ้นไปเห็นเมนูนายจ้าง ค้นหา ทักแชท และจ้างงานได้</span></li>
           <li><strong>ผู้ปกครองได้รับแจ้ง</strong><span>ทุกครั้งที่ผู้ใช้อายุต่ำกว่า 20 ปีกดรับงาน</span></li>
           <li><strong>ปิดงานอัตโนมัติใน 14 วัน</strong><span>ถ้านายจ้างเงียบหลังส่งงาน ระบบปิดให้และนับเป็นข้อมูลลบต่อเครดิตนายจ้าง</span></li>
           <li><strong>รายงานและบล็อก</strong><span>เลือกแนบเฉพาะข้อความที่ต้องการ ระบบอ่านแชทเองไม่ได้</span></li>
@@ -111,16 +110,14 @@ export function renderHome(state, query = {}, now) {
   <section class="band lime-band">
     <div class="lime-grid">
       <div>
-        <p class="eyebrow">สำหรับนายจ้าง</p>
+        <p class="eyebrow">อยากจ้างคน? (อายุ 20 ปีขึ้นไป)</p>
         <h2 class="section-title">หาคนจากผลงานจริง ไม่ใช่แค่เรซูเม่</h2>
-        <p>ค้นหาตามสายงานและคะแนนขั้นต่ำ ดูเครดิตที่โปร่งใส และสนับสนุนรุ่นเวิร์กช็อปเพื่อให้ได้พิจารณาผู้ทำจบก่อน</p>
-        <a class="btn ink" href="#/signup?kind=employer">ค้นหาคนเก่ง ${arrow()}</a>
+        <p>ค้นด้วยคำหรืออธิบายงานที่อยากได้ ระบบหาจากความหมายของผลงาน ดูเครดิตที่โปร่งใส และเกียรติบัตรที่ตรวจสอบได้</p>
+        <a class="btn primary" href="#/signup">สมัครแล้วค้นหาคนเก่ง ${arrow()}</a>
       </div>
       <div class="lime-stats">
         <div><span class="big">${state.workshops.length}</span><span>เวิร์กช็อปที่เปิดรับ</span></div>
         <div><span class="big">${tracks.length}</span><span>สายงาน</span></div>
-        ${employers.length ? html`<div class="span2"><span class="small muted">นายจ้างที่ยืนยันแล้ว</span>
-          <div class="row wrap">${employers.map((e) => html`<span class="logo-chip">${e.name}</span>`)}</div></div>` : ''}
       </div>
     </div>
   </section>
@@ -135,22 +132,9 @@ export function renderHome(state, query = {}, now) {
     <div class="faq">${FAQ.map(([q, a], i) => html`<details ${i === 0 ? 'open' : ''}><summary>${q}</summary><p>${a}</p></details>`)}</div>
   </section>
 
-  <section class="band">
-    <div class="band-head"><p class="eyebrow">เลือกสายที่ใช่</p><h2 class="section-title">เริ่มจากสายที่คุณสนใจ<br><span class="soft-ink">แล้วต่อยอดเป็นพอร์ต</span></h2></div>
-    <div class="track-tiles">${tracks.map((t, i) => {
-      const ws = state.workshops.filter((w) => w.track === t);
-      const subs = state.submissions.filter((s) => ws.some((w) => w.id === s.workshopId)).length;
-      return html`<button type="button" class="track-tile t-${(i % 3) + 1}" data-go="#/home?track=${encodeURIComponent(t)}" data-scroll="courses">
-        <p class="eyebrow">สายงาน</p><strong>${t}</strong>
-        <span class="small">${ws.length} เวิร์กช็อป · ${subs} ผลงานส่งแล้ว</span>
-        ${ws.some((w) => w.cohorts.some((c) => c.sponsorEmployerId)) ? html`<span class="chip sponsor">มีบริษัทสนับสนุน</span>` : ''}
-      </button>`;
-    })}</div>
-  </section>
-
   <section class="band" id="courses">
     <div class="band-head row between wrap">
-      <div><p class="eyebrow">เวิร์กช็อปแนะนำ</p><h2 class="section-title">โจทย์ที่เปิดรับตอนนี้</h2></div>
+      <div><p class="eyebrow">เวิร์กช็อปแนะนำ</p><h2 class="section-title">โจทย์ที่เปิดรับตอนนี้</h2><a href="#/courses">ดูคอร์สทั้งหมด ↗</a></div>
       <div class="tabs" role="tablist">
         <button type="button" role="tab" data-go="#/home" data-scroll="courses" ${picked ? '' : html`aria-selected="true"`}>ทั้งหมด</button>
         ${tracks.map((t) => html`<button type="button" role="tab" data-go="#/home?track=${encodeURIComponent(t)}" data-scroll="courses" ${picked === t ? html`aria-selected="true"` : ''}>${t}</button>`)}

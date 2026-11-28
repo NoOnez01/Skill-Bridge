@@ -1,20 +1,22 @@
 // Pure mapping between Supabase Auth users / `profiles` rows and the app's person records. No network, no DOM.
 
 import { eligibility } from '../domain/age.js';
+import { PDPA_VERSION } from '../domain/pdpa.js';
 
 export const displayNameFrom = (user) =>
   String(user?.user_metadata?.name || user?.user_metadata?.full_name || (user?.email ?? '').split('@')[0] || '').trim();
 
 // Validates the first-login form and returns the row to insert into `profiles`.
 // Verification fields are omitted on purpose: the database sets them (see the profiles migration).
-export function onboardingRow(user, { kind, name, birthDate, employerType }, today) {
-  if (kind !== 'user' && kind !== 'employer') return { ok: false, error: 'wrong_role' };
+export function onboardingRow(user, { kind, name, birthDate, employerType, pdpa }, today) {
+  if (kind !== 'user') return { ok: false, error: 'wrong_role' }; // sign-up is user-only; 20+ users can also hire
   const n = String(name ?? '').trim();
   if (!n) return { ok: false, error: 'empty' };
   if (kind === 'user') {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(birthDate ?? ''))) return { ok: false, error: 'bad_birthdate' };
     if (eligibility({ birthDate, guardianVerified: false }, today).tier === 'blocked') return { ok: false, error: 'too_young' };
-    return { ok: true, row: { id: user.id, kind, name: n, birth_date: birthDate, employer_type: null } };
+    if (!(pdpa === 'on' || pdpa === true)) return { ok: false, error: 'consent_required' };
+    return { ok: true, row: { id: user.id, kind, name: n, birth_date: birthDate, employer_type: null, pdpa_version: PDPA_VERSION } };
   }
   return { ok: true, row: { id: user.id, kind, name: n, birth_date: null, employer_type: employerType === 'juristic' ? 'juristic' : 'individual' } };
 }
@@ -60,6 +62,9 @@ export function publicPersonFromRow(row) {
       birthDate: row.birth_date ?? null,
       ageGroup: row.age_group ?? null,
       guardianVerified: Boolean(row.guardian_verified),
+      ageVerified: row.age_verified === true,
+      pdpaVersion: row.pdpa_version ?? null,
+      pdpaAt: row.pdpa_at ?? null,
       bio: bioText,
     };
   }

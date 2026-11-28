@@ -2,11 +2,19 @@
 
 import { html } from '../html.js';
 import { fmtDate, avatar, aiLabel, scoreBox, notFound, verificationBadge, REVIEW_QUESTIONS, arrow } from '../format.js';
-import { me, personOf, eligibilityOf, creditOf, isBlocked, iBlocked, isVerified } from '../../selectors.js';
+import { me, personOf, eligibilityOf, creditOf, isBlocked, iBlocked, isVerified, canEmploy } from '../../selectors.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
 import { STATUS_LABEL } from '../../domain/hire.js';
 import { skillGraphPanel, profileFieldOf, assessedFields } from './skills.js';
 import { fieldById } from '../../data/skills/fields.js';
+import { avatarOf, discoveryOf } from '../avatar-svg.js';
+import { competencyPanel, certificatesPanel } from './growth.js';
+import { badgesOf } from '../../domain/gamify.js';
+import { LETTER_TH } from '../../domain/discovery.js';
+import { topLetters, AVATAR_PARTS } from '../../domain/avatar.js';
+import { certificateFor } from '../../domain/certificate.js';
+import { ageCheckNotice } from './identity.js';
+import { dataPanel } from './privacy.js';
 
 // Skill graph next to the portfolio, with a switcher for every assessed field.
 // Others don't see it when the owner hid it; the owner always does, with a note.
@@ -33,7 +41,7 @@ function portfolio(state, uid) {
   return html`<div class="panel"><h2>ผลงานในพอร์ต</h2>
     ${done.length ? html`<ul class="portfolio">${done.map(({ s, w }) => html`<li><a class="port-card" href="#/workshops/${w.id}">
       <span class="ws-track">${w.track}</span><strong>${w.title}</strong>
-      <div class="row wrap">${scoreBox(bestGrade(s))}${aiLabel()}<span class="muted small">ส่ง ${s.versions.length} ฉบับ</span></div></a></li>`)}</ul>`
+      <div class="row wrap">${scoreBox(bestGrade(s))}${aiLabel()}<span class="muted small">ส่ง ${s.versions.length} ฉบับ</span>${certificateFor(state, s.id) ? html`<span class="chip done">🎓 มีเกียรติบัตร</span>` : ''}</div></a></li>`)}</ul>`
       : html`<p class="empty">ยังไม่มีเวิร์กช็อปที่ทำจบ</p>`}
     ${doing.length && state.session === uid ? html`<h3>กำลังทำ</h3><ul class="plain">${doing.map(({ s, w }) => html`<li><a href="#/workshops/${w.id}">${w.title}</a> <span class="muted small">ส่งแล้ว ${s.versions.length} ฉบับ</span></li>`)}</ul>` : ''}
   </div>`;
@@ -84,14 +92,24 @@ function bioEditor(state, p) {
 
 function contactBox(state, p, now) {
   const viewer = me(state);
-  if (viewer.kind !== 'employer' || p.kind !== 'user') return '';
+  if (p.kind !== 'user' || viewer.id === p.id) return '';
+  // Can't hire, but can chat with this person because they can hire: offer chat only.
+  if (viewer.kind === 'user' && !canEmploy(state, viewer.id, now)) {
+    const mine = eligibilityOf(state, viewer.id, now);
+    if (!canEmploy(state, p.id, now) || isBlocked(state, viewer.id, p.id)) return '';
+    return mine.canChat
+      ? html`<div class="hire-box"><h2>ติดต่อ</h2><button class="btn" type="button" data-action="startChat" data-user-id="${p.id}">ทักแชท</button><p class="muted small">คนนี้จ้างงานได้ คุยรายละเอียดก่อนรับงานได้</p></div>`
+      : '';
+  }
+  if (viewer.kind !== 'user' && viewer.kind !== 'employer') return '';
   if (isBlocked(state, viewer.id, p.id)) return html`<div class="hire-box"><p class="muted">มีการบล็อกระหว่างสองบัญชีนี้ จึงติดต่อกันไม่ได้</p></div>`;
   if (!isVerified(state, viewer.id, now)) {
     return html`<div class="hire-box"><p class="notice warn">ต้องยืนยันตัวตนนายจ้างก่อนจึงทักแชทหรือจ้างงานได้ ทีมงานกำลังตรวจเอกสารของคุณ</p></div>`;
   }
   const e = eligibilityOf(state, p.id, now);
   if (!e.canChat || !e.canAcceptJobs) {
-    const why = e.needsGuardian && !p.guardianVerified ? 'ผู้ใช้นี้รอผู้ปกครองยืนยัน จึงยังติดต่อและรับงานไม่ได้' : 'ผู้ใช้อายุต่ำกว่า 18 ปี ดูผลงานได้อย่างเดียว';
+    const why = e.needsAgeCheck ? 'ผู้ใช้นี้ยังไม่ได้ยืนยันอายุด้วยบัตรประชาชน จึงยังรับงานไม่ได้'
+      : e.needsGuardian && !p.guardianVerified ? 'ผู้ใช้นี้รอผู้ปกครองยืนยัน จึงยังติดต่อและรับงานไม่ได้' : 'ผู้ใช้อายุต่ำกว่า 18 ปี ดูผลงานได้อย่างเดียว';
     return html`<div class="hire-box"><p class="muted">${why}</p></div>`;
   }
   return html`<div class="hire-box"><h2>ติดต่อและจ้างงาน</h2>
@@ -99,8 +117,10 @@ function contactBox(state, p, now) {
     <form class="inline-form" data-action="hire" data-user-id="${p.id}">
       <label class="sr" for="hire-title">งานที่จะจ้าง</label>
       <input id="hire-title" name="title" required placeholder="งานที่จะจ้าง เช่น ออกแบบโปสเตอร์งานเปิดร้าน">
+      <label class="sr" for="hire-amount">ค่าจ้าง (บาท)</label>
+      <input id="hire-amount" name="amount" type="number" min="0" max="1000000" step="1" inputmode="numeric" placeholder="ค่าจ้าง (บาท)" class="narrow">
       <button class="btn primary" type="submit">ยืนยันจ้าง ${arrow()}</button>
-    </form><p class="muted small">ผู้ใช้ต้องกดรับงานก่อน งานจึงเริ่ม</p></div>`;
+    </form><p class="muted small">ผู้ใช้ต้องกดรับงานก่อน งานจึงเริ่ม · ชำระค่าจ้างเข้าระบบ (จำลอง) หลังรับงาน เงินโอนเมื่อปิดงาน</p></div>`;
 }
 
 function safety(state, p) {
@@ -111,20 +131,30 @@ function safety(state, p) {
   </div>`;
 }
 
+// LinkedIn-style headline: the discovery character and top interests, plus earned badges.
+function headline(state, p, now) {
+  if (p.kind !== 'user') return '';
+  const d = discoveryOf(state, p.id);
+  const earned = badgesOf(state, p.id, now).filter((b) => b.earned);
+  return html`${d ? html`<p class="headline">${AVATAR_PARTS.body[d.avatar.body].name} · ${topLetters(d.riasec).map((k) => LETTER_TH[k]).join(' · ')}</p>` : ''}
+    ${earned.length ? html`<ul class="badges mini">${earned.map((b) => html`<li class="on" title="${b.how}"><span aria-hidden="true">${b.icon}</span>${b.name}</li>`)}</ul>` : ''}`;
+}
+
 export function renderProfile(state, id, now, fieldId = null) {
   const p = personOf(state, id);
   if (!p) return String(notFound('โปรไฟล์นี้'));
   const e = p.kind === 'user' ? eligibilityOf(state, p.id, now) : null;
   const badges = p.kind === 'user'
-    ? html`<span class="badge ok">ยืนยันอายุด้วยบัตรประชาชนแล้ว</span>${e.needsGuardian ? html`<span class="badge ${p.guardianVerified ? 'ok' : 'warn'}">${p.guardianVerified ? 'ผู้ปกครองยืนยันแล้ว' : 'รอผู้ปกครองยืนยัน'}</span>` : ''}`
+    ? html`${e.tier === 'adult' ? html`<span class="badge ${p.ageVerified ? 'ok' : 'warn'}">${p.ageVerified ? 'ยืนยันอายุด้วยบัตรประชาชนแล้ว' : 'ยังไม่ได้ยืนยันอายุ'}</span>` : ''}${e.needsGuardian ? html`<span class="badge ${p.guardianVerified ? 'ok' : 'warn'}">${p.guardianVerified ? 'ผู้ปกครองยืนยันแล้ว' : 'รอผู้ปกครองยืนยัน'}</span>` : ''}`
     : verificationBadge(p);
   return String(html`
-    <header class="hero"><div class="profile-head">${avatar(p, 'lg')}<div>
+    <header class="hero"><div class="profile-head">${avatarOf(state, p, 'xl')}<div>
       <p class="eyebrow">${p.kind === 'user' ? 'โปรไฟล์ผู้ใช้' : 'โปรไฟล์นายจ้าง'}</p>
-      <h1>${p.name}</h1><div class="row wrap">${badges}</div>
+      <h1>${p.name}</h1>${headline(state, p, now)}<div class="row wrap">${badges}</div>
       <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p></div></div></header>
+    ${state.session === p.id ? ageCheckNotice(state, now) : ''}
     <div class="two-col">
-      <div class="col">${bioEditor(state, p)}${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? portfolio(state, p.id) : ''}${history(state, p)}</div>
-      <div class="col">${creditPanel(state, p)}${safety(state, p)}</div>
+      <div class="col">${bioEditor(state, p)}${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? html`${competencyPanel(state, p.id)}${certificatesPanel(state, p.id)}${portfolio(state, p.id)}` : ''}${history(state, p)}</div>
+      <div class="col">${creditPanel(state, p)}${dataPanel(state, p)}${safety(state, p)}</div>
     </div>`);
 }

@@ -14,6 +14,15 @@ export const isVerified = (state, id, now) => {
   return p.kind === 'user' ? eligibilityOf(state, id, now).canUse : p.verification !== 'pending';
 };
 
+// Hiring side: users aged 20+ (eligibility tier "adult"); legacy employer accounts once their documents passed.
+export function canEmploy(state, id, now) {
+  const p = personOf(state, id);
+  if (!p) return false;
+  if (p.kind === 'employer') return p.verification !== 'pending';
+  const e = eligibilityOf(state, id, now);
+  return p.kind === 'user' && e.tier === 'adult' && !e.needsAgeCheck;
+}
+
 export const isBlocked = (state, a, b) => state.blocks.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 export const iBlocked = (state, a, b) => state.blocks.some(([x, y]) => x === a && y === b);
 
@@ -21,6 +30,7 @@ export const iBlocked = (state, a, b) => state.blocks.some(([x, y]) => x === a &
 export function canSearch(state, id, now) {
   const p = personOf(state, id);
   if (!p) return { ok: false, reason: 'เข้าสู่ระบบก่อนเพื่อค้นหาคนเก่ง' };
+  if (p.kind === 'user' && canEmploy(state, id, now)) return { ok: true };
   if (p.kind === 'employer') {
     return p.verification === 'pending'
       ? { ok: false, reason: 'ทีมงานกำลังตรวจเอกสารยืนยันตัวตนของคุณ เมื่อผ่านแล้วจึงค้นหาและทักแชทได้' }

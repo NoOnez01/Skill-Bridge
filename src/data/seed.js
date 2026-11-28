@@ -5,15 +5,19 @@
 import { gradeText } from '../domain/workshop.js';
 import { localDate } from '../domain/age.js';
 import { COURSES } from './skills/courses.js';
+import { discoveryProfile } from '../domain/discovery.js';
+import { certifiedVersion, evidenceHash, certificateHash } from '../domain/certificate.js';
+import { PDPA_VERSION } from '../domain/pdpa.js';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 6;
 export const DEMO_NOW = '2026-11-28T09:00:00Z';
 
 const DAY = 86_400_000;
 
 const WORKSHOPS = [
   {
-    id: 'w1', track: 'กราฟิก', cover: 1, deadlineInDays: 22, sponsor: 'e1',
+    id: 'w1', courseId: 'c-design-1', track: 'กราฟิก', cover: 1, deadlineInDays: 22, sponsor: 'e1', timeLimitDays: 7,
+    submitRules: { text: 'required', link: 'off', files: 'optional', fileKinds: ['image', 'pdf'], prompt: 'แนบไฟล์โปสเตอร์ (รูปหรือ PDF) และอธิบายแนวคิด' },
     fieldId: 'design', axes: ['design.principles', 'design.type-colour'], targetLevel: 2,
     title: 'ออกแบบโปสเตอร์ประชาสัมพันธ์ร้านชุมชน',
     courseRef: 'คอร์สพื้นฐานการออกแบบกราฟิก บทที่ 3–5',
@@ -25,7 +29,8 @@ const WORKSHOPS = [
     ],
   },
   {
-    id: 'w2', track: 'การตลาดดิจิทัล', cover: 2, deadlineInDays: 17, sponsor: null,
+    id: 'w2', courseId: 'c-marketing-1', track: 'การตลาดดิจิทัล', cover: 2, deadlineInDays: 17, sponsor: null, timeLimitDays: 7,
+    submitRules: { text: 'required', link: 'optional', files: 'off', fileKinds: [], prompt: 'เขียนแผนโพสต์ และแนบลิงก์ตัวอย่างโพสต์ถ้ามี' },
     fieldId: 'marketing', axes: ['marketing.social', 'marketing.analytics'], targetLevel: 2,
     title: 'วางแผนโพสต์โซเชียลมีเดีย 2 สัปดาห์',
     courseRef: 'คอร์สการตลาดออนไลน์สำหรับธุรกิจเล็ก บทที่ 2',
@@ -37,7 +42,8 @@ const WORKSHOPS = [
     ],
   },
   {
-    id: 'w3', track: 'พัฒนาเว็บ', cover: 3, deadlineInDays: 33, sponsor: null,
+    id: 'w3', courseId: 'c-software-3', track: 'พัฒนาเว็บ', cover: 3, deadlineInDays: 33, sponsor: null, timeLimitDays: 10,
+    submitRules: { text: 'required', link: 'optional', files: 'optional', fileKinds: ['code', 'zip', 'image'], prompt: 'แนบลิงก์หน้าเว็บที่ออนไลน์แล้ว หรือไฟล์โค้ด' },
     fieldId: 'software', axes: ['software.web', 'software.projects'], targetLevel: 2,
     title: 'ทำหน้าเว็บแนะนำร้านแบบรองรับมือถือ',
     courseRef: 'คอร์ส HTML/CSS เบื้องต้น บทที่ 4–6',
@@ -85,7 +91,7 @@ export function seed(now = DEMO_NOW) {
 
   const people = {};
   for (const [id, name, email, age, extra, guardianVerified, bio] of USERS) {
-    people[id] = { id, kind: 'user', name, email, birthDate: bornYearsAgo(age, extra), guardianVerified, bio, verified: false };
+    people[id] = { id, kind: 'user', name, email, birthDate: bornYearsAgo(age, extra), guardianVerified, bio, verified: false, ageVerified: age >= 20 };
   }
   for (const [id, name, email, verification, about] of EMPLOYERS) {
     people[id] = { id, kind: 'employer', name, email, verification, requestedType: verification === 'pending' ? 'individual' : verification, about, verified: verification !== 'pending' };
@@ -148,6 +154,35 @@ export function seed(now = DEMO_NOW) {
     ] },
   ];
 
+  // Career discovery for two personas (story answers only), so avatars and "similar people" show in the demo.
+  const discovery = (userId, choices, daysAgo) => {
+    const prof = discoveryProfile({ answers: choices.map((choice, i) => ({ itemId: `d${i + 1}`, choice })) });
+    return { userId, at: ago(daysAgo), riasec: prof.riasec, fit: prof.fit, keywords: prof.keywords, avatar: prof.avatar };
+  };
+  const discoveries = [discovery('u1', [2, 2, 1, 1, 2, 2, 1, 1], 30), discovery('u5', [3, 0, 2, 3, 3, 0, 1, 3], 12)];
+
+  // Personal clocks: finished work started before its first version; น้ำฝน (u3) started w2 two days ago, nothing sent yet.
+  const starts = submissions.map((s) => ({ userId: s.userId, workshopId: s.workshopId, cohortId: s.cohortId, at: s.versions[0].at }));
+  starts.push({ userId: 'u3', workshopId: 'w2', cohortId: 'c2', at: ago(6) });
+
+  // One issued certificate (มินตรา, poster workshop) with the same hash recipe as the database.
+  const s1 = submissions.find((s) => s.id === 's1');
+  const best = certifiedVersion(s1);
+  const cert = {
+    code: 'SB7KQ2M9XA', userId: 'u1', submissionId: 's1', workshopId: 'w1', holderName: people.u1.name,
+    workshopTitle: workshops[0].title, track: workshops[0].track, score: best.total, issuedOn: localDate(ago(11)), issuedAt: ago(11),
+    evidenceHash: evidenceHash(best.version.text), revoked: false,
+  };
+  cert.hash = certificateHash(cert);
+
+  // Demo personas have accepted the current privacy notice; demo jobs carry an agreed amount and mock payment.
+  for (const p of Object.values(people)) if (p.kind !== 'admin') Object.assign(p, { pdpaVersion: PDPA_VERSION, pdpaAt: ago(60) });
+  const PAY = { j1: [1500, true], j2: [800, true], j3: [2000, true] };
+  for (const j of jobs) {
+    const [amount, paid] = PAY[j.id] ?? [0, false];
+    Object.assign(j, { amount, payment: paid ? { status: 'held', paidAt: j.history[1]?.at ?? j.history[0].at, ref: `MOCK-${j.id.toUpperCase()}` } : { status: 'unpaid' } });
+  }
+
   return structuredClone({
     version: SCHEMA_VERSION,
     session: null,
@@ -157,5 +192,6 @@ export function seed(now = DEMO_NOW) {
     notifications: [], blocks: [], reports: [],
     assessments: [], drafts: {}, skillPrefs: {},
     courses: COURSES, problemReviews: {}, audits: [], views: [],
+    discoveries, starts, certificates: [cert], dataRequests: [],
   });
 }

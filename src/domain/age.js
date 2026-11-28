@@ -23,7 +23,9 @@ export function ageOn(birthDate, today) {
 const NONE = { canUse: false, canWorkshop: false, canAcceptJobs: false, canChat: false };
 const VALID_TIERS = new Set(['blocked', 'minor', 'young', 'adult']);
 
-export function eligibility({ birthDate, ageGroup, guardianVerified }, today) {
+// Users 20+ have no guardian, so they confirm their age with their 13-digit ID before they can take work or chat
+// (needsAgeCheck). Workshops and the portfolio stay open meanwhile.
+export function eligibility({ birthDate, ageGroup, guardianVerified, ageVerified }, today) {
   let tier;
   if (birthDate) {
     const age = ageOn(birthDate, today);
@@ -36,6 +38,7 @@ export function eligibility({ birthDate, ageGroup, guardianVerified }, today) {
   const needsGuardian = tier !== 'adult';
   if (needsGuardian && !guardianVerified) return { tier, needsGuardian, ...NONE };
 
-  const full = tier !== 'minor';
-  return { tier, needsGuardian, canUse: true, canWorkshop: true, canAcceptJobs: full, canChat: full };
+  const needsAgeCheck = tier === 'adult' && ageVerified !== true;
+  const full = tier !== 'minor' && !needsAgeCheck;
+  return { tier, needsGuardian, needsAgeCheck, canUse: true, canWorkshop: true, canAcceptJobs: full, canChat: full };
 }

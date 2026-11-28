@@ -1,0 +1,402 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createStore } from '../src/store.js';
+import { seed } from '../src/data/seed.js';
+import { sha256Hex } from '../src/domain/sha256.js';
+import { qrMatrix, qrSvg } from '../src/ui/qr.js';
+import { SCENARIOS } from '../src/data/discovery.js';
+import { scoreScenarios, analyzeOpenText, discoveryProfile, discoveryInput, recommendWorkshops, discoveryComplete } from '../src/domain/discovery.js';
+import { avatarSpec, isAvatarSpec } from '../src/domain/avatar.js';
+import { avatarSvg, avatarOf } from '../src/ui/avatar-svg.js';
+import { semanticSearch, tokenize, conceptsIn } from '../src/domain/semantic.js';
+import { personalDeadline, fmtLeft, timerState } from '../src/domain/timer.js';
+import { certificateHash, evidenceHash, certEligibility, isCode, verifyUrl } from '../src/domain/certificate.js';
+import { checkAttached, checkPicked, fileKind, publicFileUrl } from '../src/domain/media.js';
+import { xpOf, levelOf, streakOf, badgesOf, mascot, atRiskUsers, inProgress } from '../src/domain/gamify.js';
+import { competencies, levelFromScore } from '../src/domain/competency.js';
+import { renderDiscover } from '../src/ui/views/discover.js';
+import { renderVerify } from '../src/ui/views/verify.js';
+import { renderWorkshopDetail } from '../src/ui/views/workshops.js';
+import { renderProfile } from '../src/ui/views/profile.js';
+import { renderDashboard } from '../src/ui/views/dashboard.js';
+import { renderAdmin } from '../src/ui/views/admin.js';
+import { growthToState } from '../src/remote.js';
+
+const NOW = '2026-11-28T09:00:00Z';
+const DAY = 86_400_000;
+const later = (days) => new Date(Date.parse(NOW) + days * DAY).toISOString();
+const memoryStorage = () => { const data = {}; return { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = String(v); } }; };
+const make = (now = NOW) => createStore({ storage: memoryStorage(), now: () => now });
+const as = (store, id) => assert.equal(store.dispatch({ type: 'login', personId: id }).ok, true);
+const st = (id) => { const s = seed(NOW); s.session = id; return s; };
+const allAnswers = (choice = 0) => Object.fromEntries(SCENARIOS.map((x) => [x.id, String(choice)]));
+
+test('sha256 matches node:crypto, including Thai text and multi-block input', () => {
+  for (const t of ['', 'abc', 'ใบรับรอง SkillBridge', 'x'.repeat(1000)]) {
+    assert.equal(sha256Hex(t), createHash('sha256').update(t, 'utf8').digest('hex'));
+  }
+});
+
+test('qr: version grows with length, finder patterns sit in three corners, too long throws', () => {
+  const small = qrMatrix('HELLO');
+  assert.equal(small.length, 21);
+  const url = qrMatrix('https://noonez01.github.io/Skill-Bridge/#/verify/SB7KQ2M9XA');
+  assert.ok(url.length > 21 && (url.length - 17) % 4 === 0);
+  for (const [x, y] of [[0, 0], [url.length - 7, 0], [0, url.length - 7]]) {
+    assert.equal(url[y][x], true);
+    assert.equal(url[y + 1][x + 1], false);
+    assert.equal(url[y + 3][x + 3], true);
+  }
+  assert.throws(() => qrMatrix('x'.repeat(300)), /qr_too_long/);
+  assert.match(String(qrSvg('HELLO')), /^<svg class="qr"/);
+});
+
+test('discovery: story answers + open text (negation skipped) → profile, fit, avatar', () => {
+  assert.equal(scoreScenarios([{ itemId: 'd1', choice: 2 }]).A, 1);
+  const t = analyzeOpenText('ชอบวาดรูปและออกแบบโปสเตอร์ แต่ไม่ชอบขายของ');
+  assert.ok(t.weights.A >= 2);
+  assert.equal(t.weights.E, 0);
+  assert.equal(discoveryComplete([{ itemId: 'd1', choice: 0 }]), false);
+  const input = discoveryInput({ ...allAnswers(2), o1: 'ชอบวาดการ์ตูน' });
+  assert.equal(input.answers.length, SCENARIOS.length);
+  const prof = discoveryProfile(input);
+  assert.equal(prof.fit.length, 3);
+  assert.ok(isAvatarSpec(prof.avatar));
+  assert.deepEqual(avatarSpec(prof.riasec), prof.avatar, 'same profile, same character');
+  assert.ok(prof.keywords.some((k) => k.word === 'วาด'));
+  assert.match(String(avatarSvg(prof.avatar)), /<svg class="avatar-svg"/);
+});
+
+test('discovery: hybrid recommendations skip workshops already started and explain why', () => {
+  const s = st('u1');
+  const d = s.discoveries.find((x) => x.userId === 'u1');
+  const recs = recommendWorkshops(s, 'u1', d);
+  assert.ok(recs.every((r) => !s.submissions.some((x) => x.userId === 'u1' && x.workshopId === r.workshopId)));
+  assert.ok(recs.length && recs[0].reasons.length);
+});
+
+test('store: saveDiscovery needs every story answer and keeps only keywords, not the open text', () => {
+  const store = make();
+  as(store, 'u2');
+  assert.deepEqual(store.dispatch({ type: 'saveDiscovery', d1: '0' }), { ok: false, error: 'discovery_incomplete' });
+  assert.equal(store.dispatch({ type: 'saveDiscovery', ...allAnswers(1), o1: 'ชอบเขียนโค้ดและทดลอง' }).ok, true);
+  const d = store.getState().discoveries.find((x) => x.userId === 'u2');
+  assert.ok(d && isAvatarSpec(d.avatar));
+  assert.ok(!JSON.stringify(d).includes('ชอบเขียนโค้ดและทดลอง'));
+  as(store, 'e1');
+  assert.deepEqual(store.dispatch({ type: 'saveDiscovery', ...allAnswers() }), { ok: false, error: 'wrong_role' });
+});
+
+test('avatarOf: character when a discovery exists, initial circle otherwise', () => {
+  const s = st('u1');
+  assert.match(String(avatarOf(s, s.people.u1, 'md')), /avatar art/);
+  assert.match(String(avatarOf(s, s.people.u2, 'md')), /avatar usr/);
+});
+
+test('semantic search: synonyms find related work; empty need gives nothing', () => {
+  const s = st('e1');
+  assert.ok(conceptsIn('ทำโลโก้').includes('กราฟิก'));
+  assert.ok(tokenize('โลโก้').includes('#กราฟิก'));
+  const r = semanticSearch(s, 'อยากได้คนออกแบบโลโก้และป้ายร้าน', NOW);
+  assert.equal(r[0].userId, 'u1');
+  assert.ok(r[0].match > 0 && r[0].concepts.includes('กราฟิก'));
+  const ads = semanticSearch(s, 'คนวางแผนโพสต์เฟซบุ๊กเพิ่มยอดขาย', NOW);
+  assert.ok(ads.slice(0, 2).some((x) => x.userId === 'u5'));
+  assert.deepEqual(semanticSearch(s, '  ', NOW), []);
+});
+
+test('timer: personal deadline is the earlier of start + limit and the cohort deadline', () => {
+  const w = { timeLimitDays: 7 };
+  assert.equal(personalDeadline(NOW, w, { deadline: later(30) }), later(7));
+  assert.equal(personalDeadline(NOW, w, { deadline: later(3) }), later(3));
+  assert.equal(fmtLeft(2 * DAY + 5 * 3_600_000), '2 วัน 5 ชม.');
+  assert.equal(fmtLeft(-1), 'หมดเวลาแล้ว');
+});
+
+test('store: start clock, first version starts it too, time_up after the personal limit', () => {
+  const store = make();
+  as(store, 'u2');
+  assert.equal(store.dispatch({ type: 'startWorkshop', workshopId: 'w1', cohortId: 'c1' }).ok, true);
+  assert.equal(store.dispatch({ type: 'startWorkshop', workshopId: 'w1', cohortId: 'c1' }).ok, true, 'pressing again is harmless');
+  assert.equal(store.getState().starts.filter((x) => x.userId === 'u2' && x.workshopId === 'w1').length, 1);
+  store.dispatch({ type: 'advanceDays', days: 8 });
+  assert.deepEqual(store.dispatch({ type: 'submitVersion', workshopId: 'w1', cohortId: 'c1', text: 'งาน' }), { ok: false, error: 'time_up' });
+  assert.equal(store.dispatch({ type: 'submitVersion', workshopId: 'w2', cohortId: 'c2', text: 'กลุ่มเป้าหมาย' }).ok, true);
+  assert.ok(store.getState().starts.some((x) => x.userId === 'u2' && x.workshopId === 'w2'));
+});
+
+test('store: attached files must sit in the owner folder, within count, size and type limits', () => {
+  const store = make();
+  as(store, 'u2');
+  const ok = [{ path: 'u2/a.png', name: 'a.png', type: 'image/png', size: 1000 }];
+  assert.equal(store.dispatch({ type: 'submitVersion', workshopId: 'w1', cohortId: 'c1', text: 'โปสเตอร์', files: ok }).ok, true);
+  const sub = store.getState().submissions.find((x) => x.userId === 'u2' && x.workshopId === 'w1');
+  assert.equal(sub.versions.at(-1).files[0].name, 'a.png');
+  const bad = (files) => store.dispatch({ type: 'submitVersion', workshopId: 'w1', cohortId: 'c1', text: 'x', files }).error;
+  assert.equal(bad([{ ...ok[0], path: 'u1/a.png' }]), 'file_type');
+  assert.equal(bad([{ ...ok[0], type: 'text/html', name: 'a.html' }]), 'file_type');
+  assert.equal(bad([{ ...ok[0], size: 60 * 1024 * 1024 }]), 'file_too_big');
+  assert.equal(bad(Array(6).fill(ok[0])), 'too_many_files');
+  assert.equal(checkPicked([{ name: 'x.svg', type: 'image/svg+xml', size: 10 }]).error, 'file_type');
+  assert.equal(checkPicked([{ name: 'main.py', type: '', size: 10 }]).ok, true);
+  assert.equal(checkAttached(undefined, 'u2').ok, true);
+  assert.equal(fileKind({ type: 'video/mp4' }), 'video');
+  assert.match(publicFileUrl('https://x.supabase.co', 'u/รูป 1.png'), /\/storage\/v1\/object\/public\/portfolio\/u\/%E0/);
+});
+
+test('certificates: seed hash recomputes; issue needs a finished workshop with 60+; revoked cannot be reissued', () => {
+  const s = seed(NOW);
+  const cert = s.certificates[0];
+  assert.ok(isCode(cert.code));
+  assert.equal(certificateHash(cert), cert.hash);
+  assert.equal(cert.evidenceHash, evidenceHash(s.submissions.find((x) => x.id === 's1').versions[1].text));
+  assert.notEqual(certificateHash({ ...cert, score: 100 - cert.score + 1 }), cert.hash, 'changing the score breaks the hash');
+  assert.equal(verifyUrl('https://a.b/c/#/x', cert.code), `https://a.b/c/#/verify/${cert.code}`);
+
+  const store = make();
+  as(store, 'u1');
+  assert.deepEqual(store.dispatch({ type: 'issueCertificate', submissionId: 's1' }), { ok: true, code: cert.code });
+  const s2 = store.getState().submissions.find((x) => x.id === 's2');
+  const elig = certEligibility(s2, store.getState().workshops.find((w) => w.id === 'w2'));
+  const r = store.dispatch({ type: 'issueCertificate', submissionId: 's2' });
+  assert.equal(r.ok, elig.ok);
+  if (r.ok) {
+    const c = store.getState().certificates.find((x) => x.code === r.code);
+    assert.ok(isCode(c.code) && certificateHash(c) === c.hash);
+  }
+  as(store, 'u2');
+  assert.deepEqual(store.dispatch({ type: 'issueCertificate', submissionId: 's1' }), { ok: false, error: 'wrong_role' });
+  as(store, 'admin');
+  assert.equal(store.dispatch({ type: 'adminRevokeCertificate', code: cert.code }).ok, true);
+  as(store, 'u1');
+  assert.deepEqual(store.dispatch({ type: 'issueCertificate', submissionId: 's1' }), { ok: false, error: 'cert_revoked' });
+});
+
+test('gamification: XP, level, streak, badges, mascot moods, drop-off risk', () => {
+  const s = st('u1');
+  const xp = xpOf(s, 'u1');
+  assert.ok(xp > 0);
+  assert.equal(levelOf(450).level, 3);
+  assert.equal(streakOf(s, 'u1', NOW).days, 0);
+  const earned = badgesOf(s, 'u1', NOW).filter((b) => b.earned).map((b) => b.id);
+  for (const id of ['first-step', 'finisher', 'certified', 'self-aware']) assert.ok(earned.includes(id), id);
+  assert.equal(mascot(s, 'u3', NOW).mood, 'worried', 'u3 started w2 six days ago with nothing sent: 1 day left');
+  assert.equal(mascot(s, 'u4', NOW).mood, 'calm');
+  const today = st('u2');
+  today.submissions.find((x) => x.userId === 'u2').versions.push({ text: 'แก้', at: NOW });
+  assert.equal(mascot(today, 'u2', NOW).mood, 'cheer');
+  assert.equal(streakOf(today, 'u2', NOW).days, 1);
+  const risk = atRiskUsers(s, NOW);
+  assert.equal(risk[0].userId, 'u3');
+  assert.equal(risk[0].level, 'high');
+  assert.ok(inProgress(s, 'u3', NOW).length === 1);
+});
+
+test('competency profile: finished workshops map rubric scores to levels per axis', () => {
+  assert.deepEqual([levelFromScore(90), levelFromScore(60), levelFromScore(30), levelFromScore(10)], [3, 2, 1, 0]);
+  const list = competencies(seed(NOW), 'u1');
+  assert.ok(list.some((c) => c.axisId === 'design.principles' && c.sources[0].workshopId === 'w1'));
+});
+
+test('views: discovery quiz then result; verify valid vs tampered; workshop timer + certificate', () => {
+  const quiz = renderDiscover(st('u2'));
+  assert.ok(quiz.includes('data-action="saveDiscovery"') && quiz.includes('name="d8"'));
+  const res = renderDiscover(st('u1'));
+  assert.ok(res.includes('คุณคือ') && res.includes('เวิร์กช็อปแนะนำ'));
+  assert.ok(renderDiscover(st('u1'), { retake: '1' }).includes('data-action="saveDiscovery"'));
+
+  const s = st(null);
+  const cert = s.certificates[0];
+  const work = s.submissions.find((x) => x.id === 's1').versions[1];
+  const ok = renderVerify(s, { status: 'ready', code: cert.code, cert: { ...cert, work }, base: 'https://x/' });
+  assert.ok(ok.includes('เกียรติบัตรนี้ถูกต้อง') && ok.includes('<svg class="qr"') && ok.includes(cert.hash));
+  const bad = renderVerify(s, { status: 'ready', code: cert.code, cert: { ...cert, score: 1, work }, base: 'https://x/' });
+  assert.ok(bad.includes('ข้อมูลไม่ตรงกัน'));
+  assert.ok(renderVerify(s, { status: 'invalid', code: 'NOPE' }).includes('ไม่พบเกียรติบัตร'));
+
+  const fresh = renderWorkshopDetail(st('u2'), 'w1', NOW);
+  assert.ok(fresh.includes('data-action="startWorkshop"') && fresh.includes('type="file"'));
+  const mine = renderWorkshopDetail(st('u1'), 'w1', NOW);
+  assert.ok(mine.includes(`#/verify/${cert.code}`));
+});
+
+test('views: profile shows character, badges, skill profile, certificates; dashboard nudges; admin tabs', () => {
+  const prof = renderProfile(st('e1'), 'u1', NOW);
+  assert.ok(prof.includes('avatar art') && prof.includes('ทักษะจากผลงานจริง') && prof.includes('เกียรติบัตรดิจิทัล') && prof.includes('🎓'));
+  const dash = renderDashboard(st('u3'), {}, NOW);
+  assert.ok(dash.includes('mascot-card') && dash.includes('นับถอยหลังส่วนตัว'));
+  const sem = renderDashboard(st('e1'), { need: 'ออกแบบโลโก้' }, NOW);
+  assert.ok(sem.includes('ตรงกับงาน') && sem.includes('#/profile/u1'));
+  assert.ok(renderAdmin(st('admin'), { tab: 'dropoff' }, NOW).includes('เสี่ยงสูง'));
+  assert.ok(renderAdmin(st('admin'), { tab: 'certs' }, NOW).includes('data-action="adminRevokeCertificate"'));
+});
+
+test('remote: growth snapshot rows map to app ids; missing snapshot gives empty lists', () => {
+  const g = growthToState({ discoveries: [{ userId: 'abc', riasec: { R: 1 } }], starts: [{ userId: 'abc' }], certificates: [{ userId: 'abc', code: 'X' }] });
+  assert.equal(g.discoveries[0].userId, 'sb:abc');
+  assert.equal(g.certificates[0].userId, 'sb:abc');
+  assert.deepEqual(growthToState(null), { discoveries: [], starts: [], certificates: [], ageVerifiedIds: [], myConsent: null, jobPayments: [], dataRequests: [] });
+  assert.ok(timerState({ starts: [] }, 'u', { id: 'w' }, { id: 'c', deadline: later(1) }, NOW).started === false);
+});
+
+test('courses: online/onsite, workshops live in a course, owner rules decide what a version must contain', async () => {
+  const { checkSubmission, normalizeRules, rulesOf, workshopsOf, courseOf } = await import('../src/domain/course.js');
+  const { renderCourses, renderCourseDetail } = await import('../src/ui/views/courses.js');
+  const s = st('u2');
+  assert.ok(s.courses.some((c) => c.mode === 'onsite' && c.location) && s.courses.some((c) => c.mode === 'online'));
+  assert.ok(s.workshops.every((w) => courseOf(s, w)), 'every workshop belongs to a course');
+  assert.deepEqual(workshopsOf(s, 'c-design-1').map((w) => w.id), ['w1']);
+  const list = renderCourses(s, {});
+  assert.ok(list.includes('href="#/courses/c-design-1"') && !list.includes('href="#/courses/c-data-1"'));
+  assert.ok(renderCourses(s, { all: '1' }).includes('href="#/courses/c-data-1"'));
+  assert.ok(renderCourses(s, { mode: 'onsite', all: '1' }).includes('ออนไซต์'));
+  assert.ok(renderCourseDetail(s, 'c-design-1', NOW).includes('href="#/workshops/w1"'));
+
+  const r = normalizeRules({ text: 'off', link: 'required', files: 'off' });
+  assert.equal(checkSubmission(r, { text: 'x', link: 'https://a.b' }).error, 'text_off');
+  assert.equal(checkSubmission(r, {}).error, 'need_link');
+  assert.equal(checkSubmission(r, { link: 'ftp://x' }).error, 'bad_url');
+  assert.equal(checkSubmission(r, { link: 'https://a.b' }).ok, true);
+  assert.equal(normalizeRules({ text: 'off', link: 'off', files: 'off' }).text, 'required', 'never nothing to send');
+  assert.equal(checkSubmission(rulesOf(s.workshops[0]), { text: 'x', files: [{ name: 'a.mp4', type: 'video/mp4' }] }).error, 'file_kind');
+
+  const store = make();
+  as(store, 'u2');
+  assert.equal(store.dispatch({ type: 'submitVersion', workshopId: 'w1', cohortId: 'c1', text: 'x', link: 'https://a.b' }).error, 'link_off');
+  assert.equal(store.dispatch({ type: 'submitVersion', workshopId: 'w2', cohortId: 'c2', text: 'แผน', link: 'https://page.example' }).ok, true);
+  assert.equal(store.getState().submissions.find((x) => x.userId === 'u2' && x.workshopId === 'w2').versions.at(-1).link, 'https://page.example');
+  const ws = renderWorkshopDetail(st('u2'), 'w2', NOW);
+  assert.ok(ws.includes('name="link"') && !ws.includes('type="file"') && ws.includes('สิ่งที่ต้องส่ง'));
+});
+
+test('roles: sign-up is user-only; users aged 20+ get the employer menu, hire and chat', async () => {
+  const { canEmploy } = await import('../src/selectors.js');
+  const { renderSidebar } = await import('../src/ui/views/sidebar.js');
+  const s = st('u1');
+  assert.equal(canEmploy(s, 'u1', NOW), true, '22 years old');
+  assert.equal(canEmploy(s, 'u2', NOW), false, '18 years old');
+  assert.ok(renderSidebar(s, 'dashboard', NOW).includes('href="#/search"'));
+  assert.ok(!renderSidebar(st('u2'), 'dashboard', NOW).includes('href="#/search"'));
+  const store = make();
+  as(store, 'u5');
+  assert.equal(store.dispatch({ type: 'startChat', userId: 'u1' }).ok, true);
+  assert.equal(store.dispatch({ type: 'hire', userId: 'u1', title: 'ออกแบบโลโก้' }).ok, true);
+  assert.equal(store.dispatch({ type: 'hire', userId: 'u5', title: 'x' }).error, 'wrong_role', 'not yourself');
+  as(store, 'u2');
+  // 18–19 (guardian OK) can open a chat with someone who can hire; that person becomes the chat's employer side.
+  const opened = store.dispatch({ type: 'startChat', userId: 'u1' });
+  assert.equal(opened.ok, true);
+  assert.equal(store.getState().chats.find((c) => c.id === opened.chatId).employerId, 'u1');
+  assert.equal(store.dispatch({ type: 'startChat', userId: 'u3' }).error, 'not_adult', 'neither side can hire');
+  assert.equal(store.dispatch({ type: 'hire', userId: 'u1', title: 'x' }).error, 'not_adult');
+  assert.ok(renderProfile(st('u5'), 'u1', NOW).includes('data-action="hire"'));
+  assert.ok(!renderProfile(st('u2'), 'u1', NOW).includes('data-action="hire"'));
+});
+
+test('sign-in: Google and phone OTP on login and sign-up; Thai mobile numbers normalise to E.164', async () => {
+  const { normalizeThaiPhone, isOtp, maskPhone } = await import('../src/auth/phone.js');
+  const { renderLogin, renderSignup } = await import('../src/ui/views/auth.js');
+  assert.equal(normalizeThaiPhone('081-234-5678'), '+66812345678');
+  assert.equal(normalizeThaiPhone('+66 81 234 5678'), '+66812345678');
+  assert.equal(normalizeThaiPhone('66912345678'), '+66912345678');
+  assert.equal(normalizeThaiPhone('02-123-4567'), null, 'landline');
+  assert.equal(normalizeThaiPhone('12345'), null);
+  assert.equal(isOtp('123456'), true);
+  assert.equal(isOtp('12a456'), false);
+  assert.equal(maskPhone('+66812345678'), '081-xxx-5678');
+  const login = renderLogin(st(null), {}, NOW, { step: 'enter' });
+  assert.ok(login.includes('data-real="google"') && login.includes('data-real="phone-start"') && login.includes('data-real="line"'));
+  const code = renderSignup(st(null), {}, { step: 'code', phone: '+66812345678' });
+  assert.ok(code.includes('data-real="phone-verify"') && code.includes('081-xxx-5678'));
+});
+
+test('age check: 20+ must verify with a valid 13-digit ID before work, chat or hiring', async () => {
+  const { renderVerifyAge } = await import('../src/ui/views/identity.js');
+  const { canEmploy } = await import('../src/selectors.js');
+  const store = make();
+  as(store, 'u1');
+  store.getState().people.u1.ageVerified = false; // simulate a fresh 20+ account
+  const s = store.getState();
+  assert.equal(canEmploy(s, 'u1', NOW), false);
+  assert.ok(renderVerifyAge(s, NOW).includes('data-action="verifyAge"'));
+  assert.ok(renderDashboard(s, {}, NOW).includes('href="#/verify-age"'));
+  assert.equal(store.dispatch({ type: 'startChat', userId: 'u5' }).error, 'age_unverified');
+  assert.equal(store.dispatch({ type: 'verifyAge', idNumber: '1234567890123' }).error, 'bad_id_number');
+  assert.equal(store.dispatch({ type: 'verifyAge', idNumber: '1-1037-02345-67-9' }).ok, true, 'valid checksum');
+  const p = store.getState().people.u1;
+  assert.equal(p.ageVerified, true);
+  assert.equal(p.idLast4, '5679');
+  assert.ok(!JSON.stringify(store.getState()).includes('1103702345679'), 'full ID number never stored');
+  assert.equal(store.dispatch({ type: 'startChat', userId: 'u5' }).ok, true);
+  assert.equal(store.dispatch({ type: 'verifyAge', idNumber: '1103702345679' }).error, 'already_verified');
+  as(store, 'u2');
+  assert.equal(store.dispatch({ type: 'verifyAge', idNumber: '1103702345679' }).error, 'not_needed_age');
+});
+
+test('mock payment: amount on hire, pay after accept, held → released on completion, frozen on dispute', async () => {
+  const { paymentState, canPay, parseAmount, mockPayPayload } = await import('../src/domain/payment.js');
+  const { renderChat } = await import('../src/ui/views/chat.js');
+  assert.equal(parseAmount('1,500'), 1500);
+  assert.equal(parseAmount('-5'), null);
+  assert.equal(parseAmount('1.5'), null);
+  const store = make();
+  as(store, 'u5');
+  assert.equal(store.dispatch({ type: 'hire', userId: 'u1', title: 'โลโก้', amount: 'abc' }).error, 'bad_amount');
+  const { jobId } = store.dispatch({ type: 'hire', userId: 'u1', title: 'โลโก้', amount: '1200' });
+  const job = () => store.getState().jobs.find((j) => j.id === jobId);
+  assert.equal(paymentState(job()), 'unpaid');
+  assert.equal(store.dispatch({ type: 'payJob', jobId }).error, 'cannot_pay', 'not before the worker accepts');
+  as(store, 'u1');
+  store.dispatch({ type: 'jobAction', jobId, action: 'accept', from: 'offered' });
+  assert.equal(store.dispatch({ type: 'payJob', jobId }).error, 'wrong_role');
+  as(store, 'u5');
+  assert.equal(canPay(job(), 'u5'), true);
+  const chatId = store.dispatch({ type: 'startChat', userId: 'u1' }).chatId;
+  assert.ok(renderChat(store.getState(), chatId, {}, NOW).includes('data-action="payJob"'));
+  assert.equal(store.dispatch({ type: 'payJob', jobId }).ok, true);
+  assert.equal(paymentState(job()), 'held');
+  assert.match(job().payment.ref, /^MOCK-/);
+  assert.equal(paymentState({ ...job(), status: 'completed' }), 'released');
+  assert.equal(paymentState({ ...job(), status: 'disputed' }), 'frozen');
+  assert.equal(paymentState({ amount: 0 }), 'none');
+  assert.match(mockPayPayload(job()), /MOCK/);
+});
+
+test('PDPA: consent gate page, privacy notice, rights requests handled by the team', async () => {
+  const { renderPrivacy, renderConsent } = await import('../src/ui/views/privacy.js');
+  const { needsConsent, PDPA_VERSION } = await import('../src/domain/pdpa.js');
+  assert.ok(renderPrivacy().includes('PDPA') && renderPrivacy().includes('สิทธิของคุณ'));
+  const s = st('u1');
+  assert.equal(needsConsent(s.people.u1), false, 'demo personas consented');
+  assert.equal(needsConsent({ kind: 'user' }), true);
+  assert.equal(needsConsent({ kind: 'admin' }), false);
+  assert.ok(renderConsent(s).includes('data-action="acceptPdpa"'));
+  const store = make();
+  as(store, 'u2');
+  store.getState().people.u2.pdpaVersion = null;
+  assert.equal(store.dispatch({ type: 'acceptPdpa' }).error, 'consent_required');
+  assert.equal(store.dispatch({ type: 'acceptPdpa', agree: 'on' }).ok, true);
+  assert.equal(store.getState().people.u2.pdpaVersion, PDPA_VERSION);
+  assert.equal(store.dispatch({ type: 'requestData', kind: 'delete', note: 'ลบบัญชี' }).ok, true);
+  assert.equal(store.dispatch({ type: 'requestData', kind: 'delete' }).error, 'already_requested');
+  assert.ok(renderProfile(store.getState(), 'u2', NOW).includes('ข้อมูลของฉัน (PDPA)'));
+  as(store, 'admin');
+  assert.ok(renderAdmin(store.getState(), { tab: 'pdpa' }, NOW).includes('data-action="adminCloseDataRequest"'));
+  const id = store.getState().dataRequests[0].id;
+  assert.equal(store.dispatch({ type: 'adminCloseDataRequest', id }).ok, true);
+});
+
+test('rollout: without the new database (no growth snapshot) the new gates stay off instead of locking people out', async () => {
+  const { snapshotToState } = await import('../src/remote.js');
+  const { needsConsent } = await import('../src/domain/pdpa.js');
+  const { eligibility } = await import('../src/domain/age.js');
+  const U = '00000000-0000-0000-0000-0000000000aa';
+  const s = snapshotToState({ now: NOW, me: { id: U }, people: [{ id: U, kind: 'user', name: 'ก', age_group: 'adult', guardian_verified: false }] });
+  const p = s.people[`sb:${U}`];
+  assert.equal(needsConsent(p), false);
+  assert.equal(eligibility(p, '2026-11-28').canChat, true);
+  const withGrowth = snapshotToState({ now: NOW, me: { id: U }, people: [{ id: U, kind: 'user', name: 'ก', age_group: 'adult' }], growth: { ageVerified: [], myConsent: { version: null } } });
+  assert.equal(needsConsent(withGrowth.people[`sb:${U}`]), true);
+  assert.equal(eligibility(withGrowth.people[`sb:${U}`], '2026-11-28').canChat, false);
+});

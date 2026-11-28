@@ -60,7 +60,7 @@ const hasKeyword = (reason, words) => {
   });
 };
 
-export function mockAssess({ fieldId, part1 = [], part2 = [] }) {
+export function mockAssess({ fieldId, part1 = [], part2 = [], attachments = [] }) {
   const field = fieldById(fieldId);
   const byAxis = new Map(field.axes.map((a) => [a.id, []]));
   for (const ans of part2) {
@@ -86,6 +86,16 @@ export function mockAssess({ fieldId, part1 = [], part2 = [] }) {
       descriptorRef: `${id}#${level}`,
     };
   });
+  // Attached past work can't be checked by the mock, so it is evidence only: it raises confidence on axes that were
+  // already measured (never above mid) and leaves the level alone.
+  for (const work of attachments) {
+    for (const axisId of work.axes ?? []) {
+      const a = axes.find((x) => x.axisId === axisId);
+      if (!a || a.level === null) continue;
+      a.evidence.push({ problemId: null, quote: `แนบงาน: ${work.title}`, url: work.url });
+      a.confidence = 'mid';
+    }
+  }
   const riasec = riasecScores(part1);
   return { fieldId, axes, riasec, fieldFit: fieldFit(riasec) };
 }

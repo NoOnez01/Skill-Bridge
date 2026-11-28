@@ -182,10 +182,10 @@ const assessor = createAssessor({ mode: ASSESSOR_MODE, baseUrl: SUPABASE_URL, an
 let assessing = false;
 async function maybeFinishAssessment() {
   const d = store.getState().drafts?.[store.getState().session];
-  if (!d || d.stage !== 'part2' || d.current !== null || assessing) return;
+  if (!d || d.stage !== 'ready' || d.current !== null || assessing) return;
   assessing = true;
   try {
-    const result = await assessor.assess({ fieldId: d.fieldId, part1: d.part1, part2: d.part2 });
+    const result = await assessor.assess({ fieldId: d.fieldId, part1: d.part1, part2: d.part2, attachments: d.attachments ?? [] });
     const saved = store.dispatch({ type: 'saveAssessment', result });
     if (!saved.ok) { banner(ERROR_TEXT[saved.error] ?? saved.error, true); return; }
     location.hash = `#/skills/${d.fieldId}`;
@@ -213,6 +213,7 @@ function payloadFrom(el, form) {
     const fd = new FormData(form);
     for (const [k, v] of fd) if (k !== 'messageIndexes') payload[k] = v;
     payload.messageIndexes = fd.getAll('messageIndexes').map(Number);
+    if (fd.has('axes')) payload.axes = fd.getAll('axes');
     if (action === 'review') payload.answers = Object.fromEntries(['rehire', 'onTime', 'asAgreed'].map((k) => [k, fd.get(k) === 'yes']));
   }
   return { payload, then };

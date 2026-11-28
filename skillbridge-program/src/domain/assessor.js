@@ -28,7 +28,7 @@ export function createAssessor({ mode = 'mock', fetchImpl = globalThis.fetch, ba
         res = await fetchImpl(`${baseUrl}/functions/v1/${functionName}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: anonKey, Authorization: `Bearer ${anonKey}` },
-          body: JSON.stringify({ fieldId: input.fieldId, part1: input.part1, part2: input.part2, rubric: rubricFor(input.fieldId) }),
+          body: JSON.stringify({ fieldId: input.fieldId, part1: input.part1, part2: input.part2, attachments: input.attachments ?? [], rubric: rubricFor(input.fieldId) }),
         });
       } catch {
         throw new Error('assessor_failed');

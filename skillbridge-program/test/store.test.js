@@ -171,6 +171,8 @@ const runFullAssessment = (store, uid, { target = null, pickField = 'software' }
     const { current } = store.getState().drafts[uid];
     assert.equal(store.dispatch({ type: 'draftPart2', problemId: current, choice: 2, reason: 'ทดสอบ git' }).ok, true);
   }
+  assert.equal(store.getState().drafts[uid].stage, 'attach');
+  assert.equal(store.dispatch({ type: 'draftFinish' }).ok, true);
   const d = store.getState().drafts[uid];
   return store.dispatch({ type: 'saveAssessment', result: mockAssess({ fieldId: d.fieldId, part1: d.part1, part2: d.part2 }) });
 };
@@ -265,6 +267,7 @@ test('saveAssessment rejects foreign axes and levels without evidence; fills mis
     store.dispatch({ type: 'draftStart', targetFieldId: 'software' });
     for (const itemId of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']) store.dispatch({ type: 'draftPart1', itemId, choice: 0 });
     while (store.getState().drafts.u1.current) store.dispatch({ type: 'draftPart2', problemId: store.getState().drafts.u1.current, choice: 0, reason: '' });
+    store.dispatch({ type: 'draftFinish' });
   };
   startFinished();
   const base = mockAssess({ fieldId: 'software', part1: [], part2: store.getState().drafts.u1.part2 });
@@ -279,4 +282,35 @@ test('saveAssessment rejects foreign axes and levels without evidence; fills mis
   const saved = store.getState().assessments.at(-1).result;
   assert.deepEqual(saved.fieldFit, []);
   assert.deepEqual(saved.riasec, {});
+});
+
+test('attach step: links only, max 3, then finish and save with the attachments', () => {
+  const store = make();
+  as(store, 'u2');
+  store.dispatch({ type: 'draftStart', targetFieldId: 'software' });
+  for (const itemId of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']) store.dispatch({ type: 'draftPart1', itemId, choice: 0 });
+  while (store.getState().drafts.u2.current) store.dispatch({ type: 'draftPart2', problemId: store.getState().drafts.u2.current, choice: 1, reason: '' });
+  assert.equal(store.getState().drafts.u2.stage, 'attach');
+  assert.deepEqual(store.dispatch({ type: 'saveAssessment', result: mockAssess({ fieldId: 'software', part1: [], part2: [] }) }), { ok: false, error: 'draft_not_finished' });
+  assert.deepEqual(store.dispatch({ type: 'draftAttach', title: 'x', url: 'javascript:alert(1)', axes: ['software.web'] }), { ok: false, error: 'bad_url' });
+  assert.deepEqual(store.dispatch({ type: 'draftAttach', title: ' ', url: 'https://a.test', axes: ['software.web'] }), { ok: false, error: 'empty' });
+  assert.deepEqual(store.dispatch({ type: 'draftAttach', title: 'x', url: 'https://a.test', axes: ['design.ux'] }), { ok: false, error: 'not_found' });
+  for (let i = 0; i < 3; i += 1) assert.equal(store.dispatch({ type: 'draftAttach', title: 'งาน ' + i, url: 'https://a.test/' + i, note: 'n', axes: 'software.web,software.projects' }).ok, true);
+  assert.deepEqual(store.dispatch({ type: 'draftAttach', title: 'x', url: 'https://a.test', axes: ['software.web'] }), { ok: false, error: 'too_many' });
+  assert.equal(store.dispatch({ type: 'draftDetach', index: '1' }).ok, true);
+  assert.deepEqual(store.getState().drafts.u2.attachments.map((a) => a.title), ['งาน 0', 'งาน 2']);
+  assert.equal(store.dispatch({ type: 'draftFinish' }).ok, true);
+  const d = store.getState().drafts.u2;
+  assert.equal(store.dispatch({ type: 'saveAssessment', result: mockAssess({ fieldId: 'software', part1: d.part1, part2: d.part2, attachments: d.attachments }) }).ok, true);
+  const saved = store.getState().assessments.at(-1);
+  assert.equal(saved.attachments.length, 2);
+  assert.ok(saved.result.axes.find((a) => a.axisId === 'software.web').evidence.some((e) => e.url === 'https://a.test/0'));
+});
+
+test('axis re-check skips the attach step', () => {
+  const store = make();
+  runFullAssessment(store, 'u2', { target: 'software' });
+  store.dispatch({ type: 'draftStart', targetFieldId: 'software', kind: 'axis', axisId: 'software.web' });
+  while (store.getState().drafts.u2.current) store.dispatch({ type: 'draftPart2', problemId: store.getState().drafts.u2.current, choice: 0, reason: '' });
+  assert.equal(store.getState().drafts.u2.stage, 'ready');
 });

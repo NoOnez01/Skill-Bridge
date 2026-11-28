@@ -68,11 +68,40 @@ function part2(d) {
 const analysing = () => html`${hero('กำลังวิเคราะห์…', 'AI กำลังประเมินคำตอบตามเกณฑ์ของแต่ละทักษะ (ในต้นแบบนี้เป็น AI จำลอง)')}
   <div class="panel"><p>รอสักครู่</p><button class="btn" type="button" data-real="assess-retry">ลองวิเคราะห์อีกครั้ง</button></div>`;
 
+// Optional last step: link work done before (portfolio, GitHub, Behance, Drive…) and say which skills it shows.
+function attach(d) {
+  const field = fieldById(d.fieldId);
+  const list = d.attachments ?? [];
+  return html`${hero('แนบงานที่เคยทำ', 'ไม่บังคับ แนบลิงก์ผลงานเดิมได้สูงสุด 3 ชิ้น ใช้เป็นหลักฐานประกอบและเพิ่มความมั่นใจของผลประเมิน')}
+    <div class="two-col">
+      <form class="panel stack-form" data-action="draftAttach">
+        <h2>เพิ่มงาน</h2>
+        <label for="att-title">ชื่องาน</label><input id="att-title" name="title" maxlength="80" required placeholder="เช่น เว็บร้านกาแฟของเพื่อน">
+        <label for="att-url">ลิงก์</label><input id="att-url" name="url" type="url" maxlength="300" required placeholder="https://">
+        <label for="att-note">ทำอะไรในงานนี้ (สั้น ๆ)</label><input id="att-note" name="note" maxlength="300">
+        <fieldset class="options"><legend>งานนี้แสดงทักษะไหน</legend>
+          ${field.axes.map((a) => html`<label class="radio"><input type="checkbox" name="axes" value="${a.id}"> ${a.name}</label>`)}
+        </fieldset>
+        <p class="muted small">งานที่แนบเป็นหลักฐานประกอบ ระบบยังตรวจเนื้องานจริงไม่ได้ จึงไม่ปรับระดับทักษะจากงานนี้โดยตรง</p>
+        <button class="btn" type="submit" ${list.length >= 3 ? 'disabled' : ''}>เพิ่มงานนี้</button>
+      </form>
+      <div class="panel stack-form">
+        <h2>งานที่แนบแล้ว (${list.length}/3)</h2>
+        ${list.length ? html`<ul class="plain">${list.map((w, i) => html`<li><a href="${w.url}" target="_blank" rel="noopener noreferrer">${w.title}</a>
+            <span class="muted small">${w.axes.map((id) => field.axes.find((a) => a.id === id)?.name).join(', ')}</span>
+            <button class="linkish" type="button" data-action="draftDetach" data-index="${i}">เอาออก</button></li>`)}</ul>`
+          : html`<p class="muted">ยังไม่ได้แนบงาน</p>`}
+        <div class="row wrap"><button class="btn primary" type="button" data-action="draftFinish">วิเคราะห์ผล ${arrow()}</button>${cancel()}</div>
+      </div>
+    </div>`;
+}
+
 export function renderAssessment(state, now) {
   const d = state.drafts[state.session];
   if (!d) return String(start(state, now));
   if (d.stage === 'part1') return String(part1(d));
   if (d.stage === 'pick') return String(pick(d));
+  if (d.stage === 'attach') return String(attach(d));
   if (d.current) return String(part2(d));
   return String(analysing());
 }

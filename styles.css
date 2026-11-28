@@ -693,3 +693,8 @@ a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible, .port-car
 .radar-legend .key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-inline-end: 6px; vertical-align: middle; }
 .radar-legend .key.current::before { background: var(--navy); }
 .radar-legend .key.aim::before { background: var(--sky-2); }
+
+/* ---------- Assessment ---------- */
+.pick-fields { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.persona-pick.current { border-color: var(--blue); background: var(--blue-soft); }
+.options { display: grid; gap: 4px; }

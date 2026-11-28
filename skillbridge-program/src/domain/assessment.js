@@ -1,7 +1,10 @@
 // Skill assessment rules (pure): RIASEC interests, career-field fit, adaptive problem order, the mock assessor,
 // per-field skill records, gaps, recommendations and the monthly quota.
 
-import { FIELDS, fieldById } from '../data/skills/fields.js';
+import { FIELDS, LEVELS, fieldById } from '../data/skills/fields.js';
+import { COURSES } from '../data/skills/courses.js';
+import { bestGrade } from './workshop.js';
+import { localDate } from './age.js';
 import { PART1_ITEMS } from '../data/skills/part1.js';
 import { problemsFor, problemById } from '../data/skills/problems.js';
 
@@ -77,4 +80,90 @@ export function mockAssess({ fieldId, part1 = [], part2 = [] }) {
   });
   const riasec = riasecScores(part1);
   return { fieldId, axes, riasec, fieldFit: fieldFit(riasec) };
+}
+
+// ---------- per-field skill record ----------
+const RANK = { low: 0, mid: 1, high: 2 };
+
+// Latest full assessment for the field, then later axis re-checks, then workshop evidence (which never lowers a level).
+export function axisRecord(fieldId, assessments, workshopEvidence = []) {
+  const field = fieldById(fieldId);
+  const mine = assessments.filter((a) => a.fieldId === fieldId).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const latestFull = mine.filter((a) => a.kind === 'full').at(-1);
+  const rec = Object.fromEntries(field.axes.map((ax) => [ax.id, { level: null, confidence: 'low', evidence: [], sources: [], rechecks: [] }]));
+  for (const a of latestFull?.result.axes ?? []) {
+    if (!rec[a.axisId] || a.level === null) continue;
+    Object.assign(rec[a.axisId], { level: a.level, confidence: a.confidence === 'mid' ? 'mid' : 'low', evidence: [...a.evidence], sources: ['assessment'] });
+  }
+  for (const chk of mine.filter((a) => a.kind === 'axis' && (!latestFull || Date.parse(a.at) > Date.parse(latestFull.at)))) {
+    for (const a of chk.result.axes) {
+      const r = rec[a.axisId];
+      if (!r || a.level === null) continue;
+      r.level = a.level;
+      r.evidence.push(...a.evidence);
+      r.rechecks.push(a.level);
+      if (!r.sources.includes('recheck')) r.sources.push('recheck');
+      const last2 = r.rechecks.slice(-2);
+      if (last2.length === 2 && Math.abs(last2[0] - last2[1]) <= 1) r.confidence = 'high';
+    }
+  }
+  for (const { axisId, bestGrade: grade, targetLevel } of workshopEvidence) {
+    const r = rec[axisId];
+    if (!r || r.level === null || grade < 60) continue;
+    r.confidence = 'high';
+    if (grade >= 80 && r.level < targetLevel) r.level += 1;
+    if (!r.sources.includes('workshop')) r.sources.push('workshop');
+  }
+  for (const r of Object.values(rec)) delete r.rechecks;
+  return rec;
+}
+
+export function workshopEvidenceFor(state, userId, fieldId) {
+  const out = [];
+  for (const w of state.workshops.filter((x) => x.fieldId === fieldId)) {
+    const grades = state.submissions.filter((s) => s.userId === userId && s.workshopId === w.id).map(bestGrade).filter((g) => g !== null);
+    if (!grades.length) continue;
+    for (const axisId of w.axes ?? []) out.push({ axisId, bestGrade: Math.max(...grades), targetLevel: w.targetLevel ?? 2 });
+  }
+  return out;
+}
+
+export function isPreliminary(record) {
+  const measured = Object.values(record).filter((r) => r.level !== null);
+  if (!measured.length) return true;
+  const high = measured.some((r) => r.confidence === 'high');
+  const midPlus = measured.filter((r) => RANK[r.confidence] >= 1).length;
+  return !(high && midPlus > measured.length / 2);
+}
+
+export function gaps(record, field) {
+  return field.axes
+    .filter((a) => record[a.id]?.level !== null && record[a.id]?.level !== undefined && a.aim > record[a.id].level)
+    .map((a) => ({ axisId: a.id, current: record[a.id].level, aim: a.aim, gap: a.aim - record[a.id].level }))
+    .sort((x, y) => y.gap - x.gap);
+}
+
+export function recommend(record, field, courses = COURSES, workshops = []) {
+  return gaps(record, field).slice(0, 3).map(({ axisId, current, aim }) => {
+    const axis = field.axes.find((a) => a.id === axisId);
+    const why = `ปิดช่องว่าง ${axis.name}: ${LEVELS[current]} → ${LEVELS[aim]}`;
+    const cs = courses
+      .filter((c) => c.axes.some((a) => a.axisId === axisId && a.from <= current && current < a.to))
+      .slice(0, 2)
+      .map((c) => ({ kind: 'course', id: c.id, title: c.title, provider: c.provider, why }));
+    const ws = workshops.filter((w) => (w.axes ?? []).includes(axisId)).map((w) => ({ kind: 'workshop', id: w.id, title: w.title, why }));
+    return { axisId, items: [...cs, ...ws] };
+  });
+}
+
+export const FULL_PER_MONTH = 3;
+export const AXIS_PER_MONTH = 5;
+
+export function quota(assessments, userId, now) {
+  const month = localDate(now).slice(0, 7);
+  const mine = assessments.filter((a) => a.userId === userId && localDate(a.at).slice(0, 7) === month);
+  return {
+    fullLeft: Math.max(0, FULL_PER_MONTH - mine.filter((a) => a.kind === 'full').length),
+    axisLeft: Math.max(0, AXIS_PER_MONTH - mine.filter((a) => a.kind === 'axis').length),
+  };
 }

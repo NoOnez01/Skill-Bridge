@@ -13,6 +13,7 @@ const DAY = 86_400_000;
 const WORKSHOPS = [
   {
     id: 'w1', track: 'กราฟิก', cover: 1, deadlineInDays: 22, sponsor: 'e1',
+    fieldId: 'design', axes: ['design.principles', 'design.type-colour'], targetLevel: 2,
     title: 'ออกแบบโปสเตอร์ประชาสัมพันธ์ร้านชุมชน',
     courseRef: 'คอร์สพื้นฐานการออกแบบกราฟิก บทที่ 3–5',
     learningOutcomes: ['เลือกชุดสีและฟอนต์ให้เข้ากับแบรนด์', 'จัดวางองค์ประกอบด้วยกริด', 'อธิบายแนวคิดให้ลูกค้าเข้าใจ'],
@@ -24,6 +25,7 @@ const WORKSHOPS = [
   },
   {
     id: 'w2', track: 'การตลาดดิจิทัล', cover: 2, deadlineInDays: 17, sponsor: null,
+    fieldId: 'marketing', axes: ['marketing.social', 'marketing.analytics'], targetLevel: 2,
     title: 'วางแผนโพสต์โซเชียลมีเดีย 2 สัปดาห์',
     courseRef: 'คอร์สการตลาดออนไลน์สำหรับธุรกิจเล็ก บทที่ 2',
     learningOutcomes: ['กำหนดกลุ่มเป้าหมาย', 'วางปฏิทินคอนเทนต์', 'ตั้งตัวชี้วัดที่วัดได้'],
@@ -35,6 +37,7 @@ const WORKSHOPS = [
   },
   {
     id: 'w3', track: 'พัฒนาเว็บ', cover: 3, deadlineInDays: 33, sponsor: null,
+    fieldId: 'software', axes: ['software.web', 'software.projects'], targetLevel: 2,
     title: 'ทำหน้าเว็บแนะนำร้านแบบรองรับมือถือ',
     courseRef: 'คอร์ส HTML/CSS เบื้องต้น บทที่ 4–6',
     learningOutcomes: ['เขียน HTML ที่มีโครงสร้างชัด', 'ใช้ CSS ให้แสดงผลดีบนมือถือ', 'ทดสอบบนหลายขนาดจอ'],

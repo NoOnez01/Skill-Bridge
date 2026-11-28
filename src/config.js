@@ -4,3 +4,5 @@ export const SUPABASE_URL = 'https://xcxvcuqhwmqbhpmpjqku.supabase.co';
 export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhjeHZjdXFod21xYmhwbXBqcWt1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NjU4MTAsImV4cCI6MjExMTQ0MTgxMH0.2hpfZbpD3U6vDGEyyJ-LQbG3AxDEyObmaxH-OvQ-zmA';
 export const SUPABASE_JS_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 export const LINE_PROVIDER = 'custom:line';
+export const ASSESSOR_MODE = 'mock'; // 'real' → Supabase Edge Function below (same contract as the mock)
+export const ASSESSOR_FUNCTION = 'assess-skills';

@@ -191,3 +191,42 @@ test('assessment flow renders each stage', async () => {
   assert.ok(done.includes('กำลังวิเคราะห์'));
   for (const out of [p1, pick, p2, done]) assert.match(out.trimStart(), /^<header class="hero/);
 });
+
+// ---------- skill results, profile and dashboard ----------
+test('skills page: radar, preliminary label, evidence, references, recommendations, recheck, hide toggle', async () => {
+  const { renderSkills } = await import('../src/ui/views/skills.js');
+  const { mockAssess, nextProblem } = await import('../src/domain/assessment.js');
+  const { problemById } = await import('../src/data/skills/problems.js');
+  const part2 = [];
+  for (let n = nextProblem('software', part2); n; n = nextProblem('software', part2)) part2.push({ problemId: n.problemId, choice: 0, reason: '<img src=x onload=alert(1)>' });
+  const result = mockAssess({ fieldId: 'software', part1: [], part2 });
+  const st = as('u1', (s) => {
+    s.assessments.push({ id: 'as1', userId: 'u1', fieldId: 'software', kind: 'full', at: NOW, result });
+    s.skillPrefs.u1 = { targetFieldId: 'software', hideGraph: false };
+    return s;
+  });
+  const out = renderSkills(st, 'software', NOW);
+  assert.match(out.trimStart(), /^<header class="hero/);
+  assert.ok(out.includes('class="radar"'));
+  assert.ok(out.includes('ประเมินเบื้องต้น'));
+  assert.ok(out.includes('ข้อมูลตัวอย่าง'));
+  assert.ok(/ddat-capability-framework|tpqi\.go\.th|onetonline\.org/.test(out));
+  assert.ok(out.includes('&lt;img src=x onload=alert(1)&gt;'));
+  assert.ok(!out.includes('<img src=x'));
+  assert.ok(out.includes('ปิดช่องว่าง Programming: Unaware → Practitioner'));
+  assert.ok(out.includes('data-kind="axis"'));
+  assert.ok(out.includes('data-action="setHideGraph"'));
+
+  const empty = renderSkills(as('u2'), null, NOW);
+  assert.ok(empty.includes('href="#/assessment"'));
+
+  const profileAsEmployer = renderProfile({ ...st, session: 'e1' }, 'u1', NOW);
+  assert.ok(profileAsEmployer.includes('class="radar"'));
+  const hidden = { ...st, skillPrefs: { u1: { targetFieldId: 'software', hideGraph: true } } };
+  assert.ok(!renderProfile({ ...hidden, session: 'e1' }, 'u1', NOW).includes('class="radar"'));
+  const own = renderProfile(hidden, 'u1', NOW);
+  assert.ok(own.includes('class="radar"') && own.includes('ซ่อนจากนายจ้างอยู่'));
+
+  assert.ok(renderDashboard(as('u2'), {}, NOW).includes('href="#/assessment"'));
+  assert.ok(renderDashboard(st, {}, NOW).includes('href="#/skills"'));
+});

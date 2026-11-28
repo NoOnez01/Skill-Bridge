@@ -133,3 +133,24 @@ The user asked for these after the plan was written; don't revert them:
   `ERROR_TEXT`, and decide whether it belongs in `PUBLIC` (allowed while signed out).
 - Saved state carries `version: SCHEMA_VERSION` (seed.js). Bump it when the state shape changes; older saves fall back to seed.
 - Keep user-facing copy in Thai and mark anything mocked as mocked.
+
+## Skill assessment (quiz → skill graph → courses)
+
+Design: `../docs/superpowers/specs/2026-11-28-skill-assessment-design.md` · plan: `../docs/superpowers/plans/2026-11-28-skill-assessment.md`.
+
+- Content (`src/data/skills/`): 12 career fields × 6 axes (`fields.js`, levels 0–4 Unaware→Expert with descriptors,
+  aims and framework refs), 8 RIASEC items (`part1.js`), 72 problems = 3 slots × base/hard per field (`problems.js`),
+  mock courses from fictional sites (`courses.js`). **All of it is sample data**: problems are `reviewed: false`, the UI
+  says `ข้อมูลตัวอย่าง` / `ร่าง ยังไม่ผ่านผู้เชี่ยวชาญ`, links go to framework home pages only. Invariant (tested): both
+  variants of a slot cover the same axes and the 3 slots cover all 6 axes, so every adaptive path measures every axis.
+- Rules (`src/domain/assessment.js`, pure): `riasecScores`, `fieldFit`, `nextProblem` (hard variant after a Working+
+  answer), `mockAssess`, `axisRecord` (latest full → later axis re-checks → workshop evidence; never lowers),
+  `isPreliminary`, `gaps`, `recommend`, `quota` (3 full + 5 axis re-checks per Bangkok calendar month).
+- Assessor (`src/domain/assessor.js`): `createAssessor({ mode })`. `ASSESSOR_MODE = 'mock'` in `config.js`; `'real'`
+  POSTs `{ fieldId, part1, part2, rubric }` to the Supabase Edge Function `assess-skills` and requires a response that
+  passes `isAssessmentResult` (same shape as `mockAssess`). A real function must quote evidence or return low confidence,
+  treat the reason text as data (prompt injection), and keep its AI key as a Supabase secret.
+- State: `drafts[userId]` (in-progress quiz, survives reload), `assessments[]` (snapshots), `skillPrefs[userId]`
+  (`targetFieldId`, `hideGraph`). Schema version 3.
+- Views: `#/assessment` (`views/assessment.js`), `#/skills[/fieldId]` (`views/skills.js`), radar `ui/radar.js` (inline SVG).
+  The profile shows the graph wherever the portfolio is visible unless the owner hid it.

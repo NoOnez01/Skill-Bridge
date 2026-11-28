@@ -5,6 +5,17 @@ import { fmtDate, avatar, aiLabel, scoreBox, notFound, verificationBadge, REVIEW
 import { me, personOf, eligibilityOf, creditOf, isBlocked, iBlocked, isVerified } from '../../selectors.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
 import { STATUS_LABEL } from '../../domain/hire.js';
+import { skillGraphPanel, profileFieldOf } from './skills.js';
+
+// Skill graph next to the portfolio. Others don't see it when the owner hid it; the owner always does, with a note.
+function skillSection(state, p) {
+  const fieldId = profileFieldOf(state, p.id);
+  if (!fieldId) return '';
+  const own = state.session === p.id;
+  const hidden = Boolean(state.skillPrefs?.[p.id]?.hideGraph);
+  if (hidden && !own) return '';
+  return html`${hidden ? html`<p class="notice warn">กราฟทักษะนี้ซ่อนจากนายจ้างอยู่ เห็นเฉพาะคุณ</p>` : ''}${skillGraphPanel(state, p.id, fieldId, { forViewer: !own })}`;
+}
 
 function portfolio(state, uid) {
   const items = state.submissions.filter((s) => s.userId === uid).map((s) => {
@@ -98,7 +109,7 @@ export function renderProfile(state, id, now) {
       <h1>${p.name}</h1><div class="row wrap">${badges}</div>
       <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p></div></div></header>
     <div class="two-col">
-      <div class="col">${contactBox(state, p, now)}${p.kind === 'user' ? portfolio(state, p.id) : ''}${history(state, p)}</div>
+      <div class="col">${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p) : ''}${p.kind === 'user' ? portfolio(state, p.id) : ''}${history(state, p)}</div>
       <div class="col">${creditPanel(state, p)}${safety(state, p)}</div>
     </div>`);
 }

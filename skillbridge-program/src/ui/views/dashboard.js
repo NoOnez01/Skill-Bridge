@@ -6,6 +6,7 @@ import { me, canSearch, creditOf, chatsOf, unreadCount, eligibilityOf } from '..
 import { searchTalent } from '../../domain/search.js';
 import { nextActions } from '../../domain/hire.js';
 import { guardianInviteButton } from './guardian.js';
+import { assessedFields } from './skills.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
 
 const cohortOf = (state, s) => state.workshops.find((w) => w.id === s.workshopId)?.cohorts.find((c) => c.id === s.cohortId);
@@ -23,6 +24,9 @@ function tiles(state, p) {
       <a class="tile b-lime" href="#/profile/${p.id}"><p class="eyebrow">พอร์ตของฉัน</p><span class="big">${done}</span><p>ผลงานที่ทำจบ ${credit.isNew ? '· ผู้ใช้ใหม่' : `· เครดิต ${credit.score}`}</p></a>
       <a class="tile b-black" href="#/chats"><p class="eyebrow">งานและแชท</p><span class="big">${waiting}</span><p>งานที่รอคุณดำเนินการ จาก ${chats} แชท</p></a>
       <a class="tile b-gray" href="#/notifications"><p class="eyebrow">การแจ้งเตือน</p><span class="big">${unread}</span><p>รายการที่ยังไม่ได้อ่าน</p></a>
+      ${assessedFields(state, p.id).length
+        ? html`<a class="tile b-lime" href="#/skills"><p class="eyebrow">ทักษะของฉัน</p><span class="big">${assessedFields(state, p.id).length}</span><p>สายงานที่วัดแล้ว ดูกราฟและคอร์สแนะนำ</p></a>`
+        : html`<a class="tile b-blue" href="#/assessment"><p class="eyebrow">ทักษะของฉัน</p><span class="big">5′</span><p>ประเมินทักษะใน 5 นาที แล้วดูว่าควรเรียนอะไรต่อ</p></a>`}
     </div>`;
   }
   const open = state.jobs.filter((j) => j.employerId === p.id && ['offered', 'accepted', 'submitted', 'closed'].includes(j.status)).length;

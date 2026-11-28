@@ -18,6 +18,7 @@ import { renderWorkshopList, renderWorkshopDetail } from './ui/views/workshops.j
 import { renderProfile } from './ui/views/profile.js';
 import { renderChat, renderChatList, renderNotifications } from './ui/views/chat.js';
 import { renderAssessment } from './ui/views/assessment.js';
+import { renderSkills } from './ui/views/skills.js';
 import { createAssessor } from './domain/assessor.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
@@ -42,6 +43,7 @@ const ROUTES = {
   'guardian-invite': [(s) => renderGuardianInvite(s, inviteState), true],
   guardian: [(s) => renderGuardianForm(s, guardianState), false],
   assessment: [(s, _p, _q, now) => renderAssessment(s, now), true],
+  skills: [(s, [fieldId], _q, now) => renderSkills(s, fieldId ?? null, now), true],
   onboarding: [(s) => renderOnboarding(s, { name: displayNameFrom(pendingUser), email: pendingUser?.email ?? '' }), false],
 };
 
@@ -139,6 +141,7 @@ function renderAccount(state) {
       <div class="menu-head">${avatar(p, 'md')}<span><strong>${p.name}</strong><span class="muted small">${p.email}</span></span></div>
       <a class="menu-link" href="#/dashboard">หน้าหลัก</a>
       ${p.kind === 'employer' ? html`<a class="menu-link" href="#/search">ค้นหาคนเก่ง</a>` : ''}
+      <a class="menu-link" href="#/skills">ทักษะของฉัน</a>
       <a class="menu-link" href="#/workshops">เวิร์กช็อป</a>
       <a class="menu-link" href="#/profile/${p.id}">${p.kind === 'user' ? 'พอร์ตของฉัน' : 'โปรไฟล์บริษัท'}</a>
       <a class="menu-link" href="#/chats">แชทและงาน</a>

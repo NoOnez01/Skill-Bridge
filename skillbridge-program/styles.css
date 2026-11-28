@@ -698,3 +698,16 @@ a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible, .port-car
 .pick-fields { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
 .persona-pick.current { border-color: var(--blue); background: var(--blue-soft); }
 .options { display: grid; gap: 4px; }
+
+/* ---------- Skill results ---------- */
+.axis-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.axis-list details { background: var(--card-2); border-radius: var(--r-sm); padding: 4px 14px; }
+.axis-list summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; list-style: none; }
+.axis-list summary::-webkit-details-marker { display: none; }
+.axis-list summary .grow { display: grid; }
+.axis-detail { padding: 4px 0 12px; }
+.chip.conf-low { background: var(--amber-soft); color: var(--amber); }
+.chip.conf-mid { background: var(--blue-soft); color: var(--blue); }
+.chip.conf-high { background: var(--ok-soft); color: var(--ok); }
+.reco { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.reco > li { display: grid; gap: 4px; }

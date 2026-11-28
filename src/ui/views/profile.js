@@ -1,7 +1,7 @@
 // User and employer profiles: portfolio, hire history, transparent credit, and contact/hire/report controls.
 
 import { html } from '../html.js';
-import { fmtDate, scoreStamp, notFound, REVIEW_QUESTIONS, VERIFICATION_LABEL } from '../format.js';
+import { fmtDate, scoreStamp, notFound, avatar, REVIEW_QUESTIONS, VERIFICATION_LABEL } from '../format.js';
 import { computeCredit } from '../../domain/credit.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
 import { STATUS_LABEL } from '../../domain/hire.js';
@@ -107,7 +107,7 @@ function userProfile(state, person, now) {
   const elig = userEligibility(state, person.id, now);
   const work = completedWork(state, person.id);
   return html`
-    <h1>${person.name}</h1>
+    <div class="person-head">${avatar(person, 'xl')}<h1>${person.name}</h1></div>
     <p class="row"><span class="badge verified">ยืนยันอายุด้วยบัตรประชาชนแล้ว</span>
       ${elig.needsGuardian ? html`<span class="badge">${person.guardianVerified ? 'ผู้ปกครองยืนยันแล้ว' : 'รอผู้ปกครองยืนยัน'}</span>` : ''}</p>
     <p class="lede">${person.bio}</p>
@@ -129,7 +129,7 @@ function userProfile(state, person, now) {
 
 function employerProfile(state, person, now) {
   return html`
-    <h1>${person.name}</h1>
+    <div class="person-head">${avatar(person, 'xl')}<h1>${person.name}</h1></div>
     <p class="row"><span class="badge ${person.verification === 'pending' ? 'pending' : 'verified'}">${VERIFICATION_LABEL[person.verification]}</span></p>
     <p class="lede">${person.about}</p>
     <div class="profile">

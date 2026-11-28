@@ -1,7 +1,7 @@
 // Workshop list (grouped by track) and detail (rubric, cohort, versions, AI grades).
 
 import { html } from '../html.js';
-import { fmtDate, fmtDateTime, scoreStamp, notFound } from '../format.js';
+import { fmtDate, fmtDateTime, scoreStamp, notFound, trackClass } from '../format.js';
 import { bestGrade, gradesRemaining, FREE_GRADES } from '../../domain/workshop.js';
 import { actorId, userEligibility } from '../../store.js';
 
@@ -20,7 +20,7 @@ export function renderWorkshopList(state, now = new Date().toISOString()) {
     <p class="lede">เลือกโจทย์ตามสายงานที่สนใจ ทำให้เสร็จก่อนเดดไลน์ของรุ่น แล้ว AI จะตรวจตามเกณฑ์ที่เปิดให้ดูล่วงหน้า ผลงานที่ผ่านจะขึ้นพอร์ตของคุณ</p>
     ${tracks.map((track) => html`
       <section class="track">
-        <h2>${track}</h2>
+        <h2><span class="chip ${trackClass(state, track)}">${track}</span></h2>
         <ul class="entry-list">
           ${state.workshops.filter((w) => w.track === track).map((w) => {
             const cohort = currentCohort(w, now);
@@ -105,7 +105,7 @@ export function renderWorkshopDetail(state, workshopId, now = new Date().toISOSt
   const peers = new Set(state.submissions.filter((s) => s.cohortId === cohort.id).map((s) => s.userId)).size;
   const sponsor = cohort.sponsorEmployerId ? state.people[cohort.sponsorEmployerId] : null;
   return String(html`
-    <p class="muted"><a href="#/workshops">Workshop</a> / ${workshop.track}</p>
+    <p class="row"><a class="muted" href="#/workshops">Workshop</a><span class="chip ${trackClass(state, workshop.track)}">${workshop.track}</span></p>
     <h1>${workshop.title}</h1>
     <p class="lede">โจทย์นี้สร้างจากหัวข้อและผลลัพธ์การเรียนรู้ของ ${workshop.courseRef}</p>
     ${sponsor ? html`<p><span class="badge priority">รุ่นนี้สนับสนุนโดย ${sponsor.name} ผู้ทำจบจะได้รับการพิจารณาจ้างก่อน</span></p>` : ''}

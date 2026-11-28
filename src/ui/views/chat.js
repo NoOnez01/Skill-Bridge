@@ -1,7 +1,7 @@
 // Mock chat with the two-sided hire flow, reviews, disputes, report and block (spec §5).
 
 import { html } from '../html.js';
-import { fmtDateTime, notFound, REVIEW_QUESTIONS } from '../format.js';
+import { fmtDateTime, notFound, avatar, REVIEW_QUESTIONS } from '../format.js';
 import { nextActions, daysLeft, ACTION_LABEL, STATUS_LABEL } from '../../domain/hire.js';
 import { actorId, isBlocked } from '../../store.js';
 
@@ -79,7 +79,7 @@ export function renderChat(state, chatId, query = {}, now = new Date().toISOStri
 
   return String(html`
     <p class="muted"><a href="#/chats">แชททั้งหมด</a></p>
-    <h1><a href="#/profile/${otherId}">${other?.name ?? '-'}</a></h1>
+    <div class="person-head">${avatar(other, 'lg')}<h1><a href="#/profile/${otherId}">${other?.name ?? '-'}</a></h1></div>
     <p class="notice">${ENCRYPTION_NOTICE}</p>
 
     ${jobs.map((j) => jobPanel(state, j, me, now))}
@@ -119,11 +119,11 @@ export function renderChatList(state, now = new Date().toISOString()) {
         const other = state.people[c.employerId === me ? c.userId : c.employerId];
         const last = c.messages.at(-1);
         const open = state.jobs.filter((j) => j.employerId === c.employerId && j.userId === c.userId && nextActions(j, me).length).length;
-        return html`<li>
+        return html`<li class="with-avatar">${avatar(other, 'lg')}<div>
           <a class="title" href="#/chat/${c.id}">${other?.name ?? '-'}</a>
           <span class="muted">${last ? last.text : 'ยังไม่มีข้อความ'}</span>
           ${open ? html`<span><span class="badge priority">รอคุณดำเนินการ ${open} งาน</span></span>` : ''}
-        </li>`;
+        </div></li>`;
       })}</ul>`}
   `);
 }

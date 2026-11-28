@@ -169,7 +169,7 @@ label.field-label { display: block; font-weight: 600; margin-bottom: 4px; }
 .meter > span { display: block; height: 100%; background: var(--indigo); }
 
 /* ---------- woven hire band ---------- */
-.weave { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 0; margin: 12px 0; counter-reset: step; }
+.weave { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding: 0; margin: 12px 0; counter-reset: step; }
 .weave li {
   counter-increment: step; position: relative; padding: 30px 4px 0; font-size: .78rem; text-align: center;
   color: var(--ink-soft); line-height: 1.35;
@@ -216,3 +216,109 @@ legend { font-weight: 600; margin-bottom: 4px; }
   .messages li { max-width: 92%; }
 }
 .chat-tools { margin-top: 24px; }
+
+/* ---------- brand, avatars, track colours ---------- */
+.brand { display: inline-flex; align-items: center; gap: 10px; }
+.brand-mark {
+  width: 22px; height: 22px; border-radius: 5px; flex: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .25) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(0deg, var(--marigold) 0 4px, #c98a0a 4px 6px);
+}
+
+.avatar {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--indigo-wash); color: var(--indigo); font: 700 1rem/1 var(--font-head);
+}
+.avatar.lg { width: 52px; height: 52px; font-size: 1.35rem; }
+.avatar.xl { width: 72px; height: 72px; font-size: 1.9rem; }
+.avatar.is-employer { border-radius: 12px; background: var(--ink); color: var(--paper); }
+
+.track-0 { --track: #c47f00; --track-wash: #fbefd6; }
+.track-1 { --track: #2f7d5b; --track-wash: #dff1e8; }
+.track-2 { --track: #3b4c9b; --track-wash: #e3e7f6; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .track-0 { --track: #f2b73a; --track-wash: #3a2d10; }
+  :root:not([data-theme="light"]) .track-1 { --track: #5cc196; --track-wash: #14352a; }
+  :root:not([data-theme="light"]) .track-2 { --track: #8f9ff0; --track-wash: #232a52; }
+}
+.chip {
+  display: inline-block; font: 600 .78rem var(--font-head); padding: 2px 10px; border-radius: 999px;
+  background: var(--track-wash, var(--indigo-wash)); color: var(--track, var(--indigo)); white-space: nowrap;
+}
+
+/* ---------- main page ---------- */
+body[data-page="home"] main { padding-top: 8px; }
+.hero { padding: 40px 0 8px; }
+.hero-title { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.2; letter-spacing: -.01em; margin-bottom: 16px; }
+.hero-lede { font-size: 1.12rem; color: var(--ink-soft); max-width: 56ch; }
+.cta { margin: 24px 0 36px; gap: 12px; }
+.btn.big { padding: 12px 22px; font-size: 1.05rem; border-radius: 8px; }
+
+/* The journey is the hero visual: one woven band, each step a section of cloth. */
+.journey { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.journey li { display: grid; gap: 4px; align-content: start; padding-top: 58px; position: relative; }
+.journey li::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 44px; border-radius: 3px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .16) 0 3px, transparent 3px 10px),
+    repeating-linear-gradient(0deg, var(--indigo) 0 6px, #2c3a80 6px 9px);
+}
+.journey li:last-child::before {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 3px, transparent 3px 10px),
+    repeating-linear-gradient(0deg, var(--marigold) 0 6px, #d1900c 6px 9px);
+}
+.journey li:first-child::before { border-radius: 10px 3px 3px 10px; }
+.journey li:last-child::before { border-radius: 3px 10px 10px 3px; }
+.journey strong { font: 600 1.02rem/1.35 var(--font-head); }
+.journey span { font-size: .88rem; color: var(--ink-soft); line-height: 1.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .journey li::before { animation: weave-in .5s ease-out both; animation-delay: calc(var(--i) * 110ms); }
+  @keyframes weave-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+}
+@media (max-width: 640px) {
+  .journey { grid-template-columns: 1fr; gap: 0; }
+  .journey li { padding: 10px 0 14px 34px; }
+  .journey li::before { top: 0; bottom: 0; right: auto; width: 18px; height: auto; border-radius: 3px !important; }
+}
+
+.home-section { margin-top: 56px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.section-head h2 { margin: 0; font-size: 1.4rem; }
+
+.tiles { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.tile {
+  display: grid; gap: 6px; align-content: start; padding: 18px 18px 16px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--line); position: relative; overflow: hidden;
+}
+.tile::before {
+  content: ''; position: absolute; inset: 0 0 auto 0; height: 6px;
+  background: repeating-linear-gradient(90deg, var(--track) 0 8px, transparent 8px 11px);
+}
+.tile .chip { justify-self: start; }
+.tile a.title, .people a.title { font: 600 1.08rem/1.4 var(--font-head); color: var(--ink); text-decoration: none; }
+.tile a.title::after { content: ''; position: absolute; inset: 0; }
+.tile:hover { border-color: var(--track); }
+.tile .badge { position: relative; }
+
+.people { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+.people li { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.people li > div { display: grid; gap: 4px; min-width: 0; }
+
+.trust dl { display: grid; gap: 18px 32px; margin: 0; }
+@media (min-width: 760px) { .trust dl { grid-template-columns: 1fr 1fr; } }
+.trust dt { font: 600 1.05rem var(--font-head); display: flex; gap: 10px; align-items: center; }
+.trust dt::before {
+  content: ''; width: 14px; height: 14px; border-radius: 3px; flex: none;
+  background: repeating-linear-gradient(0deg, var(--indigo) 0 3px, transparent 3px 5px);
+}
+.trust dd { margin: 4px 0 0 24px; color: var(--ink-soft); max-width: 52ch; }
+
+/* ---------- list polish ---------- */
+.person-head { display: flex; gap: 16px; align-items: center; margin-bottom: 8px; }
+.person-head h1 { margin: 0; }
+.entry-list li.with-avatar { grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
+.entry-list li.with-avatar > div { display: grid; gap: 4px; min-width: 0; }
+.nav { scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }

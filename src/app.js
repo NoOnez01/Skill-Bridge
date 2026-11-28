@@ -16,13 +16,17 @@ import { routes as workshopRoutes } from './ui/views/workshops.js';
 import { routes as profileRoutes } from './ui/views/profile.js';
 import { routes as searchRoutes } from './ui/views/search.js';
 import { routes as chatRoutes } from './ui/views/chat.js';
+import { renderHome } from './ui/views/home.js';
 
 // First path segment → (state, params, query, now) → string.
-const routes = { ...workshopRoutes, ...profileRoutes, ...searchRoutes, ...chatRoutes };
+const routes = {
+  home: (state, _path, _query, now) => renderHome(state, now),
+  ...workshopRoutes, ...profileRoutes, ...searchRoutes, ...chatRoutes,
+};
 
 const NAV = {
-  user: [['workshops', 'Workshop'], ['profile', 'พอร์ตของฉัน'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
-  employer: [['search', 'ค้นหาผู้สมัคร'], ['profile', 'โปรไฟล์บริษัท'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
+  user: [['home', 'หน้าหลัก'], ['workshops', 'Workshop'], ['profile', 'พอร์ตของฉัน'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
+  employer: [['home', 'หน้าหลัก'], ['search', 'ค้นหาผู้สมัคร'], ['profile', 'โปรไฟล์บริษัท'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
 };
 const defaultRoute = (role) => (role === 'employer' ? '#/search' : '#/workshops');
 
@@ -43,12 +47,13 @@ function renderChrome(state, current) {
 function render() {
   const state = store.getState();
   const { path, query } = parseRoute(location.hash);
-  if (path.length === 0) { location.replace(defaultRoute(state.role)); return; }
-  renderChrome(state, path[0]);
-  const view = routes[path[0]];
+  const name = path[0] ?? 'home';
+  renderChrome(state, name);
+  document.body.dataset.page = name;
+  const view = routes[name];
   $('#app').innerHTML = view
     ? String(view(state, path.slice(1), query, store.now()))
-    : String(html`<h1>ไม่พบหน้านี้</h1><p><a href="${defaultRoute(state.role)}">กลับหน้าแรก</a></p>`);
+    : String(html`<h1>ไม่พบหน้านี้</h1><p><a href="#/home">กลับหน้าหลัก</a></p>`);
 }
 
 function showBanner(text, isError) {
@@ -94,6 +99,10 @@ const LOCAL = {
     const role = store.getState().role === 'user' ? 'employer' : 'user';
     store.dispatch({ type: 'setRole', role });
     location.hash = defaultRoute(role);
+  },
+  goAs(el) {
+    store.dispatch({ type: 'setRole', role: el.dataset.role });
+    location.hash = el.dataset.href;
   },
   dismiss() { $('#banner').innerHTML = ''; },
   resetDemo() {

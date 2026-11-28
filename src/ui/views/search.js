@@ -1,7 +1,7 @@
 // Employer-side search for people by completed workshop work.
 
 import { html } from '../html.js';
-import { scoreStamp } from '../format.js';
+import { scoreStamp, avatar, trackClass } from '../format.js';
 import { searchTalent } from '../../domain/search.js';
 
 export function renderSearch(state, params = {}, now = new Date().toISOString()) {
@@ -34,15 +34,16 @@ export function renderSearch(state, params = {}, now = new Date().toISOString())
     <h2>${results.length ? `พบ ${results.length} คน` : 'ไม่พบผู้สมัคร'}</h2>
     ${results.length === 0 ? html`<p class="muted">ไม่มีผลงานที่ตรงกับ "${query}" ลองลดคะแนนขั้นต่ำหรือเลือกทุกสายงาน</p>` : ''}
     <ul class="entry-list">
-      ${results.map((r) => html`<li>
+      ${results.map((r) => html`<li class="with-avatar">
+        ${avatar(state.people[r.userId], 'lg')}<div>
         <a class="title" href="#/profile/${r.userId}">${r.name}</a>
         <span class="row">
           ${r.sponsorPriority ? html`<span class="badge priority">ทำจบรุ่นที่บริษัทคุณสนับสนุน</span>` : ''}
           ${r.isNew ? html`<span class="badge new">ผู้ใช้ใหม่</span>` : html`<span class="badge">เครดิต ${r.credit}</span>`}
-          ${r.tracks.map((t) => html`<span class="badge">${t}</span>`)}
+          ${r.tracks.map((t) => html`<span class="chip ${trackClass(state, t)}">${t}</span>`)}
         </span>
         ${r.bestScore !== null ? scoreStamp(r.bestScore) : html`<span class="muted">ยังไม่มีผลงานที่ทำจบ</span>`}
-      </li>`)}
+      </div></li>`)}
     </ul>
   `);
 }

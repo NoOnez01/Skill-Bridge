@@ -22,4 +22,14 @@ export const REVIEW_QUESTIONS = [
 
 export const VERIFICATION_LABEL = { juristic: 'นิติบุคคล', individual: 'บุคคลธรรมดา', pending: 'รอตรวจเอกสาร' };
 
+// Initial-letter avatar. Thai leading vowels (เ แ โ ใ ไ) are skipped so the circle shows a consonant.
+export const avatar = (person, size = '') => {
+  const name = person?.name ?? '?';
+  const letter = (name.replace(/^[\s(]*[เแโใไ]?/, '')[0] ?? name[0] ?? '?');
+  return html`<span class="avatar ${size} ${person?.kind === 'employer' ? 'is-employer' : ''}" aria-hidden="true">${letter}</span>`;
+};
+
+// Stable colour slot per track, so the same track reads the same everywhere.
+export const trackClass = (state, track) => `track-${Math.max(0, [...new Set(state.workshops.map((w) => w.track))].indexOf(track)) % 3}`;
+
 export const notFound = (what) => html`<h1>ไม่พบ${what}</h1><p class="lede">ลิงก์อาจไม่ถูกต้อง ลองเลือกจากเมนูด้านบน</p>`;

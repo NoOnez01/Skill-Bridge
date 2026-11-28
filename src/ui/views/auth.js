@@ -23,8 +23,8 @@ function aside(state, title, lede) {
 }
 
 const tabs = (current) => html`<nav class="auth-tabs" aria-label="เข้าสู่ระบบหรือสมัคร">
-  <a href="#/login" ${current === 'login' ? 'aria-current="page"' : ''}>เข้าสู่ระบบ</a>
-  <a href="#/signup" ${current === 'signup' ? 'aria-current="page"' : ''}>สมัครสมาชิก</a>
+  <a href="#/login" ${current === 'login' ? html`aria-current="page"` : ''}>เข้าสู่ระบบ</a>
+  <a href="#/signup" ${current === 'signup' ? html`aria-current="page"` : ''}>สมัครสมาชิก</a>
 </nav>`;
 
 function personaPicks(state, now) {

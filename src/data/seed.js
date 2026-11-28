@@ -89,6 +89,8 @@ export function seed(now = DEMO_NOW) {
   for (const [id, name, email, verification, about] of EMPLOYERS) {
     people[id] = { id, kind: 'employer', name, email, verification, requestedType: verification === 'pending' ? 'individual' : verification, about, verified: verification !== 'pending' };
   }
+  // Demo team account for the admin page.
+  people.admin = { id: 'admin', kind: 'admin', name: 'ทีมงาน SkillBridge (สมมติ)', email: 'admin@demo.test', about: 'ผู้ดูแลระบบ', verified: true };
 
   const workshops = WORKSHOPS.map(({ deadlineInDays, sponsor, ...w }) => ({
     ...w,

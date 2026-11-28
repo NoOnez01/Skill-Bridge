@@ -18,7 +18,7 @@ function stepper(status) {
   const skipped = ['auto_closed', 'disputed', 'declined'].includes(status);
   return html`<ol class="stepper" aria-label="ขั้นตอนการจ้าง">${STEPS.map((label, i) => {
     const cls = i < done ? 'done' : i === current ? 'current' : skipped && i === done ? 'skipped' : '';
-    return html`<li class="${cls}" ${i === current ? 'aria-current="step"' : ''}><span class="dot">${i < done ? '✓' : i + 1}</span><span class="step-label">${label}</span></li>`;
+    return html`<li class="${cls}" ${i === current ? html`aria-current="step"` : ''}><span class="dot">${i < done ? '✓' : i + 1}</span><span class="step-label">${label}</span></li>`;
   })}</ol>`;
 }
 

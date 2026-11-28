@@ -244,3 +244,11 @@ test('profile lets viewers switch between assessed fields', async () => {
   const hidden = { ...st, skillPrefs: { u1: { targetFieldId: 'data', hideGraph: true } } };
   assert.ok(!renderProfile(hidden, 'u1', NOW, 'design').includes('class="radar"'));
 });
+
+test('boolean-ish ARIA attributes render as real attributes, not escaped text', () => {
+  assert.ok(renderLogin(as(null), {}, NOW).includes('href="#/login" aria-current="page"'));
+  assert.ok(renderHome(as(null), { track: 'กราฟิก' }, NOW).includes('aria-selected="true">กราฟิก'));
+  const offered = (s) => { s.jobs.push(createJob({ id: 'jx', employerId: 'e1', userId: 'u1', title: 'x' }, NOW)); return s; };
+  assert.ok(renderChat(as('u1', offered), 'ch1', {}, NOW).includes('aria-current="step"'));
+  for (const out of [renderLogin(as(null), {}, NOW), renderHome(as(null), {}, NOW)]) assert.ok(!out.includes('=&quot;'));
+});

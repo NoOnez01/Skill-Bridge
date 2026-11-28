@@ -157,8 +157,8 @@ export function renderHome(state, query = {}, now) {
     <div class="band-head row between wrap">
       <div><p class="eyebrow">เวิร์กช็อปแนะนำ</p><h2 class="section-title">โจทย์ที่เปิดรับตอนนี้</h2></div>
       <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-go="#/home" data-scroll="courses" ${picked ? '' : 'aria-selected="true"'}>ทั้งหมด</button>
-        ${tracks.map((t) => html`<button type="button" role="tab" data-go="#/home?track=${encodeURIComponent(t)}" data-scroll="courses" ${picked === t ? 'aria-selected="true"' : ''}>${t}</button>`)}
+        <button type="button" role="tab" data-go="#/home" data-scroll="courses" ${picked ? '' : html`aria-selected="true"`}>ทั้งหมด</button>
+        ${tracks.map((t) => html`<button type="button" role="tab" data-go="#/home?track=${encodeURIComponent(t)}" data-scroll="courses" ${picked === t ? html`aria-selected="true"` : ''}>${t}</button>`)}
       </div>
     </div>
     <div class="course-grid">${shown.map((w) => {

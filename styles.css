@@ -678,3 +678,18 @@ a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible, .port-car
 .btn.line-btn { background: #06c755; color: #fff; }
 .btn.line-btn .arrow { background: rgba(0, 0, 0, .18); color: #fff; }
 @media (hover: hover) and (pointer: fine) { .btn.line-btn:hover { background: #05b34c; } }
+
+/* ---------- Skill radar ---------- */
+.radar { margin: 0; display: grid; justify-items: center; gap: 8px; }
+.radar svg { width: min(100%, 420px); height: auto; overflow: visible; }
+.radar-ring { fill: none; stroke: var(--line); stroke-width: 1; }
+.radar-spoke { stroke: var(--line); stroke-width: 1; }
+.radar-level { font: 400 10px var(--display); fill: var(--muted); }
+.radar-axis { font: 500 12px var(--display); fill: var(--ink); }
+.radar-aim { fill: color-mix(in srgb, var(--sky-3) 30%, transparent); stroke: var(--sky-2); stroke-width: 2; }
+.radar-current { fill: color-mix(in srgb, var(--navy) 22%, transparent); stroke: var(--navy); stroke-width: 2.5; }
+.radar-unmeasured { fill: var(--card-2); stroke: var(--coral); stroke-width: 2; stroke-dasharray: 3 2; }
+.radar-legend { display: flex; gap: 16px; font-size: 14px; color: var(--muted); }
+.radar-legend .key::before { content: ""; display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-inline-end: 6px; vertical-align: middle; }
+.radar-legend .key.current::before { background: var(--navy); }
+.radar-legend .key.aim::before { background: var(--sky-2); }

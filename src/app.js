@@ -1,0 +1,126 @@
+// Browser entry: store + hash router + one delegated listener for every data-action element.
+
+import { createStore, STORAGE_KEY, actorId } from './store.js';
+import { parseRoute } from './ui/router.js';
+import { html } from './ui/html.js';
+import { ERROR_TEXT, SUCCESS_TEXT } from './ui/messages.js';
+
+const safeStorage = (() => {
+  try { return window.localStorage; } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; }
+})();
+
+const store = createStore({ storage: safeStorage });
+const $ = (sel) => document.querySelector(sel);
+
+// First path segment → (state, params, query, now) → string.
+const routes = {};
+
+const NAV = {
+  user: [['workshops', 'Workshop'], ['profile', 'พอร์ตของฉัน'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
+  employer: [['search', 'ค้นหาผู้สมัคร'], ['profile', 'โปรไฟล์บริษัท'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
+};
+const defaultRoute = (role) => (role === 'employer' ? '#/search' : '#/workshops');
+
+function renderChrome(state, current) {
+  for (const span of document.querySelectorAll('.role-toggle [data-role]')) {
+    span.classList.toggle('is-active', span.dataset.role === state.role);
+  }
+  const me = actorId(state);
+  $('#persona').innerHTML = String(html`${Object.values(state.people)
+    .filter((p) => p.kind === state.role)
+    .map((p) => html`<option value="${p.id}" ${p.id === me ? 'selected' : ''}>${p.name}</option>`)}`);
+  $('#nav').innerHTML = String(html`${NAV[state.role].map(([name, label]) => {
+    const href = name === 'profile' ? `#/profile/${me}` : `#/${name}`;
+    return html`<a href="${href}" ${current === name ? 'aria-current="page"' : ''}>${label}</a>`;
+  })}`);
+}
+
+function render() {
+  const state = store.getState();
+  const { path, query } = parseRoute(location.hash);
+  if (path.length === 0) { location.replace(defaultRoute(state.role)); return; }
+  renderChrome(state, path[0]);
+  const view = routes[path[0]];
+  $('#app').innerHTML = view
+    ? String(view(state, path.slice(1), query))
+    : String(html`<h1>ไม่พบหน้านี้</h1><p><a href="${defaultRoute(state.role)}">กลับหน้าแรก</a></p>`);
+}
+
+function showBanner(text, isError) {
+  $('#banner').innerHTML = String(html`<div class="banner ${isError ? 'is-error' : ''}">
+    <span>${text}</span><button type="button" data-local="dismiss" aria-label="ปิดข้อความ">×</button></div>`);
+}
+
+// Turns a clicked element or submitted form into a store action.
+function payloadFrom(el, form) {
+  const { action, ...data } = el.dataset;
+  const payload = { type: action, ...data };
+  if (form) {
+    const fd = new FormData(form);
+    for (const [k, v] of fd) if (k !== 'messageIndexes') payload[k] = v;
+    payload.messageIndexes = fd.getAll('messageIndexes').map(Number);
+    if (action === 'review') {
+      payload.answers = Object.fromEntries(['rehire', 'onTime', 'asAgreed'].map((k) => [k, fd.get(k) === 'yes']));
+    }
+  }
+  return payload;
+}
+
+const AFTER = {
+  startChat: (r) => { location.hash = `#/chat/${r.chatId}`; },
+  hire: (r, payload) => {
+    const chat = store.dispatch({ type: 'startChat', userId: payload.userId });
+    if (chat.ok) location.hash = `#/chat/${chat.chatId}`;
+  },
+};
+
+function run(payload, form) {
+  const result = store.dispatch(payload);
+  if (!result.ok) { showBanner(ERROR_TEXT[result.error] ?? `ทำรายการไม่สำเร็จ (${result.error})`, true); return; }
+  if (SUCCESS_TEXT[payload.type]) showBanner(SUCCESS_TEXT[payload.type], false);
+  else $('#banner').innerHTML = '';
+  form?.reset();
+  AFTER[payload.type]?.(result, payload);
+}
+
+const LOCAL = {
+  toggleRole() {
+    const role = store.getState().role === 'user' ? 'employer' : 'user';
+    store.dispatch({ type: 'setRole', role });
+    location.hash = defaultRoute(role);
+  },
+  dismiss() { $('#banner').innerHTML = ''; },
+  resetDemo() {
+    try { safeStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    location.hash = '';
+    location.reload();
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const local = e.target.closest('[data-local]');
+  if (local) { LOCAL[local.dataset.local]?.(local); return; }
+  const el = e.target.closest('button[data-action]');
+  if (!el || el.closest('form[data-action]')) return;
+  run(payloadFrom(el));
+});
+
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('form[data-action]');
+  if (!form) return;
+  e.preventDefault();
+  run(payloadFrom(form, form), form);
+});
+
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'persona') {
+    const { role } = store.getState();
+    store.dispatch({ type: 'setActingAs', role, id: e.target.value });
+    location.hash = defaultRoute(role);
+  }
+});
+
+store.subscribe(render);
+window.addEventListener('hashchange', () => { $('#banner').innerHTML = ''; render(); $('#app').focus(); });
+
+render();

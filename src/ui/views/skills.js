@@ -65,7 +65,7 @@ export function renderSkills(state, fieldId, now) {
   const field = fieldById(fid);
   const prefs = state.skillPrefs[uid] ?? { targetFieldId: null, hideGraph: false };
   const rec = recordFor(state, uid, fid);
-  const recs = recommend(rec, field, undefined, state.workshops);
+  const recs = recommend(rec, field, state.courses, state.workshops);
   const latestFull = state.assessments.filter((a) => a.userId === uid && a.kind === 'full').at(-1);
   const left = quota(state.assessments, uid, now);
   return String(html`

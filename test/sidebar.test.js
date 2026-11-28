@@ -27,3 +27,9 @@ test('signed out renders nothing; names are escaped', () => {
   const out = renderSidebar(as('u1', (st) => { st.people.u1.name = '<b>x</b>'; return st; }), 'dashboard');
   assert.ok(out.includes('&lt;b&gt;x&lt;/b&gt;'));
 });
+
+test('real accounts flagged admin also get the admin link', () => {
+  const out = renderSidebar(as('u1', (st) => { st.people.u1.admin = true; return st; }), 'dashboard');
+  assert.ok(out.includes('href="#/admin"'));
+  assert.ok(out.includes('href="#/skills"'));
+});

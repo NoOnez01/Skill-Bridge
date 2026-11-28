@@ -9,6 +9,7 @@ import { isAssessmentResult } from './domain/assessor.js';
 import { fieldById } from './data/skills/fields.js';
 import { PART1_ITEMS } from './data/skills/part1.js';
 import { problemsFor, problemById } from './data/skills/problems.js';
+import { isAdmin } from './domain/admin.js';
 import { personOf, eligibilityOf, isBlocked, isVerified } from './selectors.js';
 
 export const STORAGE_KEY = 'skillbridge-proto-v1';
@@ -22,10 +23,10 @@ const text = (v) => String(v ?? '').trim();
 const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays', 'externalLogin']);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports', 'assessments'];
+const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports', 'assessments', 'courses', 'audits', 'views'];
 const isValidState = (s) => isObj(s) && s.version === SCHEMA_VERSION && isObj(s.people)
   && (s.session === null || Object.hasOwn(s.people, s.session)) && LISTS.every((k) => Array.isArray(s[k]))
-  && isObj(s.drafts) && isObj(s.skillPrefs);
+  && isObj(s.drafts) && isObj(s.skillPrefs) && isObj(s.problemReviews);
 
 const newId = (s, prefix) => `${prefix}${s.nextId++}-${Date.now().toString(36)}`;
 const notify = (s, to, msg, now, href = '') => s.notifications.push({ to, text: msg, href, at: now, read: false });
@@ -365,6 +366,108 @@ const HANDLERS = {
     return OK;
   },
 
+  // ---------- admin (team) ----------
+  adminApproveEmployer(s, { employerId }) {
+    const p = personOf(s, employerId);
+    if (p?.kind !== 'employer') return fail('not_found');
+    p.verification = p.requestedType ?? 'individual';
+    return OK;
+  },
+
+  adminSetGuardian(s, { userId, value }) {
+    const p = personOf(s, userId);
+    if (p?.kind !== 'user') return fail('not_found');
+    p.guardianVerified = value === true || value === 'true';
+    return OK;
+  },
+
+  adminCourseSave(s, { id, fieldId, title, provider, url, hours, free, axisId, from, to }) {
+    const field = fieldById(fieldId);
+    if (!field) return fail('not_found');
+    if (!text(title) || !text(provider)) return fail('empty');
+    if (!/^https?:\/\/\S+$/i.test(text(url))) return fail('bad_url');
+    if (!field.axes.some((a) => a.id === axisId)) return fail('not_found');
+    const f = Number(from); const t = Number(to); const h = Number(hours);
+    if (![f, t].every((n) => Number.isInteger(n) && n >= 0 && n <= 4) || f >= t) return fail('bad_range');
+    if (!(h > 0)) return fail('bad_range');
+    const course = { id: id || newId(s, 'c-'), fieldId, title: text(title).slice(0, 120), provider: text(provider).slice(0, 80), url: text(url).slice(0, 300),
+      axes: [{ axisId, from: f, to: t }], hours: h, free: free === true || free === 'on' || free === 'true' };
+    const i = s.courses.findIndex((c) => c.id === course.id);
+    if (i >= 0) s.courses[i] = course; else s.courses.push(course);
+    return OK;
+  },
+
+  adminCourseDelete(s, { id }) {
+    const i = s.courses.findIndex((c) => c.id === id);
+    if (i < 0) return fail('not_found');
+    s.courses.splice(i, 1);
+    return OK;
+  },
+
+  // Rubric lines: "label|weight|keyword1,keyword2"; weights must add up to 100.
+  adminWorkshopSave(s, { title, track, fieldId, axes = [], courseRef = '', outcomes = '', rubric = '', deadline }, now) {
+    const rows = String(rubric).split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((r) => r[0]);
+    const parsed = rows.map(([label, weight, kws = ''], i) => ({ id: `r${i + 1}`, label, weight: Number(weight), keywords: kws.split(',').map((k) => k.trim()).filter(Boolean) }));
+    if (!parsed.length || parsed.some((r) => !(r.weight > 0) || !r.keywords.length) || parsed.reduce((a, r) => a + r.weight, 0) !== 100) return fail('bad_rubric');
+    const field = fieldById(fieldId);
+    if (!field) return fail('not_found');
+    if (!text(title) || !text(track)) return fail('empty');
+    const axisList = (Array.isArray(axes) ? axes : String(axes).split(',')).map((a) => String(a).trim()).filter(Boolean);
+    if (!axisList.every((a) => field.axes.some((x) => x.id === a))) return fail('not_found');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(deadline ?? ''))) return fail('bad_birthdate');
+    const id = newId(s, 'w');
+    s.workshops.push({
+      id, title: text(title).slice(0, 120), track: text(track).slice(0, 40), cover: 1 + (s.workshops.length % 3), courseRef: text(courseRef),
+      learningOutcomes: String(outcomes).split('\n').map((o) => o.trim()).filter(Boolean),
+      rubric: parsed.map((r) => ({ ...r, id: `${id}${r.id}` })), fieldId, axes: axisList, targetLevel: 2,
+      cohorts: [{ id: newId(s, 'c'), startsAt: now, deadline: `${deadline}T16:59:59Z`, sponsorEmployerId: null }],
+    });
+    return { ok: true, workshopId: id };
+  },
+
+  adminWorkshopClose(s, { id }, now) {
+    const w = s.workshops.find((x) => x.id === id);
+    if (!w) return fail('not_found');
+    for (const c of w.cohorts) if (Date.parse(c.deadline) > Date.parse(now)) c.deadline = now;
+    return OK;
+  },
+
+  adminProblemReview(s, { problemId, reviewed }) {
+    if (!problemById(problemId)) return fail('not_found');
+    if (reviewed === true || reviewed === 'true') s.problemReviews[problemId] = true; else delete s.problemReviews[problemId];
+    return OK;
+  },
+
+  adminResolveJob(s, { jobId, outcome }) {
+    const job = s.jobs.find((j) => j.id === jobId);
+    if (!job) return fail('not_found');
+    if (job.status !== 'disputed' || !['completed', 'auto_closed'].includes(outcome)) return fail('invalid_transition');
+    job.status = outcome;
+    job.history.push({ action: `team:${outcome}`, actorId: s.session, at: new Date().toISOString() });
+    return OK;
+  },
+
+  adminResolveReview(s, { reviewId, outcome }) {
+    const r = s.reviews.find((x) => x.id === reviewId);
+    if (!r) return fail('not_found');
+    if (!['active', 'removed'].includes(outcome)) return fail('invalid_transition');
+    r.status = outcome;
+    return OK;
+  },
+
+  adminAudit(s, { kind, refId, verdict, note = '' }, now) {
+    if (!['grade', 'assessment'].includes(kind) || !['ok', 'wrong'].includes(verdict) || !refId) return fail('empty');
+    s.audits.push({ id: newId(s, 'au'), kind, refId: String(refId), verdict, note: text(note).slice(0, 300), by: s.session, at: now });
+    return OK;
+  },
+
+  // Spec §7 KPI "employer opened a portfolio": recorded when an employer opens a user's profile.
+  trackView(s, { userId }, now) {
+    if (s.people[s.session]?.kind !== 'employer' || personOf(s, userId)?.kind !== 'user') return fail('wrong_role');
+    s.views.push({ employerId: s.session, userId, at: now });
+    return OK;
+  },
+
   readNotifications(s) {
     for (const n of s.notifications) if (n.to === s.session) n.read = true;
     return OK;
@@ -431,6 +534,7 @@ export function createStore({ storage, now: realNow = () => new Date().toISOStri
       const type = action?.type;
       if (typeof type !== 'string' || !Object.hasOwn(HANDLERS, type)) return fail('unknown_action');
       if (state.session === null && !PUBLIC.has(type)) return fail('signed_out');
+      if (type.startsWith('admin') && !isAdmin(state.people[state.session])) return fail('wrong_role');
       const draft = structuredClone(state);
       const result = HANDLERS[type](draft, action, now());
       if (!result.ok) return result;

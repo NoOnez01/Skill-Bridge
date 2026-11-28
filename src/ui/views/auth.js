@@ -29,14 +29,14 @@ const tabs = (current) => html`<nav class="auth-tabs" aria-label="เข้า�
 
 function personaPicks(state, now) {
   const list = (kind) => Object.values(state.people).filter((p) => p.kind === kind);
-  const note = (p) => (p.kind === 'employer'
+  const note = (p) => (p.kind === 'admin' ? 'ผู้ดูแลระบบ (ข้อมูลจำลอง)' : p.kind === 'employer'
     ? (p.verification === 'pending' ? 'รอตรวจเอกสาร' : p.verification === 'juristic' ? 'นิติบุคคล' : 'บุคคลธรรมดา')
     : `${TIER_NOTE[eligibilityOf(state, p.id, now).tier]}${p.guardianVerified ? '' : ' · รอผู้ปกครอง'}`);
   const col = (kind, label) => html`<div><p class="eyebrow">${label}</p><ul class="picks">${list(kind).map((p) => html`<li>
     <button type="button" class="persona-pick" data-action="login" data-person-id="${p.id}">
       ${avatar(p, 'md')}<span class="grow"><strong>${p.name}</strong><span class="muted">${note(p)}</span></span>
     </button></li>`)}</ul></div>`;
-  return html`<p class="divider">หรือเลือกบัญชีตัวอย่าง</p><div class="pick-cols">${col('user', 'ผู้ใช้')}${col('employer', 'นายจ้าง')}</div>`;
+  return html`<p class="divider">หรือเลือกบัญชีตัวอย่าง</p><div class="pick-cols">${col('user', 'ผู้ใช้')}${col('employer', 'นายจ้าง')}${col('admin', 'ทีมงาน')}</div>`;
 }
 
 export function renderLogin(state, query = {}, now) {

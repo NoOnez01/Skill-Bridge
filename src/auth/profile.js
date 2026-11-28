@@ -20,7 +20,7 @@ export function onboardingRow(user, { kind, name, birthDate, employerType }, tod
 }
 
 export function personFromProfile(user, profile) {
-  const base = { id: `sb:${user.id}`, kind: profile.kind, name: profile.name, email: user.email ?? '', real: true, verified: false };
+  const base = { id: `sb:${user.id}`, kind: profile.kind, name: profile.name, email: user.email ?? '', real: true, verified: false, admin: profile.is_admin === true };
   if (profile.kind === 'user') {
     return { ...base, birthDate: profile.birth_date, guardianVerified: Boolean(profile.guardian_verified), bio: 'บัญชีจริง' };
   }

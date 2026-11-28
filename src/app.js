@@ -20,6 +20,7 @@ import { renderChat, renderChatList, renderNotifications } from './ui/views/chat
 import { renderAssessment } from './ui/views/assessment.js';
 import { renderSkills } from './ui/views/skills.js';
 import { renderSidebar } from './ui/views/sidebar.js';
+import { renderAdmin } from './ui/views/admin.js';
 import { createAssessor } from './domain/assessor.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
@@ -45,6 +46,7 @@ const ROUTES = {
   guardian: [(s) => renderGuardianForm(s, guardianState), false],
   assessment: [(s, _p, _q, now) => renderAssessment(s, now), true],
   skills: [(s, [fieldId], _q, now) => renderSkills(s, fieldId ?? null, now), true],
+  admin: [(s, _p, q, now) => renderAdmin(s, q, now, realAdminState), true],
   onboarding: [(s) => renderOnboarding(s, { name: displayNameFrom(pendingUser), email: pendingUser?.email ?? '' }), false],
 };
 
@@ -156,6 +158,7 @@ function render() {
   if (!route) { location.replace(home()); return; }
   if (route[1] && !state.session) { location.replace(`#/login?return=${encodeURIComponent(location.hash)}`); return; }
   if ((name === 'login' || name === 'signup') && state.session) { location.replace('#/dashboard'); return; }
+  if (name === 'dashboard' && me(state)?.kind === 'admin') { location.replace('#/admin'); return; }
   if (name === 'onboarding' && !pendingUser) { location.replace(home()); return; }
   if (name === 'guardian' && guardianState.token !== query.t) { guardianState = { status: 'loading', token: query.t }; loadGuardianForm(query.t); }
   if (name === 'guardian-invite' && !state.session?.startsWith('sb:')) { location.replace(home()); return; }
@@ -175,6 +178,34 @@ function render() {
   }
   if (name === 'notifications' && unreadCount(state, state.session)) queueMicrotask(() => store.dispatch({ type: 'readNotifications' }));
   if (name === 'assessment') maybeFinishAssessment();
+  if (name === 'admin' && query.tab === 'real') loadRealAdmin();
+  // Spec §7 KPI: count once per visit when an employer opens a user's profile.
+  const viewer = me(state);
+  const viewKey = `${state.session}:${location.hash}`;
+  if (name === 'profile' && viewer?.kind === 'employer' && path[1] && state.people[path[1]]?.kind === 'user' && lastViewKey !== viewKey) {
+    lastViewKey = viewKey;
+    queueMicrotask(() => store.dispatch({ type: 'trackView', userId: path[1] }));
+  }
+}
+let lastViewKey = '';
+
+// ---------- Admin: real Supabase accounts (only for real accounts flagged is_admin) ----------
+let realAdminState = { status: 'need-real-admin' };
+let realAdminLoading = false;
+async function loadRealAdmin(force = false) {
+  const p = me(store.getState());
+  if (!(p?.real && p.admin && real.isConfigured())) { realAdminState = { status: 'need-real-admin' }; return; }
+  if (realAdminLoading || (!force && realAdminState.status === 'ready')) return;
+  realAdminLoading = true;
+  realAdminState = { status: 'loading' };
+  try {
+    realAdminState = { status: 'ready', profiles: await real.adminListProfiles() };
+  } catch (e) {
+    realAdminState = { status: 'error', error: errText(e) };
+  } finally {
+    realAdminLoading = false;
+  }
+  render();
 }
 
 // ---------- Skill assessment: once all problems are answered, run the assessor (mock or real) once ----------
@@ -258,6 +289,12 @@ document.addEventListener('click', async (e) => {
       if (error) banner(realError(error), true);
     } else if (realBtn.dataset.real === 'guardian-invite') {
       makeInvite();
+    } else if (realBtn.dataset.real === 'admin-set') {
+      try {
+        await real.adminSetProfile(realBtn.dataset.id, realBtn.dataset.field, realBtn.dataset.value);
+        banner('บันทึกแล้ว', false);
+        loadRealAdmin(true);
+      } catch (err) { banner(errText(err), true); }
     } else if (realBtn.dataset.real === 'assess-retry') {
       maybeFinishAssessment();
     } else if (realBtn.dataset.real === 'copy-invite') {

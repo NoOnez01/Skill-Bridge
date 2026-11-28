@@ -23,6 +23,7 @@ export function renderSidebar(state, current) {
       link('profile', `#/profile/${p.id}`, p.kind === 'user' ? 'พอร์ตของฉัน' : 'โปรไฟล์บริษัท'),
       link('chats', '#/chats', 'แชทและงาน'),
       link('notifications', '#/notifications', 'การแจ้งเตือน', unread ? html` <span class="count">${unread}</span>` : ''),
+      p.admin ? link('admin', '#/admin', 'ผู้ดูแลระบบ') : '',
     ];
   return String(html`
     <a class="brand side-brand" href="#/dashboard"><span class="mark" aria-hidden="true"></span>SkillBridge</a>

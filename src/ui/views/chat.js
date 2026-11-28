@@ -84,9 +84,6 @@ export function renderChat(state, chatId, query = {}, now) {
       </section>
       <aside class="hire-panel"><h2>การจ้างงาน</h2>
         ${jobs.length ? jobs.map((j) => jobCard(state, j, now)) : html`<p class="muted">ยังไม่มีงานระหว่างกัน ${me(state).kind === 'employer' ? 'กด "ยืนยันจ้าง" ได้ที่โปรไฟล์ผู้ใช้' : 'เมื่อนายจ้างยืนยันจ้าง งานจะขึ้นที่นี่'}</p>`}
-        <div class="demo-box"><span class="muted small">โหมดสาธิต</span><div class="row wrap">
-          <button class="btn small" type="button" data-action="login" data-person-id="${otherId}" data-then="#/chat/${chat.id}">สลับเป็นอีกฝ่าย</button>
-          <button class="btn small" type="button" data-action="advanceDays" data-days="14" data-from-offset="${state.clockOffsetDays ?? 0}">ข้ามเวลา 14 วัน</button></div></div>
       </aside>
     </div>`);
 }

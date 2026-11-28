@@ -41,8 +41,10 @@ test('auth: password fields are never named, so they are never submitted', () =>
   for (const out of [renderLogin(as(null), {}, NOW), renderSignup(as(null), {})]) {
     assert.ok(out.includes('type="password"'));
     assert.ok(!/type="password"[^>]*name=|name="[^"]*"[^>]*type="password"/.test(out));
+    assert.ok(!out.includes('@demo.test'));
   }
-  assert.ok(renderLogin(as(null), {}, NOW).includes('data-action="login" data-person-id="u1"'));
+  assert.ok(!renderLogin(as(null), {}, NOW).includes('data-action="login"'));
+  assert.ok(renderLogin(as(null), {}, NOW).includes('data-real="login-email"'));
   assert.ok(renderSignup(as(null), { kind: 'employer' }).includes('value="employer" checked'));
 });
 
@@ -53,9 +55,9 @@ test('dashboard: employer sees results with sponsor priority; pending employer a
   assert.ok(e1.includes('ประเมินโดย AI'));
   assert.ok(e1.includes('ผู้ใช้ใหม่'));
   const e3 = renderDashboard(as('e3'), {}, NOW);
-  assert.ok(e3.includes('class="locked"') && e3.includes('data-action="approveEmployer"'));
+  assert.ok(e3.includes('class="locked"') && !e3.includes('data-action="approveEmployer"'));
   const u4 = renderDashboard(as('u4'), {}, NOW);
-  assert.ok(u4.includes('class="locked"') && u4.includes('data-action="approveGuardian"'));
+  assert.ok(u4.includes('class="locked"') && u4.includes('data-real="guardian-invite"') && !u4.includes('data-action="approveGuardian"'));
   assert.ok(renderDashboard(as('e1'), { q: '<b>x' }, NOW).includes('&lt;b&gt;x'));
 });
 
@@ -116,11 +118,11 @@ test('notifications show guardian copies to the user', () => {
   assert.ok(out.includes('ถึงผู้ปกครอง') && out.includes('ผู้ใช้ตกลงรับงาน: โปสเตอร์'));
 });
 
-test('login offers LINE sign-in and keeps the demo accounts', async () => {
+test('login offers LINE sign-in and has no demo persona picker', async () => {
   const out = renderLogin(as(null), {}, NOW);
   assert.ok(out.includes('data-real="line"'));
   assert.ok(out.includes('เข้าสู่ระบบด้วย LINE'));
-  assert.ok(out.includes('data-action="login" data-person-id="u1"'));
+  assert.ok(!out.includes('persona-pick'));
 });
 
 test('onboarding asks for role, name, birth date or employer type, prefilled and escaped', async () => {
@@ -150,15 +152,15 @@ test('guardian pages: invite link page and the guardian consent form', async () 
   assert.ok(renderGuardianForm(as(null), { status: 'done' }).includes('ยืนยันเรียบร้อย'));
 });
 
-test('real accounts get a guardian-invite button instead of the demo approval', () => {
-  const real = as('sbx', (s) => {
-    s.people.sbx = { id: 'sbx', kind: 'user', name: 'จริง', email: 'r@x.test', birthDate: '2009-01-01', guardianVerified: false, real: true, verified: false };
-    return s;
-  });
-  for (const out of [renderDashboard(real, {}, NOW), renderWorkshopDetail(real, 'w1', NOW)]) {
-    assert.ok(out.includes('data-real="guardian-invite"'));
-    assert.ok(!out.includes('data-action="approveGuardian"'));
-  }
+test('profile shows bio editor only to the owner and removes demo buttons', () => {
+  const own = renderProfile(as('u1'), 'u1', NOW);
+  assert.ok(own.includes('data-real="update-bio"'));
+  const other = renderProfile(as('e1'), 'u1', NOW);
+  assert.ok(!other.includes('data-real="update-bio"'));
+  const unverified = renderProfile(as('e3'), 'u1', NOW);
+  assert.ok(!unverified.includes('data-action="approveEmployer"'));
+  const ch = renderChat(as('u1'), 'ch1', {}, NOW);
+  assert.ok(!ch.includes('advanceDays') && !ch.includes('demo-box'));
 });
 
 // ---------- skill assessment flow ----------

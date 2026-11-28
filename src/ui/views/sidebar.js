@@ -30,8 +30,6 @@ export function renderSidebar(state, current) {
     <div class="side-me">${avatar(p, 'md')}<span><strong>${p.name}</strong><span class="small">${KIND_TH[p.kind] ?? ''}</span></span></div>
     <nav class="side-nav" aria-label="เมนูหลัก">${links}</nav>
     <div class="side-foot">
-      <label class="menu-label" for="switch">สลับบัญชีตัวอย่าง</label>
-      <select id="switch">${Object.values(state.people).map((x) => html`<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${x.name}</option>`)}</select>
       <button class="side-link danger" type="button" data-action="logout">ออกจากระบบ</button>
     </div>`);
 }

@@ -55,3 +55,13 @@ test('localDate uses the Bangkok calendar date, not UTC', async () => {
   assert.equal(localDate('2026-11-28T16:59:59Z'), '2026-11-28');
   assert.equal(localDate('2026-11-28T17:30:00Z'), '2026-11-29');
 });
+
+test('eligibility supports public ageGroup when birthDate is omitted', () => {
+  assert.deepEqual(eligibility({ ageGroup: 'minor', guardianVerified: true }, TODAY), {
+    tier: 'minor', needsGuardian: true, canUse: true, canWorkshop: true, canAcceptJobs: false, canChat: false,
+  });
+  assert.equal(eligibility({ ageGroup: 'young', guardianVerified: false }, TODAY).canUse, false);
+  assert.equal(eligibility({ ageGroup: 'adult', guardianVerified: false }, TODAY).canChat, true);
+  assert.equal(eligibility({ ageGroup: 'blocked', guardianVerified: true }, TODAY).canUse, false);
+  assert.equal(eligibility({ guardianVerified: true }, TODAY).tier, 'blocked');
+});

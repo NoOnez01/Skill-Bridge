@@ -71,13 +71,23 @@ function creditPanel(state, p) {
   </div>`;
 }
 
+function bioEditor(state, p) {
+  if (state.session !== p.id) return '';
+  const val = p.kind === 'user' ? (p.bio ?? '') : (p.about ?? '');
+  return html`<div class="panel"><h2>แนะนำตัว</h2>
+    <form class="inline-form" data-real="update-bio">
+      <label class="sr" for="bio-input">แนะนำตัว</label>
+      <input id="bio-input" name="bio" maxlength="300" value="${val === 'บัญชีจริง' ? '' : val}" placeholder="${p.kind === 'user' ? 'แนะนำตัวสั้นๆ เช่น กำลังเรียนสายไหน สนใจงานอะไร' : 'แนะนำร้านหรือบริษัทสั้นๆ'}">
+      <button class="btn primary small" type="submit">บันทึก</button>
+    </form></div>`;
+}
+
 function contactBox(state, p, now) {
   const viewer = me(state);
   if (viewer.kind !== 'employer' || p.kind !== 'user') return '';
   if (isBlocked(state, viewer.id, p.id)) return html`<div class="hire-box"><p class="muted">มีการบล็อกระหว่างสองบัญชีนี้ จึงติดต่อกันไม่ได้</p></div>`;
   if (!isVerified(state, viewer.id, now)) {
-    return html`<div class="hire-box"><p class="notice warn">ต้องยืนยันตัวตนนายจ้างก่อนจึงทักแชทหรือจ้างงานได้ ทีมงานกำลังตรวจเอกสารของคุณ</p>
-      <button class="btn small" type="button" data-action="approveEmployer" data-employer-id="${viewer.id}">อนุมัติเอกสาร (สาธิต)</button></div>`;
+    return html`<div class="hire-box"><p class="notice warn">ต้องยืนยันตัวตนนายจ้างก่อนจึงทักแชทหรือจ้างงานได้ ทีมงานกำลังตรวจเอกสารของคุณ</p></div>`;
   }
   const e = eligibilityOf(state, p.id, now);
   if (!e.canChat || !e.canAcceptJobs) {
@@ -114,7 +124,7 @@ export function renderProfile(state, id, now, fieldId = null) {
       <h1>${p.name}</h1><div class="row wrap">${badges}</div>
       <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p></div></div></header>
     <div class="two-col">
-      <div class="col">${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? portfolio(state, p.id) : ''}${history(state, p)}</div>
+      <div class="col">${bioEditor(state, p)}${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? portfolio(state, p.id) : ''}${history(state, p)}</div>
       <div class="col">${creditPanel(state, p)}${safety(state, p)}</div>
     </div>`);
 }

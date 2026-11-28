@@ -10,7 +10,35 @@ UI copy is Thai.
 - `npm test` — all unit/view tests (`node --test`, Node 18+; developed on Node 22). Must stay green.
 - `npm start` — static dev server at http://localhost:5173 (`scripts/serve.js`, no dependencies).
 - Optional browser check: `python test/e2e/e2e.py` with the dev server running (needs Playwright; see the file header).
-- There is **no build step and no npm dependency**. Don't add frameworks, bundlers or packages.
+- There is **no build step and no npm dependency**. Don't add frameworks, bundlers or packages. The one runtime
+  exception is supabase-js, imported from the jsDelivr CDN at a pinned version (`src/config.js`) only when real
+  sign-in is used.
+
+## Real accounts (Supabase Auth)
+
+- Project ref `xcxvcuqhwmqbhpmpjqku` (folder is linked: `supabase/`). Schema lives in `supabase/migrations/`;
+  apply with `supabase db push`. `profiles` has RLS (own row only) and a trigger that stops owners from setting
+  `verification` / `guardian_verified` / `kind` — the team sets those in the dashboard.
+- Sign-in: LINE via custom provider `custom:line` (manual OAuth2 config, LINE Login channel, email optional,
+  `bot_prompt=aggressive` to offer the linked Official Account), or email + password. Emails ending in
+  `@demo.test` and the persona buttons stay on the mock accounts.
+- `src/auth/profile.js` is pure and tested (profile row ↔ app person, onboarding validation);
+  `src/auth/supabase-auth.js` holds every network call; `app.js` runs the flows. A real account becomes a person
+  with id `sb:<uuid>` through the `externalLogin` store action. Passwords go straight from the field to Supabase.
+- `src/config.js` holds only the public URL and anon key. Never put the service_role key or LINE secrets in the repo.
+- Workshops, jobs, chats and reviews are still stored per browser (localStorage); moving them to Supabase is phase 2.
+
+## Guardian consent (real accounts aged 15–19)
+
+- Child: first login → profile → `#/guardian-invite` calls `create_guardian_invite()` (single-use token, 7 days)
+  and shows the link + "ส่งทาง LINE" share. Guardian: opens `#/guardian?t=…` on a phone, no account; the form calls
+  `accept_guardian_invite(...)`, which sets `profiles.guardian_verified = true` immediately (team can revoke).
+- Check level "basic": Thai ID checksum + guardian 20+. It does not prove the card belongs to the signer — a real
+  e-KYC provider is phase 2. Stored: name, relationship, birth date, consent version, signed name, a peppered
+  SHA-256 of the ID number (pepper in `private.settings`, not exposed) and its last 4 digits. Never the full number or a card image.
+- The verification trigger trusts `current_user` (anon/authenticated are blocked); SECURITY DEFINER functions may set the fields.
+- Consent text/version: `src/auth/guardian.js` (`CONSENT_VERSION`). Change the version whenever the text changes.
+  Spec §8 flags that this consent may not be legally sufficient — have a lawyer review the text before real use.
 
 ## Architecture
 
@@ -105,3 +133,41 @@ The user asked for these after the plan was written; don't revert them:
   `ERROR_TEXT`, and decide whether it belongs in `PUBLIC` (allowed while signed out).
 - Saved state carries `version: SCHEMA_VERSION` (seed.js). Bump it when the state shape changes; older saves fall back to seed.
 - Keep user-facing copy in Thai and mark anything mocked as mocked.
+
+## Skill assessment (quiz → skill graph → courses)
+
+Design: `../docs/superpowers/specs/2026-11-28-skill-assessment-design.md` · plan: `../docs/superpowers/plans/2026-11-28-skill-assessment.md`.
+
+- Content (`src/data/skills/`): 12 career fields × 6 axes (`fields.js`, levels 0–4 Unaware→Expert with descriptors,
+  aims and framework refs), 8 RIASEC items (`part1.js`), 72 problems = 3 slots × base/hard per field (`problems.js`),
+  mock courses from fictional sites (`courses.js`). **All of it is sample data**: problems are `reviewed: false`, the UI
+  says `ข้อมูลตัวอย่าง` / `ร่าง ยังไม่ผ่านผู้เชี่ยวชาญ`, links go to framework home pages only. Invariant (tested): both
+  variants of a slot cover the same axes and the 3 slots cover all 6 axes, so every adaptive path measures every axis.
+- Rules (`src/domain/assessment.js`, pure): `riasecScores`, `fieldFit`, `nextProblem` (hard variant after a Working+
+  answer), `mockAssess`, `axisRecord` (latest full → later axis re-checks → workshop evidence; never lowers),
+  `isPreliminary`, `gaps`, `recommend`, `quota` (3 full + 5 axis re-checks per Bangkok calendar month).
+- Assessor (`src/domain/assessor.js`): `createAssessor({ mode })`. `ASSESSOR_MODE = 'mock'` in `config.js`; `'real'`
+  POSTs `{ fieldId, part1, part2, rubric }` to the Supabase Edge Function `assess-skills` and requires a response that
+  passes `isAssessmentResult` (same shape as `mockAssess`). A real function must quote evidence or return low confidence,
+  treat the reason text as data (prompt injection), and keep its AI key as a Supabase secret.
+- State: `drafts[userId]` (in-progress quiz, survives reload), `assessments[]` (snapshots), `skillPrefs[userId]`
+  (`targetFieldId`, `hideGraph`).
+- Views: `#/assessment` (`views/assessment.js`), `#/skills[/fieldId]` (`views/skills.js`), radar `ui/radar.js` (inline SVG).
+  The profile shows the graph wherever the portfolio is visible unless the owner hid it; viewers switch fields with
+  `#/profile/:id?field=…`.
+
+## Sidebar, attached work, admin
+
+- After sign-in the left sidebar (`views/sidebar.js`) replaces the account menu: docked at 1024 px and up, a drawer with
+  a menu button below. `syncLayoutVars` subtracts the sidebar from `--vw` so full-bleed heroes still fit.
+- Assessment stages: part1 → (pick) → part2 → `attach` (optional past-work links, max 3, http(s) only, skills tagged) →
+  `draftFinish` → `ready` → analysis. Attached work is evidence (confidence low to mid), never a level change. Axis
+  re-checks skip `attach`.
+- Admin (`#/admin`, `views/admin.js`, `domain/admin.js`): overview (spec §7 KPIs; employer profile views counted by
+  `trackView`), users, courses (`state.courses`, used by recommendations), workshops (rubric lines `label|weight|kw,kw`,
+  total 100), problem review (`state.problemReviews`, shown on the quiz), safety (reports, disputes), AI spot checks
+  (`state.audits`). Store actions whose type starts with `admin` are refused unless `isAdmin(person)`.
+- Demo admin `admin@demo.test` (kind `admin`) manages local data only. Real admins: set `profiles.is_admin = true` in the
+  Supabase dashboard; the "บัญชีจริง" tab lists real profiles (`admin_list_profiles`) and approves employers and
+  guardians (`admin_set_profile`). The trigger stops anyone setting `is_admin` through the API.
+- Schema version 4.

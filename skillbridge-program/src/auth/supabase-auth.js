@@ -1,0 +1,224 @@
+// Thin browser wrapper around supabase-js (loaded from the CDN on first use). All network calls live here.
+
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_JS_URL, LINE_PROVIDER } from '../config.js';
+
+export const isConfigured = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+let clientPromise = null;
+export function client() {
+  clientPromise ??= import(SUPABASE_JS_URL).then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
+  }));
+  return clientPromise;
+}
+
+// Back to the same page; the hash router takes over after the code exchange.
+const redirectTo = () => `${location.origin}${location.pathname}`;
+
+export async function signInWithLine() {
+  const sb = await client();
+  // bot_prompt=aggressive asks the user to add the linked LINE Official Account as a friend during login.
+  return sb.auth.signInWithOAuth({ provider: LINE_PROVIDER, options: { redirectTo: redirectTo(), queryParams: { bot_prompt: 'aggressive' } } });
+}
+
+export async function signInWithPassword(email, password) {
+  const sb = await client();
+  return sb.auth.signInWithPassword({ email, password });
+}
+
+export async function signUpWithPassword(email, password, name) {
+  const sb = await client();
+  return sb.auth.signUp({ email, password, options: { emailRedirectTo: redirectTo(), data: { name } } });
+}
+
+export async function signOut() {
+  const sb = await client();
+  return sb.auth.signOut();
+}
+
+export async function currentUser() {
+  const sb = await client();
+  const { data } = await sb.auth.getSession();
+  return data.session?.user ?? null;
+}
+
+export async function loadProfile(userId) {
+  const sb = await client();
+  const { data, error } = await sb.from('profiles').select('*').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function createProfile(row) {
+  const sb = await client();
+  const { data, error } = await sb.from('profiles').insert(row).select('*').single();
+  if (error) throw error;
+  return data;
+}
+
+export async function onAuthChange(callback) {
+  const sb = await client();
+  sb.auth.onAuthStateChange((event, session) => callback(event, session?.user ?? null));
+}
+
+// ---------- Guardian consent (RPCs defined in the guardian_consent migration) ----------
+const rpc = async (fn, args) => {
+  const sb = await client();
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+};
+
+export async function createGuardianInvite() {
+  const rows = await rpc('create_guardian_invite');
+  return rows?.[0] ?? null; // { token, expires_at }
+}
+
+export async function guardianInviteInfo(token) {
+  const rows = await rpc('guardian_invite_info', { p_token: token });
+  return rows?.[0] ?? null; // { child_name, expires_at } or null when invalid
+}
+
+// The ID number travels over HTTPS to the database function, which stores only a peppered hash and the last 4 digits.
+export async function acceptGuardianInvite(token, f, consentVersion) {
+  return rpc('accept_guardian_invite', {
+    p_token: token, p_guardian_name: f.guardianName, p_relationship: f.relationship, p_id_number: f.idNumber,
+    p_birth_date: f.birthDate, p_signed_name: f.signedName, p_consent_version: consentVersion,
+  });
+}
+
+// ---------- Team (admin) RPCs; the database refuses them unless profiles.is_admin is true ----------
+export async function adminListProfiles() {
+  return (await rpc('admin_list_profiles')) ?? [];
+}
+
+export async function adminSetProfile(id, field, value) {
+  return rpc('admin_set_profile', { p_id: id, p_field: field, p_value: String(value) });
+}
+
+// ---------- Shared data RPCs ----------
+export async function publicLanding() {
+  return rpc('public_landing');
+}
+
+export async function mySnapshot() {
+  return rpc('my_snapshot');
+}
+
+export async function updateBio(bio) {
+  return rpc('update_bio', { p_bio: String(bio ?? '') });
+}
+
+export async function submitVersion(workshopId, cohortId, text) {
+  return rpc('submit_version', { p_workshop_id: workshopId, p_cohort_id: cohortId, p_text: String(text ?? '') });
+}
+
+export async function recordGrade(submissionId, total, criteria) {
+  return rpc('record_grade', { p_submission_id: submissionId, p_total: total, p_criteria: criteria });
+}
+
+export async function saveAssessment({ fieldId, kind, axisId = null, result, attachments = [] }) {
+  return rpc('save_assessment', {
+    p_field_id: fieldId, p_kind: kind, p_axis_id: axisId, p_result: result, p_attachments: attachments,
+  });
+}
+
+export async function setTargetField(fieldId) {
+  return rpc('set_target_field', { p_field_id: fieldId });
+}
+
+export async function setHideGraph(hide) {
+  return rpc('set_hide_graph', { p_hide: Boolean(hide) });
+}
+
+export async function startChat(userId) {
+  return rpc('start_chat', { p_user_id: userId });
+}
+
+export async function sendMessage(chatId, text) {
+  return rpc('send_message', { p_chat_id: chatId, p_text: String(text ?? '') });
+}
+
+export async function blockUser(otherId) {
+  return rpc('block_user', { p_other_id: otherId });
+}
+
+export async function reportUser({ targetId, chatId = null, messageIds = [] }) {
+  return rpc('report_user', { p_target_id: targetId, p_chat_id: chatId, p_message_ids: messageIds });
+}
+
+export async function hire(userId, title) {
+  return rpc('hire', { p_user_id: userId, p_title: String(title ?? '') });
+}
+
+export async function jobAction(jobId, action, from = null) {
+  return rpc('job_action', { p_job_id: jobId, p_action: action, p_from: from });
+}
+
+export async function addReview(jobId, { rehire, onTime, asAgreed }) {
+  return rpc('add_review', {
+    p_job_id: jobId, p_rehire: Boolean(rehire), p_on_time: Boolean(onTime), p_as_agreed: Boolean(asAgreed),
+  });
+}
+
+export async function disputeReview(reviewId) {
+  return rpc('dispute_review', { p_review_id: reviewId });
+}
+
+export async function readNotifications() {
+  return rpc('read_notifications');
+}
+
+export async function trackView(userId) {
+  return rpc('track_view', { p_user_id: userId });
+}
+
+export async function adminCourseSave({ id = null, fieldId, title, provider, url, hours, free, axisId, from, to }) {
+  return rpc('admin_course_save', {
+    p_id: id ?? null, p_field_id: fieldId, p_title: String(title ?? ''), p_provider: String(provider ?? ''),
+    p_url: String(url ?? ''), p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId,
+    p_from: Number(from), p_to: Number(to),
+  });
+}
+
+export async function adminCourseDelete(id) {
+  return rpc('admin_course_delete', { p_id: id });
+}
+
+export async function adminWorkshopSave({ title, track, fieldId, axes, courseRef, outcomes, rubric, deadline }) {
+  return rpc('admin_workshop_save', {
+    p_title: String(title ?? ''), p_track: String(track ?? ''), p_field_id: fieldId,
+    p_axes: axes, p_course_ref: String(courseRef ?? ''), p_outcomes: outcomes, p_rubric: rubric, p_deadline: deadline,
+  });
+}
+
+export async function adminWorkshopClose(id) {
+  return rpc('admin_workshop_close', { p_id: id });
+}
+
+export async function adminProblemReview(problemId, reviewed) {
+  return rpc('admin_problem_review', { p_problem_id: problemId, p_reviewed: Boolean(reviewed) });
+}
+
+export async function adminResolveJob(jobId, outcome) {
+  return rpc('admin_resolve_job', { p_job_id: jobId, p_outcome: outcome });
+}
+
+export async function adminResolveReview(reviewId, outcome) {
+  return rpc('admin_resolve_review', { p_review_id: reviewId, p_outcome: outcome });
+}
+
+export async function adminAudit({ kind, refId, verdict, note = '' }) {
+  return rpc('admin_audit', { p_kind: kind, p_ref_id: refId, p_verdict: verdict, p_note: String(note ?? '') });
+}
+
+export async function subscribeRealtime(onChange) {
+  const sb = await client();
+  const channel = sb
+    .channel('shared-data')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, onChange)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, onChange)
+    .subscribe();
+  return () => sb.removeChannel(channel);
+}

@@ -1,36 +1,31 @@
 // Landing page for signed-out visitors.
 
 import { html } from '../html.js';
-import { fmtDate, avatar, aiLabel, arrow } from '../format.js';
-import { creditOf } from '../../selectors.js';
-import { bestGrade } from '../../domain/workshop.js';
+import { fmtDate, arrow } from '../format.js';
 
 const openCohort = (w, now) => w.cohorts.find((c) => Date.parse(c.deadline) >= Date.parse(now)) ?? w.cohorts.at(-1);
 
 function heroVisual(state) {
-  const sub = state.submissions.find((s) => s.id === 's1');
-  const user = state.people.u1;
-  const ws = state.workshops.find((w) => w.id === sub?.workshopId);
-  const credit = creditOf(state, 'u1');
+  const ws = state.workshops[0];
   return html`<div class="hero-visual" aria-hidden="true">
     <div class="float-card fc-port">
-      <div class="row">${avatar(user)}<span><strong>${user.name}</strong><span class="muted small">พอร์ตผลงาน</span></span></div>
-      <span class="ws-track">${ws?.track}</span>
-      <p class="fc-title">${ws?.title}</p>
-      <div class="row">${sub ? html`<span class="score"><strong>${bestGrade(sub)}</strong><small>/100</small></span>` : ''}${aiLabel()}</div>
+      <div class="row"><span class="avatar usr" aria-hidden="true">ต</span><span><strong>ตัวอย่างพอร์ตผลงาน</strong><span class="muted small">ส่งได้หลายฉบับก่อนเดดไลน์</span></span></div>
+      <span class="ws-track">${ws?.track ?? 'กราฟิก'}</span>
+      <p class="fc-title">${ws?.title ?? 'ออกแบบโปสเตอร์ประชาสัมพันธ์ร้านชุมชน'}</p>
+      <div class="row"><span class="score"><strong>85</strong><small>/100</small></span><span class="ai">ประเมินโดย AI</span></div>
     </div>
     <div class="float-card fc-job">
       <p class="eyebrow">การจ้างงาน</p>
-      <p class="fc-title">ออกแบบเมนูร้านกาแฟสาขาใหม่</p>
+      <p class="fc-title">ยืนยันจ้างสองฝ่ายในระบบ</p>
       <ol class="mini-steps"><li class="done"></li><li class="done"></li><li class="done"></li><li class="done"></li><li></li></ol>
-      <span class="muted small">รอผู้ใช้ยืนยันปิดงาน</span>
+      <span class="muted small">ส่งงาน · ปิดงาน · รีวิว</span>
     </div>
     <div class="float-card fc-credit">
       <p class="eyebrow">เครดิต</p>
-      <span class="big">${credit.score ?? '–'}</span>
-      <span class="small">คิดจากผู้รีวิว ${credit.uniqueReviewers} รายที่ไม่ซ้ำกัน</span>
+      <span class="big">92</span>
+      <span class="small">คิดจากผู้รีวิวที่ไม่ซ้ำกัน</span>
     </div>
-    <span class="fc-note">ตัวอย่างจากข้อมูลจำลอง</span>
+    <span class="fc-note">ตัวอย่างภาพรวมในระบบ</span>
   </div>`;
 }
 
@@ -122,10 +117,10 @@ export function renderHome(state, query = {}, now) {
         <a class="btn ink" href="#/signup?kind=employer">ค้นหาคนเก่ง ${arrow()}</a>
       </div>
       <div class="lime-stats">
-        <div><span class="big">${users.length}</span><span>คนที่ค้นหาได้ตอนนี้</span></div>
-        <div><span class="big">${sponsored}</span><span>รุ่นที่มีบริษัทสนับสนุน</span></div>
-        <div class="span2"><span class="small muted">บริษัทในต้นแบบ (สมมติ)</span>
-          <div class="row wrap">${employers.map((e) => html`<span class="logo-chip">${avatar(e)}${e.name}</span>`)}</div></div>
+        <div><span class="big">${state.workshops.length}</span><span>เวิร์กช็อปที่เปิดรับ</span></div>
+        <div><span class="big">${tracks.length}</span><span>สายงาน</span></div>
+        ${employers.length ? html`<div class="span2"><span class="small muted">นายจ้างที่ยืนยันแล้ว</span>
+          <div class="row wrap">${employers.map((e) => html`<span class="logo-chip">${e.name}</span>`)}</div></div>` : ''}
       </div>
     </div>
   </section>
@@ -157,8 +152,8 @@ export function renderHome(state, query = {}, now) {
     <div class="band-head row between wrap">
       <div><p class="eyebrow">เวิร์กช็อปแนะนำ</p><h2 class="section-title">โจทย์ที่เปิดรับตอนนี้</h2></div>
       <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-go="#/home" data-scroll="courses" ${picked ? '' : 'aria-selected="true"'}>ทั้งหมด</button>
-        ${tracks.map((t) => html`<button type="button" role="tab" data-go="#/home?track=${encodeURIComponent(t)}" data-scroll="courses" ${picked === t ? 'aria-selected="true"' : ''}>${t}</button>`)}
+        <button type="button" role="tab" data-go="#/home" data-scroll="courses" ${picked ? '' : html`aria-selected="true"`}>ทั้งหมด</button>
+        ${tracks.map((t) => html`<button type="button" role="tab" data-go="#/home?track=${encodeURIComponent(t)}" data-scroll="courses" ${picked === t ? html`aria-selected="true"` : ''}>${t}</button>`)}
       </div>
     </div>
     <div class="course-grid">${shown.map((w) => {

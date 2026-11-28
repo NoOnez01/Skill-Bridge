@@ -4,6 +4,12 @@ import { eligibility, localDate } from './domain/age.js';
 import { createJob, applyAction, tick } from './domain/hire.js';
 import { addVersion, gradeLatest } from './domain/workshop.js';
 import { seed, SCHEMA_VERSION } from './data/seed.js';
+import { nextProblem, quota } from './domain/assessment.js';
+import { isAssessmentResult } from './domain/assessor.js';
+import { fieldById } from './data/skills/fields.js';
+import { PART1_ITEMS } from './data/skills/part1.js';
+import { problemsFor, problemById } from './data/skills/problems.js';
+import { isAdmin } from './domain/admin.js';
 import { personOf, eligibilityOf, isBlocked, isVerified } from './selectors.js';
 
 export const STORAGE_KEY = 'skillbridge-proto-v1';
@@ -14,12 +20,13 @@ const OK = { ok: true };
 const text = (v) => String(v ?? '').trim();
 
 // Actions a signed-out visitor may run.
-const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays']);
+const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays', 'externalLogin']);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports'];
+const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports', 'assessments', 'courses', 'audits', 'views'];
 const isValidState = (s) => isObj(s) && s.version === SCHEMA_VERSION && isObj(s.people)
-  && (s.session === null || Object.hasOwn(s.people, s.session)) && LISTS.every((k) => Array.isArray(s[k]));
+  && (s.session === null || Object.hasOwn(s.people, s.session)) && LISTS.every((k) => Array.isArray(s[k]))
+  && isObj(s.drafts) && isObj(s.skillPrefs) && isObj(s.problemReviews);
 
 const newId = (s, prefix) => `${prefix}${s.nextId++}-${Date.now().toString(36)}`;
 const notify = (s, to, msg, now, href = '') => s.notifications.push({ to, text: msg, href, at: now, read: false });
@@ -36,6 +43,15 @@ const HANDLERS = {
     const p = Object.values(s.people).find((x) => x.email.toLowerCase() === e);
     if (!p) return fail('unknown_email');
     s.session = p.id;
+    return OK;
+  },
+
+  // A real Supabase account (mapped by auth/profile.js). Its record lives next to the demo personas.
+  externalLogin(s, { person }) {
+    if (!person || typeof person.id !== 'string' || !person.id.startsWith('sb:')) return fail('wrong_role');
+    if (person.kind !== 'user' && person.kind !== 'employer') return fail('wrong_role');
+    s.people[person.id] = { ...person };
+    s.session = person.id;
     return OK;
   },
 
@@ -213,6 +229,245 @@ const HANDLERS = {
     return OK;
   },
 
+  // ---------- skill assessment ----------
+  draftStart(s, { targetFieldId = null, kind = 'full', axisId = null }, now) {
+    const uid = s.session;
+    const target = targetFieldId || null;
+    if (target && !fieldById(target)) return fail('not_found');
+    const left = quota(s.assessments, uid, now);
+    if (kind === 'axis') {
+      if (!target || !fieldById(target).axes.some((a) => a.id === axisId)) return fail('not_found');
+      if (left.axisLeft === 0) return fail('quota_full');
+      const draft = { stage: 'part2', targetFieldId: target, part1: [], fieldId: target, part2: [], current: null, kind: 'axis', axisId };
+      draft.current = nextDraftProblem(draft);
+      s.drafts[uid] = draft;
+      return OK;
+    }
+    if (left.fullLeft === 0) return fail('quota_full');
+    s.drafts[uid] = { stage: 'part1', targetFieldId: target, part1: [], fieldId: null, part2: [], current: null, kind: 'full', axisId: null };
+    return OK;
+  },
+
+  draftPart1(s, { itemId, choice }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'part1' || PART1_ITEMS[d.part1.length]?.id !== itemId) return fail('stale');
+    const c = Number(choice);
+    if (c !== 0 && c !== 1) return fail('empty');
+    d.part1.push({ itemId, choice: c });
+    if (d.part1.length === PART1_ITEMS.length) {
+      if (d.targetFieldId) { d.fieldId = d.targetFieldId; d.stage = 'part2'; d.current = nextDraftProblem(d); } else d.stage = 'pick';
+    }
+    return OK;
+  },
+
+  draftPick(s, { fieldId }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'pick') return fail('stale');
+    if (!fieldById(fieldId)) return fail('not_found');
+    Object.assign(d, { fieldId, stage: 'part2' });
+    d.current = nextDraftProblem(d);
+    return OK;
+  },
+
+  draftPart2(s, { problemId, choice, reason = '' }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'part2' || !d.current || d.current !== problemId) return fail('stale');
+    const c = Number(choice);
+    if (!Number.isInteger(c) || !problemById(problemId).options[c]) return fail('empty');
+    d.part2.push({ problemId, choice: c, reason: String(reason).trim().slice(0, 200) });
+    d.current = nextDraftProblem(d);
+    // After the last problem a full assessment offers the optional "attach past work" step; a re-check is ready.
+    if (d.current === null) { d.stage = d.kind === 'axis' ? 'ready' : 'attach'; d.attachments ??= []; }
+    return OK;
+  },
+
+  // Past work as links (no file upload in the prototype). Evidence only: it never raises a level by itself.
+  draftAttach(s, { title, url, note = '', axes }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'attach') return fail('stale');
+    const t = String(title ?? '').trim();
+    const u = String(url ?? '').trim();
+    if (!t || !u) return fail('empty');
+    if (!/^https?:\/\/[^\s]+$/i.test(u) || u.length > 300) return fail('bad_url');
+    const own = new Set(fieldById(d.fieldId).axes.map((a) => a.id));
+    const list = (Array.isArray(axes) ? axes : String(axes ?? '').split(',')).map((a) => String(a).trim()).filter(Boolean);
+    if (!list.length || !list.every((a) => own.has(a))) return fail('not_found');
+    if (d.attachments.length >= 3) return fail('too_many');
+    d.attachments.push({ title: t.slice(0, 80), url: u, note: String(note).trim().slice(0, 300), axes: [...new Set(list)] });
+    return OK;
+  },
+
+  draftDetach(s, { index }) {
+    const d = s.drafts[s.session];
+    if (!d || d.stage !== 'attach') return fail('no_draft');
+    const i = Number(index);
+    if (!Number.isInteger(i) || !d.attachments[i]) return fail('not_found');
+    d.attachments.splice(i, 1);
+    return OK;
+  },
+
+  draftFinish(s) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'attach') return fail('stale');
+    d.stage = 'ready';
+    return OK;
+  },
+
+  draftCancel(s) {
+    if (!s.drafts[s.session]) return fail('no_draft');
+    delete s.drafts[s.session];
+    return OK;
+  },
+
+  saveAssessment(s, { result }, now) {
+    const uid = s.session;
+    const d = s.drafts[uid];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'ready' || d.current !== null) return fail('draft_not_finished');
+    if (!isAssessmentResult(result) || result.fieldId !== d.fieldId) return fail('invalid_result');
+    // Results may come from a real (remote) assessor: only this field's axes, and every level must carry quoted evidence.
+    const axisIds = new Set(fieldById(d.fieldId).axes.map((a) => a.id));
+    const sound = result.axes.every((a) => axisIds.has(a.axisId)
+      && (a.level === null || (a.evidence.length > 0 && a.evidence.every((e) => e && typeof e.quote === 'string' && e.quote.trim()))));
+    if (!sound) return fail('invalid_result');
+    const clean = {
+      fieldId: result.fieldId,
+      axes: result.axes.map(({ axisId, level, confidence, evidence, descriptorRef }) => ({
+        axisId, level, confidence, descriptorRef: descriptorRef ?? null,
+        evidence: evidence.map((e) => ({
+          problemId: e.problemId == null ? null : String(e.problemId), quote: e.quote.slice(0, 200),
+          ...(typeof e.url === 'string' && /^https?:\/\//i.test(e.url) ? { url: e.url.slice(0, 300) } : {}),
+        })),
+      })),
+      riasec: result.riasec && typeof result.riasec === 'object' ? result.riasec : {},
+      fieldFit: Array.isArray(result.fieldFit) ? result.fieldFit.filter((f) => f && fieldById(f.fieldId)) : [],
+    };
+    const kept = d.kind === 'axis' ? { ...clean, axes: clean.axes.filter((a) => a.axisId === d.axisId) } : clean;
+    s.assessments.push({ id: newId(s, 'as'), userId: uid, fieldId: d.fieldId, kind: d.kind, at: now, result: kept, attachments: d.attachments ?? [] });
+    delete s.drafts[uid];
+    s.skillPrefs[uid] ??= { targetFieldId: null, hideGraph: false };
+    if (d.kind === 'full' && !s.skillPrefs[uid].targetFieldId) s.skillPrefs[uid].targetFieldId = d.fieldId;
+    return OK;
+  },
+
+  setTargetField(s, { fieldId }) {
+    if (!fieldById(fieldId)) return fail('not_found');
+    s.skillPrefs[s.session] = { hideGraph: false, ...s.skillPrefs[s.session], targetFieldId: fieldId };
+    return OK;
+  },
+
+  setHideGraph(s, { hide }) {
+    s.skillPrefs[s.session] = { targetFieldId: null, ...s.skillPrefs[s.session], hideGraph: hide === true || hide === 'true' };
+    return OK;
+  },
+
+  // ---------- admin (team) ----------
+  adminApproveEmployer(s, { employerId }) {
+    const p = personOf(s, employerId);
+    if (p?.kind !== 'employer') return fail('not_found');
+    p.verification = p.requestedType ?? 'individual';
+    return OK;
+  },
+
+  adminSetGuardian(s, { userId, value }) {
+    const p = personOf(s, userId);
+    if (p?.kind !== 'user') return fail('not_found');
+    p.guardianVerified = value === true || value === 'true';
+    return OK;
+  },
+
+  adminCourseSave(s, { id, fieldId, title, provider, url, hours, free, axisId, from, to }) {
+    const field = fieldById(fieldId);
+    if (!field) return fail('not_found');
+    if (!text(title) || !text(provider)) return fail('empty');
+    if (!/^https?:\/\/\S+$/i.test(text(url))) return fail('bad_url');
+    if (!field.axes.some((a) => a.id === axisId)) return fail('not_found');
+    const f = Number(from); const t = Number(to); const h = Number(hours);
+    if (![f, t].every((n) => Number.isInteger(n) && n >= 0 && n <= 4) || f >= t) return fail('bad_range');
+    if (!(h > 0)) return fail('bad_range');
+    const course = { id: id || newId(s, 'c-'), fieldId, title: text(title).slice(0, 120), provider: text(provider).slice(0, 80), url: text(url).slice(0, 300),
+      axes: [{ axisId, from: f, to: t }], hours: h, free: free === true || free === 'on' || free === 'true' };
+    const i = s.courses.findIndex((c) => c.id === course.id);
+    if (i >= 0) s.courses[i] = course; else s.courses.push(course);
+    return OK;
+  },
+
+  adminCourseDelete(s, { id }) {
+    const i = s.courses.findIndex((c) => c.id === id);
+    if (i < 0) return fail('not_found');
+    s.courses.splice(i, 1);
+    return OK;
+  },
+
+  // Rubric lines: "label|weight|keyword1,keyword2"; weights must add up to 100.
+  adminWorkshopSave(s, { title, track, fieldId, axes = [], courseRef = '', outcomes = '', rubric = '', deadline }, now) {
+    const rows = String(rubric).split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((r) => r[0]);
+    const parsed = rows.map(([label, weight, kws = ''], i) => ({ id: `r${i + 1}`, label, weight: Number(weight), keywords: kws.split(',').map((k) => k.trim()).filter(Boolean) }));
+    if (!parsed.length || parsed.some((r) => !(r.weight > 0) || !r.keywords.length) || parsed.reduce((a, r) => a + r.weight, 0) !== 100) return fail('bad_rubric');
+    const field = fieldById(fieldId);
+    if (!field) return fail('not_found');
+    if (!text(title) || !text(track)) return fail('empty');
+    const axisList = (Array.isArray(axes) ? axes : String(axes).split(',')).map((a) => String(a).trim()).filter(Boolean);
+    if (!axisList.every((a) => field.axes.some((x) => x.id === a))) return fail('not_found');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(deadline ?? ''))) return fail('bad_birthdate');
+    const id = newId(s, 'w');
+    s.workshops.push({
+      id, title: text(title).slice(0, 120), track: text(track).slice(0, 40), cover: 1 + (s.workshops.length % 3), courseRef: text(courseRef),
+      learningOutcomes: String(outcomes).split('\n').map((o) => o.trim()).filter(Boolean),
+      rubric: parsed.map((r) => ({ ...r, id: `${id}${r.id}` })), fieldId, axes: axisList, targetLevel: 2,
+      cohorts: [{ id: newId(s, 'c'), startsAt: now, deadline: `${deadline}T16:59:59Z`, sponsorEmployerId: null }],
+    });
+    return { ok: true, workshopId: id };
+  },
+
+  adminWorkshopClose(s, { id }, now) {
+    const w = s.workshops.find((x) => x.id === id);
+    if (!w) return fail('not_found');
+    for (const c of w.cohorts) if (Date.parse(c.deadline) > Date.parse(now)) c.deadline = now;
+    return OK;
+  },
+
+  adminProblemReview(s, { problemId, reviewed }) {
+    if (!problemById(problemId)) return fail('not_found');
+    if (reviewed === true || reviewed === 'true') s.problemReviews[problemId] = true; else delete s.problemReviews[problemId];
+    return OK;
+  },
+
+  adminResolveJob(s, { jobId, outcome }) {
+    const job = s.jobs.find((j) => j.id === jobId);
+    if (!job) return fail('not_found');
+    if (job.status !== 'disputed' || !['completed', 'auto_closed'].includes(outcome)) return fail('invalid_transition');
+    job.status = outcome;
+    job.history.push({ action: `team:${outcome}`, actorId: s.session, at: new Date().toISOString() });
+    return OK;
+  },
+
+  adminResolveReview(s, { reviewId, outcome }) {
+    const r = s.reviews.find((x) => x.id === reviewId);
+    if (!r) return fail('not_found');
+    if (!['active', 'removed'].includes(outcome)) return fail('invalid_transition');
+    r.status = outcome;
+    return OK;
+  },
+
+  adminAudit(s, { kind, refId, verdict, note = '' }, now) {
+    if (!['grade', 'assessment'].includes(kind) || !['ok', 'wrong'].includes(verdict) || !refId) return fail('empty');
+    s.audits.push({ id: newId(s, 'au'), kind, refId: String(refId), verdict, note: text(note).slice(0, 300), by: s.session, at: now });
+    return OK;
+  },
+
+  // Spec §7 KPI "employer opened a portfolio": recorded when an employer opens a user's profile.
+  trackView(s, { userId }, now) {
+    if (s.people[s.session]?.kind !== 'employer' || personOf(s, userId)?.kind !== 'user') return fail('wrong_role');
+    s.views.push({ employerId: s.session, userId, at: now });
+    return OK;
+  },
+
   readNotifications(s) {
     for (const n of s.notifications) if (n.to === s.session) n.read = true;
     return OK;
@@ -227,6 +482,18 @@ const HANDLERS = {
     return OK;
   },
 };
+
+// Next problem for a draft: the adaptive path for a full assessment; for an axis re-check, the base problem of the
+// first slot covering that axis, then its hard variant only if the base answer showed Working (2) or above.
+function nextDraftProblem(d) {
+  if (d.kind !== 'axis') return nextProblem(d.fieldId, d.part2)?.problemId ?? null;
+  const slot = problemsFor(d.fieldId).filter((p) => p.axes.includes(d.axisId)).map((p) => p.slot).sort()[0];
+  const base = problemsFor(d.fieldId).find((p) => p.slot === slot && p.variant === 'base');
+  if (!d.part2.length) return base.id;
+  if (d.part2.length >= 2) return null;
+  const prev = d.part2[0];
+  return problemById(prev.problemId).options[prev.choice].levels[d.axisId] >= 2 ? `${d.fieldId}.s${slot}.hard` : null;
+}
 
 const shift = (iso, days) => new Date(Date.parse(iso) + days * DAY).toISOString();
 
@@ -252,27 +519,37 @@ function save(storage, s) {
   try { storage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* storage blocked: keep working in memory */ }
 }
 
-export function createStore({ storage, now: realNow = () => new Date().toISOString(), initial = seed }) {
-  let state = load(storage, initial, realNow());
+export function createStore({ storage, now: realNow = () => new Date().toISOString(), initial = seed, persist = true }) {
+  let state = persist ? load(storage, initial, realNow()) : initial(realNow());
   const now = () => shift(realNow(), state.clockOffsetDays ?? 0);
   settle(state, now());
-  save(storage, state);
+  if (persist) save(storage, state);
   const listeners = new Set();
 
   return {
     getState: () => state,
     now,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    hydrate(nextState) {
+      const next = structuredClone(nextState);
+      next.drafts = state.drafts ?? {};
+      settle(next, now());
+      state = next;
+      if (persist) save(storage, state);
+      for (const fn of listeners) fn(state);
+      return OK;
+    },
     dispatch(action) {
       const type = action?.type;
       if (typeof type !== 'string' || !Object.hasOwn(HANDLERS, type)) return fail('unknown_action');
       if (state.session === null && !PUBLIC.has(type)) return fail('signed_out');
+      if (type.startsWith('admin') && !isAdmin(state.people[state.session])) return fail('wrong_role');
       const draft = structuredClone(state);
       const result = HANDLERS[type](draft, action, now());
       if (!result.ok) return result;
       settle(draft, shift(realNow(), draft.clockOffsetDays ?? 0));
       state = draft;
-      save(storage, state);
+      if (persist) save(storage, state);
       for (const fn of listeners) fn(state);
       return result;
     },

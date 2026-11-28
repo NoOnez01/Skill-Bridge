@@ -5,6 +5,8 @@ import { avatar, aiLabel, arrow, fmtDate } from '../format.js';
 import { me, canSearch, creditOf, chatsOf, unreadCount, eligibilityOf } from '../../selectors.js';
 import { searchTalent } from '../../domain/search.js';
 import { nextActions } from '../../domain/hire.js';
+import { guardianInviteButton } from './guardian.js';
+import { assessedFields } from './skills.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
 
 const cohortOf = (state, s) => state.workshops.find((w) => w.id === s.workshopId)?.cohorts.find((c) => c.id === s.cohortId);
@@ -22,6 +24,9 @@ function tiles(state, p) {
       <a class="tile b-lime" href="#/profile/${p.id}"><p class="eyebrow">พอร์ตของฉัน</p><span class="big">${done}</span><p>ผลงานที่ทำจบ ${credit.isNew ? '· ผู้ใช้ใหม่' : `· เครดิต ${credit.score}`}</p></a>
       <a class="tile b-black" href="#/chats"><p class="eyebrow">งานและแชท</p><span class="big">${waiting}</span><p>งานที่รอคุณดำเนินการ จาก ${chats} แชท</p></a>
       <a class="tile b-gray" href="#/notifications"><p class="eyebrow">การแจ้งเตือน</p><span class="big">${unread}</span><p>รายการที่ยังไม่ได้อ่าน</p></a>
+      ${assessedFields(state, p.id).length
+        ? html`<a class="tile b-lime" href="#/skills"><p class="eyebrow">ทักษะของฉัน</p><span class="big">${assessedFields(state, p.id).length}</span><p>สายงานที่วัดแล้ว ดูกราฟและคอร์สแนะนำ</p></a>`
+        : html`<a class="tile b-blue" href="#/assessment"><p class="eyebrow">ทักษะของฉัน</p><span class="big">5′</span><p>ประเมินทักษะใน 5 นาที แล้วดูว่าควรเรียนอะไรต่อ</p></a>`}
     </div>`;
   }
   const open = state.jobs.filter((j) => j.employerId === p.id && ['offered', 'accepted', 'submitted', 'closed'].includes(j.status)).length;
@@ -34,12 +39,11 @@ function tiles(state, p) {
 }
 
 function locked(state, p, reason, now) {
-  const demo = p.kind === 'employer'
-    ? html`<button class="btn small" type="button" data-action="approveEmployer" data-employer-id="${p.id}">อนุมัติเอกสาร (สาธิต)</button>`
-    : (eligibilityOf(state, p.id, now).needsGuardian && !p.guardianVerified
-      ? html`<button class="btn small" type="button" data-action="approveGuardian" data-user-id="${p.id}">ผู้ปกครองยืนยัน (สาธิต)</button>` : '');
+  const action = p.kind === 'user' && eligibilityOf(state, p.id, now).needsGuardian && !p.guardianVerified
+    ? guardianInviteButton()
+    : '';
   return html`<div class="locked"><span class="lock" aria-hidden="true">🔒</span>
-    <div class="grow"><strong>ค้นหาคนเก่งได้เฉพาะบัญชีที่ยืนยันแล้ว</strong><p class="muted">${reason}</p></div>${demo}</div>`;
+    <div class="grow"><strong>ค้นหาคนเก่งได้เฉพาะบัญชีที่ยืนยันแล้ว</strong><p class="muted">${reason}</p></div>${action}</div>`;
 }
 
 export function talentSection(state, query, now) {

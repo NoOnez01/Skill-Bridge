@@ -12,8 +12,10 @@ const safeStorage = (() => {
 const store = createStore({ storage: safeStorage });
 const $ = (sel) => document.querySelector(sel);
 
+import { routes as workshopRoutes } from './ui/views/workshops.js';
+
 // First path segment → (state, params, query, now) → string.
-const routes = {};
+const routes = { ...workshopRoutes };
 
 const NAV = {
   user: [['workshops', 'Workshop'], ['profile', 'พอร์ตของฉัน'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
@@ -42,7 +44,7 @@ function render() {
   renderChrome(state, path[0]);
   const view = routes[path[0]];
   $('#app').innerHTML = view
-    ? String(view(state, path.slice(1), query))
+    ? String(view(state, path.slice(1), query, new Date().toISOString()))
     : String(html`<h1>ไม่พบหน้านี้</h1><p><a href="${defaultRoute(state.role)}">กลับหน้าแรก</a></p>`);
 }
 

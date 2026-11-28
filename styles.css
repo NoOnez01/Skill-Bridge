@@ -7,6 +7,7 @@
   --ink-soft: #4a5378;
   --indigo: #3b4c9b;
   --indigo-wash: #e3e7f6;
+  --on-indigo: #ffffff;
   --marigold: #e8a317;
   --marigold-ink: #6b4500;
   --leaf: #2f7d5b;
@@ -28,6 +29,7 @@
     --ink-soft: #a9b0d0;
     --indigo: #8f9ff0;
     --indigo-wash: #232a52;
+    --on-indigo: #10142b;
     --marigold: #f2b73a;
     --marigold-ink: #f2b73a;
     --leaf: #5cc196;
@@ -109,7 +111,7 @@ main:focus { outline: none; }
 
 .btn {
   font: 600 .95rem var(--font-head); padding: 8px 16px; border-radius: var(--radius-s); cursor: pointer;
-  border: 1px solid var(--indigo); background: var(--indigo); color: #fff;
+  border: 1px solid var(--indigo); background: var(--indigo); color: var(--on-indigo);
 }
 .btn.secondary { background: transparent; color: var(--indigo); }
 .btn.danger { background: transparent; border-color: var(--brick); color: var(--brick); }
@@ -136,8 +138,8 @@ textarea, input[type="text"], input[type="search"], input[type="number"], select
 textarea { min-height: 140px; resize: vertical; }
 label.field-label { display: block; font-weight: 600; margin-bottom: 4px; }
 
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px 18px; }
-.panel + .panel { margin-top: 16px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px 18px; margin-top: 16px; }
+.panel > h2:first-child, .panel > h3:first-child { margin-top: 0; }
 
 /* ---------- lists ---------- */
 .track { margin-top: 28px; }

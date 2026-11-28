@@ -4,6 +4,8 @@ import { html } from '../html.js';
 import { fmtDateTime, avatar, back, notFound, REVIEW_QUESTIONS } from '../format.js';
 import { me, personOf, isBlocked, iBlocked, chatsOf, otherPartyId, jobsBetween, myNotifications } from '../../selectors.js';
 import { nextActions, daysLeft, ACTION_LABEL, STATUS_LABEL } from '../../domain/hire.js';
+import { paymentState, canPay, breakdown, fmtBaht, mockPayPayload, PAY_LABEL } from '../../domain/payment.js';
+import { qrSvg } from '../qr.js';
 
 const STEPS = ['ยืนยันจ้าง', 'รับงาน', 'ส่งงานแล้ว', 'ปิดงาน', 'ยืนยันปิดงาน'];
 // Steps finished and the step now waiting (null = none) per status.
@@ -11,7 +13,7 @@ const PROGRESS = {
   offered: [1, 1], accepted: [2, 2], submitted: [3, 3], closed: [4, 4], completed: [5, null],
   declined: [1, null], auto_closed: [3, null], disputed: [3, null],
 };
-export const E2E_NOTICE = 'ข้อความเข้ารหัส ระบบอ่านไม่ได้ (จำลอง) หากเปลี่ยนเครื่อง ประวัติแชทจะหายไป การคุยหรือจ้างนอกแพลตฟอร์มไม่อยู่ในความรับผิดชอบของระบบ';
+export const E2E_NOTICE = 'ข้อความเก็บในระบบและเห็นเฉพาะคู่สนทนา ส่งแล้วแก้ไม่ได้ ใช้เป็นหลักฐานได้เมื่อมีการรายงาน การคุยหรือจ่ายเงินนอกแพลตฟอร์มไม่อยู่ในความรับผิดชอบของระบบ';
 
 function stepper(status) {
   const [done, current] = PROGRESS[status];
@@ -30,6 +32,22 @@ function reviewForm(job) {
     <button class="btn primary" type="submit">ส่งรีวิว</button></form>`;
 }
 
+// Mock escrow: amount, state, and (for the employer, once the worker accepted) a mock QR + pay button.
+function paymentBox(state, job) {
+  const st = paymentState(job);
+  if (st === 'none') return '';
+  const b = breakdown(job.amount);
+  return html`<div class="pay-box ${st}">
+    <div class="row between wrap"><strong>ค่าจ้าง ${fmtBaht(job.amount)}</strong><span class="chip ${st === 'released' ? 'done' : st === 'unpaid' ? '' : 'doing'}">${PAY_LABEL[st]}</span></div>
+    <p class="muted small">ระบบจำลอง: ยังไม่มีการตัดเงินจริง · ค่าธรรมเนียมช่วงนำร่อง ${fmtBaht(b.fee)} · ผู้รับงานได้ ${fmtBaht(b.toWorker)}</p>
+    ${canPay(job, state.session) ? html`<div class="pay-qr"><div class="qr-box">${qrSvg(mockPayPayload(job), 'QR จำลองสำหรับชำระค่าจ้าง')}</div>
+      <div><p class="small">สแกนจ่ายไม่ได้จริง (QR จำลอง) กดปุ่มเพื่อจำลองการชำระ เงินจะถูกถือไว้จนปิดงาน</p>
+      <button class="btn primary" type="button" data-action="payJob" data-job-id="${job.id}">ชำระค่าจ้าง (จำลอง)</button></div></div>` : ''}
+    ${job.payment?.ref ? html`<p class="muted small">เลขอ้างอิง ${job.payment.ref}</p>` : ''}
+    ${st === 'unpaid' && state.session === job.userId ? html`<p class="muted small">ผู้จ้างจะชำระเข้าระบบหลังคุณกดรับงาน เริ่มทำงานเมื่อเห็นสถานะ "ชำระแล้ว"</p>` : ''}
+  </div>`;
+}
+
 function jobCard(state, job, now) {
   const uid = state.session;
   const actions = nextActions(job, uid);
@@ -38,6 +56,7 @@ function jobCard(state, job, now) {
   return html`<div class="job-card">
     <div class="row between wrap"><strong>${job.title}</strong><span class="status ${job.status}">${STATUS_LABEL[job.status]}</span></div>
     ${stepper(job.status)}
+    ${paymentBox(state, job)}
     ${left !== null ? html`<p class="countdown">นายจ้างมีเวลายืนยันอีก ${left} วัน<span class="muted">ถ้าไม่ตอบ งานจะปิดอัตโนมัติเป็น "${STATUS_LABEL.auto_closed}"</span></p>` : ''}
     ${job.status === 'auto_closed' ? html`<p class="muted small">นับเป็นข้อมูลลบต่อเครดิตนายจ้าง ทั้งสองฝ่ายกดโต้แย้งได้ ทีมงานจะตัดสิน</p>` : ''}
     ${actions.length ? html`<div class="row wrap">${actions.map((a) => html`<button type="button"
@@ -66,7 +85,7 @@ export function renderChat(state, chatId, query = {}, now) {
 
   return String(html`
     <header class="hero chat-hero">${back('#/chats', 'แชททั้งหมด')}
-      <div class="chat-head"><a class="row who" href="#/profile/${otherId}">${avatar(other, 'md')}<span><span class="eyebrow">${other?.kind === 'employer' ? 'นายจ้าง' : 'ผู้ใช้'}</span><strong>${other?.name ?? '-'}</strong></span></a></div>
+      <div class="chat-head"><a class="row who" href="#/profile/${otherId}">${avatar(other, 'md')}<span><span class="eyebrow">${otherId === chat.employerId ? 'ผู้จ้าง' : 'ผู้รับงาน'}</span><strong>${other?.name ?? '-'}</strong></span></a></div>
     </header>
     <p class="e2e-notice">${E2E_NOTICE}</p>
     <div class="chat-layout">
@@ -83,17 +102,20 @@ export function renderChat(state, chatId, query = {}, now) {
               ${iBlocked(state, uid, otherId) ? '' : html`<button class="btn small warn" type="button" data-action="block" data-other-id="${otherId}">บล็อก</button>`}</div>`}
       </section>
       <aside class="hire-panel"><h2>การจ้างงาน</h2>
-        ${jobs.length ? jobs.map((j) => jobCard(state, j, now)) : html`<p class="muted">ยังไม่มีงานระหว่างกัน ${me(state).kind === 'employer' ? 'กด "ยืนยันจ้าง" ได้ที่โปรไฟล์ผู้ใช้' : 'เมื่อนายจ้างยืนยันจ้าง งานจะขึ้นที่นี่'}</p>`}
+        ${jobs.length ? jobs.map((j) => jobCard(state, j, now)) : html`<p class="muted">ยังไม่มีงานระหว่างกัน ${uid === chat.employerId ? 'กด "ยืนยันจ้าง" ได้ที่โปรไฟล์ของอีกฝ่าย' : 'เมื่ออีกฝ่ายยืนยันจ้าง งานจะขึ้นที่นี่'}</p>`}
       </aside>
     </div>`);
 }
 
-export function renderChatList(state) {
+// ?as=employer lists only chats where I am the one hiring (the sidebar's employer menu links here).
+export function renderChatList(state, query = {}) {
   const uid = state.session;
-  const chats = chatsOf(state, uid);
+  const hiring = query.as === 'employer';
+  const chats = chatsOf(state, uid).filter((c) => !hiring || c.employerId === uid);
   return String(html`
-    <header class="hero"><p class="eyebrow">งานและแชท</p><h1>แชท</h1><p class="lede">คุยรายละเอียดงานและยืนยันการจ้างในระบบ</p></header>
-    ${chats.length === 0 ? html`<p class="empty">ยังไม่มีแชท ${me(state).kind === 'employer' ? 'เปิดโปรไฟล์ผู้ใช้จากการค้นหาแล้วกด "ทักแชท"' : 'เมื่อนายจ้างทักมาจะขึ้นที่นี่'}</p>`
+    <header class="hero"><p class="eyebrow">${hiring ? 'เมนูนายจ้าง' : 'งานและแชท'}</p><h1>${hiring ? 'งานที่ฉันจ้าง' : 'แชท'}</h1><p class="lede">คุยรายละเอียดงานและยืนยันการจ้างในระบบ</p>
+      <nav class="tabs" aria-label="กรองแชท"><a href="#/chats" ${hiring ? '' : html`aria-current="page"`}>ทั้งหมด</a><a href="#/chats?as=employer" ${hiring ? html`aria-current="page"` : ''}>ที่ฉันจ้าง</a></nav></header>
+    ${chats.length === 0 ? html`<p class="empty">ยังไม่มีแชท ${hiring ? 'ค้นหาคนเก่งแล้วกด "ทักแชท" ที่โปรไฟล์' : 'เมื่อมีคนทักมาจะขึ้นที่นี่'}</p>`
       : html`<ul class="chat-list">${chats.map((c) => {
         const o = personOf(state, otherPartyId(c, uid));
         const last = c.messages.at(-1);

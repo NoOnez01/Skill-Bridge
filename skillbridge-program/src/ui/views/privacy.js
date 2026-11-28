@@ -1,0 +1,47 @@
+// PDPA: public privacy notice (#/privacy), the consent gate after sign-in (#/consent), and the "my data" panel
+// where people use their rights (copy, correct, delete, withdraw).
+
+import { html } from '../html.js';
+import { arrow, fmtDate } from '../format.js';
+import { me } from '../../selectors.js';
+import { PDPA_SECTIONS, PDPA_VERSION, DATA_REQUESTS } from '../../domain/pdpa.js';
+
+const notice = () => html`<div class="panel privacy"><h2>ประกาศความเป็นส่วนตัว (PDPA)</h2>
+  <p class="muted small">ฉบับ ${PDPA_VERSION} · ข้อความตัวอย่างช่วงนำร่อง ต้องให้นักกฎหมายตรวจก่อนใช้จริง</p>
+  <dl class="pdpa-list">${PDPA_SECTIONS.map(([t, d]) => html`<div><dt>${t}</dt><dd>${d}</dd></div>`)}</dl></div>`;
+
+export function renderPrivacy() {
+  return String(html`<header class="hero"><p class="eyebrow">ความเป็นส่วนตัว</p><h1>เราดูแลข้อมูลของคุณอย่างไร</h1>
+      <p class="lede">ตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) เก็บเท่าที่จำเป็น บอกชัดว่าใช้ทำอะไร และคุณขอดู แก้ ลบ หรือถอนความยินยอมได้</p></header>
+    ${notice()}`);
+}
+
+// Shown after sign-in until the current notice is accepted (app.js redirects here).
+export function renderConsent(state) {
+  const p = me(state);
+  return String(html`<header class="hero"><p class="eyebrow">ก่อนเริ่มใช้งาน</p><h1>ขอความยินยอมตาม PDPA</h1>
+      <p class="lede">${p?.pdpaVersion ? 'ประกาศความเป็นส่วนตัวมีการเปลี่ยนแปลง กรุณาอ่านและยืนยันอีกครั้ง' : 'อ่านว่าเราเก็บและใช้ข้อมูลอะไร แล้วกดยินยอมเพื่อเริ่มใช้งาน'}</p></header>
+    ${notice()}
+    <form class="panel stack-form" data-action="acceptPdpa">
+      <label class="radio"><input type="checkbox" name="agree" required> ข้าพเจ้าอ่านและยินยอมให้เก็บและใช้ข้อมูลตามประกาศนี้</label>
+      <p class="muted small">ผู้ใช้อายุต่ำกว่า 20 ปี ผู้ปกครองจะยืนยันความยินยอมอีกขั้นผ่านลิงก์บนมือถือ · ถอนความยินยอมได้ทุกเมื่อที่เมนู "ข้อมูลของฉัน"</p>
+      <div class="row wrap"><button class="btn primary" type="submit">ยินยอมและเริ่มใช้งาน ${arrow()}</button>
+        <button class="btn ghost" type="button" data-action="logout">ไม่ยินยอม ออกจากระบบ</button></div>
+    </form>`);
+}
+
+// Owner-only panel on the profile.
+export function dataPanel(state, p) {
+  if (state.session !== p.id) return '';
+  const mine = (state.dataRequests ?? []).filter((r) => r.userId === p.id).reverse();
+  return html`<div class="panel" id="my-data"><h2>ข้อมูลของฉัน (PDPA)</h2>
+    <p class="muted small">ยินยอมเมื่อ ${p.pdpaAt ? fmtDate(p.pdpaAt) : '-'} · ฉบับ ${p.pdpaVersion ?? '-'} · <a href="#/privacy">อ่านประกาศ</a></p>
+    <form class="inline-form" data-action="requestData">
+      <label class="sr" for="dr-kind">คำขอ</label>
+      <select id="dr-kind" name="kind">${Object.entries(DATA_REQUESTS).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
+      <input name="note" maxlength="300" placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)">
+      <button class="btn small" type="submit">ส่งคำขอ</button>
+    </form>
+    ${mine.length ? html`<ul class="plain small">${mine.map((r) => html`<li>${DATA_REQUESTS[r.kind]} · ${fmtDate(r.at)} · ${r.status === 'open' ? 'กำลังดำเนินการ' : 'เสร็จแล้ว'}</li>`)}</ul>` : ''}
+  </div>`;
+}

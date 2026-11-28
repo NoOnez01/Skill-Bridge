@@ -8,7 +8,7 @@ const as = (id, mutate = (s) => s) => { const s = seed(); s.session = id; return
 test('user sidebar: main links, current route marked, unread count', () => {
   const s = as('u1', (st) => { st.notifications.push({ to: 'u1', text: 'x', at: '2026-11-28T00:00:00Z', read: false }); return st; });
   const out = renderSidebar(s, 'skills');
-  for (const href of ['#/dashboard', '#/skills', '#/assessment', '#/workshops', '#/profile/u1', '#/chats', '#/notifications']) assert.ok(out.includes(`href="${href}"`), href);
+  for (const href of ['#/dashboard', '#/discover', '#/skills', '#/courses', '#/profile/u1', '#/chats', '#/notifications']) assert.ok(out.includes(`href="${href}"`), href);
   assert.ok(out.includes('href="#/skills" aria-current="page"'));
   assert.ok(out.includes('<span class="count">1</span>'));
   assert.ok(!out.includes('href="#/admin"'));

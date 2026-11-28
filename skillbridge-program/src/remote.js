@@ -4,6 +4,8 @@ import { SCHEMA_VERSION, seed } from './data/seed.js';
 import { COURSES } from './data/skills/courses.js';
 import { publicPersonFromRow } from './auth/profile.js';
 import { gradeLatest } from './domain/workshop.js';
+import { rulesFromForm, linkCourses } from './domain/course.js';
+import { PDPA_VERSION } from './domain/pdpa.js';
 import * as sb from './auth/supabase-auth.js';
 
 export const toAppId = (uuid) => {
@@ -45,6 +47,10 @@ export function emptyState(now = new Date().toISOString()) {
     courses: COURSES.map((c) => ({ ...c })),
     audits: [],
     views: [],
+    discoveries: [],
+    starts: [],
+    certificates: [],
+    dataRequests: [],
     drafts: {},
     skillPrefs: {},
     problemReviews: {},
@@ -52,6 +58,11 @@ export function emptyState(now = new Date().toISOString()) {
 }
 
 export function landingToState(landing, prevState = emptyState(landing?.now)) {
+  const st = baseLandingToState(landing, prevState);
+  return { ...st, workshops: linkCourses(st.workshops, st.courses) };
+}
+
+function baseLandingToState(landing, prevState) {
   const base = emptyState(landing?.now);
   return {
     ...base,
@@ -61,6 +72,11 @@ export function landingToState(landing, prevState = emptyState(landing?.now)) {
 }
 
 export function snapshotToState(snapshot, prevState = emptyState(snapshot?.now)) {
+  const state = baseSnapshotToState(snapshot, prevState);
+  return { ...state, workshops: linkCourses(state.workshops, state.courses), ...growthRest(snapshot?.growth, state.people, state.session, state.jobs) };
+}
+
+function baseSnapshotToState(snapshot, prevState) {
   const base = emptyState(snapshot?.now);
   const people = {};
   for (const row of snapshot?.people ?? []) {
@@ -148,8 +164,48 @@ export function snapshotToState(snapshot, prevState = emptyState(snapshot?.now))
     audits: (snapshot?.audits ?? []).map((a) => ({ ...a, by: toAppId(a.by) })),
     views: (snapshot?.views ?? []).map((v) => ({ ...v, employerId: toAppId(v.employerId), userId: toAppId(v.userId) })),
     kpiChatsCount: snapshot?.kpiChatsCount ?? null,
+
     drafts: prevState?.drafts ?? {},
   };
+}
+
+// Rows from growth_snapshot(). Missing (migration not pushed yet) → empty lists, the rest of the app still works.
+export function growthToState(growth) {
+  return {
+    discoveries: (growth?.discoveries ?? []).filter((d) => d && d.riasec).map((d) => ({ ...d, userId: toAppId(d.userId) })),
+    starts: (growth?.starts ?? []).map((st) => ({ ...st, userId: toAppId(st.userId) })),
+    certificates: (growth?.certificates ?? []).map((c) => ({ ...c, userId: toAppId(c.userId) })),
+    ageVerifiedIds: (growth?.ageVerified ?? []).map(toAppId),
+    myConsent: growth?.myConsent ?? null,
+    jobPayments: growth?.jobPayments ?? [],
+    dataRequests: (growth?.dataRequests ?? []).map((r) => ({ ...r, userId: toAppId(r.userId) })),
+  };
+}
+
+// Growth lists for the state; also marks people whose 20+ age check passed (from growth_snapshot().ageVerified).
+function growthRest(growth, people, session, jobs) {
+  if (!growth) {
+    for (const p of Object.values(people)) Object.assign(p, { ageVerified: true, pdpaVersion: PDPA_VERSION });
+    const { ageVerifiedIds: _a, myConsent: _m, jobPayments: _j, ...empty } = growthToState(null);
+    return empty;
+  }
+  const { ageVerifiedIds, myConsent, jobPayments, ...lists } = growthToState(growth);
+  for (const id of ageVerifiedIds) if (people[id]) people[id].ageVerified = true;
+  if (session && people[session] && myConsent) Object.assign(people[session], { pdpaVersion: myConsent.version ?? null, pdpaAt: myConsent.at ?? null });
+  for (const pay of jobPayments) {
+    const j = jobs.find((x) => x.id === pay.jobId);
+    if (j) Object.assign(j, { amount: Number(pay.amount) || 0, payment: pay.payment ?? { status: 'unpaid' } });
+  }
+  return lists;
+}
+
+export const payJob = (jobId) => sb.payJob(jobId);
+export const acceptPdpa = (version) => sb.acceptPdpa(version);
+export const requestData = (kind, note) => sb.requestData(kind, note);
+export const adminCloseDataRequest = (id) => sb.adminCloseDataRequest(id);
+
+export async function verifyMyAge(idNumber) {
+  return sb.verifyMyAge(idNumber);
 }
 
 export async function loadPublicLanding() {
@@ -157,15 +213,37 @@ export async function loadPublicLanding() {
 }
 
 export async function loadSnapshot() {
-  return sb.mySnapshot();
+  const [snap, growth] = await Promise.all([sb.mySnapshot(), sb.growthSnapshot().catch(() => null)]);
+  return snap?.me ? { ...snap, growth } : snap;
 }
 
 export async function updateBio(bio) {
   return sb.updateBio(bio);
 }
 
-export async function submitVersion(workshopId, cohortId, text) {
-  return sb.submitVersion(workshopId, cohortId, text);
+export async function submitVersion(workshopId, cohortId, text, files = [], link = '') {
+  return sb.submitVersion(workshopId, cohortId, text, files, link);
+}
+
+export async function startWorkshop(workshopId, cohortId) {
+  return sb.startWorkshop(workshopId, cohortId);
+}
+
+export async function saveDiscovery(profile) {
+  return sb.saveDiscovery(profile);
+}
+
+export async function issueCertificate(submissionId) {
+  return sb.issueCertificate(submissionId);
+}
+
+export async function verifyCertificate(code) {
+  return sb.verifyCertificate(code);
+}
+
+export async function adminRevokeCertificate(code) {
+  await sb.adminRevokeCertificate(code);
+  return { ok: true };
 }
 
 export async function requestGrade(submissionId, state, now) {
@@ -208,9 +286,9 @@ export async function reportUser({ targetId, chatId = null, messageIds = [] }) {
   return sb.reportUser({ targetId: toDbId(targetId), chatId: chatId || null, messageIds });
 }
 
-export async function hire(userId, title) {
+export async function hire(userId, title, amount = 0) {
   const dbUserId = toDbId(userId);
-  const jobId = await sb.hire(dbUserId, title);
+  const jobId = await sb.hire(dbUserId, title, amount);
   const chatId = await sb.startChat(dbUserId);
   return { jobId, chatId };
 }
@@ -247,8 +325,9 @@ export async function adminSetGuardian(userId, value) {
   return { ok: true };
 }
 
-export async function adminCourseSave({ id, fieldId, title, provider, url, hours, free, axisId, from, to }) {
+export async function adminCourseSave({ id, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '' }) {
   await sb.adminCourseSave({
+    mode, location, schedule,
     id: id || null,
     fieldId,
     title,
@@ -268,7 +347,8 @@ export async function adminCourseDelete(id) {
   return { ok: true };
 }
 
-export async function adminWorkshopSave({ title, track, fieldId, axes = [], courseRef = '', outcomes = '', rubric = '', deadline }) {
+export async function adminWorkshopSave({ title, track, fieldId, axes = [], courseId = '', courseRef = '', outcomes = '', rubric = '', deadline, timeLimitDays = 7, ...rest }) {
+  if (!courseId) return { ok: false, error: 'need_course' };
   const rows = String(rubric).split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((r) => r[0]);
   const parsed = rows.map(([label, weight, kws = ''], i) => ({
     id: `r${i + 1}`, label, weight: Number(weight), keywords: kws.split(',').map((k) => k.trim()).filter(Boolean),
@@ -281,6 +361,7 @@ export async function adminWorkshopSave({ title, track, fieldId, axes = [], cour
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(deadline ?? ''))) return { ok: false, error: 'bad_birthdate' };
   const workshopId = await sb.adminWorkshopSave({
     title, track, fieldId, axes: axisList, courseRef, outcomes: outcomeList, rubric: parsed, deadline,
+    courseId, timeLimitDays: Number(timeLimitDays), submitRules: rulesFromForm(rest),
   });
   return { ok: true, workshopId };
 }

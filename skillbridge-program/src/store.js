@@ -10,7 +10,15 @@ import { fieldById } from './data/skills/fields.js';
 import { PART1_ITEMS } from './data/skills/part1.js';
 import { problemsFor, problemById } from './data/skills/problems.js';
 import { isAdmin } from './domain/admin.js';
-import { personOf, eligibilityOf, isBlocked, isVerified } from './selectors.js';
+import { personOf, eligibilityOf, isBlocked, isVerified, canEmploy } from './selectors.js';
+import { discoveryComplete, discoveryProfile, discoveryInput } from './domain/discovery.js';
+import { startOf, personalDeadline } from './domain/timer.js';
+import { checkAttached } from './domain/media.js';
+import { rulesOf, checkSubmission, rulesFromForm, MODES } from './domain/course.js';
+import { isValidThaiId } from './auth/guardian.js';
+import { PDPA_VERSION, DATA_REQUESTS } from './domain/pdpa.js';
+import { parseAmount, canPay } from './domain/payment.js';
+import { certEligibility, certifiedVersion, evidenceHash, certificateHash, CODE_ALPHABET } from './domain/certificate.js';
 
 export const STORAGE_KEY = 'skillbridge-proto-v1';
 const DAY = 86_400_000;
@@ -23,7 +31,7 @@ const text = (v) => String(v ?? '').trim();
 const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays', 'externalLogin']);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports', 'assessments', 'courses', 'audits', 'views'];
+const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports', 'assessments', 'courses', 'audits', 'views', 'discoveries', 'starts', 'certificates', 'dataRequests'];
 const isValidState = (s) => isObj(s) && s.version === SCHEMA_VERSION && isObj(s.people)
   && (s.session === null || Object.hasOwn(s.people, s.session)) && LISTS.every((k) => Array.isArray(s[k]))
   && isObj(s.drafts) && isObj(s.skillPrefs) && isObj(s.problemReviews);
@@ -60,7 +68,8 @@ const HANDLERS = {
     return OK;
   },
 
-  signup(s, { kind, name, email, birthDate, employerType }, now) {
+  signup(s, { kind = 'user', name, email, birthDate, employerType }, now) {
+    if (kind !== 'user') return fail('wrong_role'); // sign-up is user-only; 20+ users can also hire
     const n = text(name);
     const e = text(email).toLowerCase();
     if (!n || !e) return fail('empty');
@@ -80,6 +89,21 @@ const HANDLERS = {
     return { ok: true, personId: id };
   },
 
+  // Users 20+ confirm their age with a 13-digit Thai ID (checksum) before taking work. Only the result and the
+  // last 4 digits are kept here; the database stores a peppered hash so one ID can't verify two accounts.
+  verifyAge(s, { idNumber }, now) {
+    const p = s.people[s.session];
+    if (p.kind !== 'user') return fail('wrong_role');
+    const e = eligibilityOf(s, p.id, now);
+    if (e.tier !== 'adult') return fail('not_needed_age');
+    if (p.ageVerified) return fail('already_verified');
+    const digits = String(idNumber ?? '').replace(/\D/g, '');
+    if (!isValidThaiId(digits)) return fail('bad_id_number');
+    p.ageVerified = true;
+    p.idLast4 = digits.slice(-4);
+    return OK;
+  },
+
   // Demo only: stands in for the guardian's mobile confirmation link.
   approveGuardian(s, { userId }) {
     const p = personOf(s, userId);
@@ -96,20 +120,87 @@ const HANDLERS = {
     return OK;
   },
 
-  submitVersion(s, { workshopId, cohortId, text: body }, now) {
+  // Starts the personal clock for a workshop (once; pressing again keeps the first start).
+  startWorkshop(s, { workshopId, cohortId }, now) {
     const uid = s.session;
     if (s.people[uid].kind !== 'user') return fail('wrong_role');
     if (!eligibilityOf(s, uid, now).canWorkshop) return fail('not_eligible');
     const cohort = s.workshops.find((w) => w.id === workshopId)?.cohorts.find((c) => c.id === cohortId);
     if (!cohort) return fail('not_found');
     if (Date.parse(now) > Date.parse(cohort.deadline)) return fail('deadline_passed');
-    if (!text(body)) return fail('empty');
+    if (!startOf(s, uid, workshopId, cohortId)) s.starts.push({ userId: uid, workshopId, cohortId, at: now });
+    return OK;
+  },
+
+  submitVersion(s, { workshopId, cohortId, text: body = '', link = '', files }, now) {
+    const uid = s.session;
+    if (s.people[uid].kind !== 'user') return fail('wrong_role');
+    if (!eligibilityOf(s, uid, now).canWorkshop) return fail('not_eligible');
+    const workshop = s.workshops.find((w) => w.id === workshopId);
+    const cohort = workshop?.cohorts.find((c) => c.id === cohortId);
+    if (!cohort) return fail('not_found');
+    if (Date.parse(now) > Date.parse(cohort.deadline)) return fail('deadline_passed');
+    const start = startOf(s, uid, workshopId, cohortId);
+    if (start && Date.parse(now) > Date.parse(personalDeadline(start.at, workshop, cohort))) return fail('time_up');
+    const attached = checkAttached(files, uid);
+    if (!attached.ok) return attached;
+    const okRules = checkSubmission(rulesOf(workshop), { text: body, link, files: attached.files });
+    if (!okRules.ok) return okRules;
+    if (!start) s.starts.push({ userId: uid, workshopId, cohortId, at: now }); // the first version starts the clock
     let sub = s.submissions.find((x) => x.userId === uid && x.workshopId === workshopId && x.cohortId === cohortId);
     if (!sub) {
       sub = { id: newId(s, 's'), workshopId, cohortId, userId: uid, versions: [], grades: [] };
       s.submissions.push(sub);
     }
     Object.assign(sub, addVersion(sub, String(body), now));
+    const v = sub.versions[sub.versions.length - 1];
+    if (text(link)) v.link = text(link);
+    if (attached.files.length) v.files = attached.files;
+    return OK;
+  },
+
+  // Career discovery: story answers + open text → profile. The open text itself is not kept, only matched keywords.
+  saveDiscovery(s, payload, now) {
+    const uid = s.session;
+    if (s.people[uid].kind !== 'user') return fail('wrong_role');
+    const { answers, texts } = discoveryInput(payload);
+    if (!discoveryComplete(answers)) return fail('discovery_incomplete');
+    const profile = discoveryProfile({ answers, texts });
+    s.discoveries = s.discoveries.filter((d) => d.userId !== uid);
+    s.discoveries.push({ userId: uid, at: now, riasec: profile.riasec, fit: profile.fit, keywords: profile.keywords, avatar: profile.avatar });
+    return OK;
+  },
+
+  // Demo/local twin of the issue_certificate RPC: same rules, same hash recipe.
+  issueCertificate(s, { submissionId }, now) {
+    const sub = s.submissions.find((x) => x.id === submissionId);
+    if (!sub) return fail('not_found');
+    if (sub.userId !== s.session) return fail('wrong_role');
+    const existing = s.certificates.find((c) => c.submissionId === sub.id);
+    if (existing?.revoked) return fail('cert_revoked');
+    if (existing) return { ok: true, code: existing.code };
+    const w = s.workshops.find((x) => x.id === sub.workshopId);
+    const elig = certEligibility(sub, w);
+    if (!elig.ok) return elig;
+    const best = certifiedVersion(sub);
+    // Local codes come from a small LCG seeded by the id counter + clock (the database uses gen_random_bytes).
+    let seedN = (s.nextId++ * 2654435761 + Date.parse(now)) >>> 0;
+    const nextChar = () => { seedN = (Math.imul(seedN, 1664525) + 1013904223) >>> 0; return CODE_ALPHABET[seedN >>> 27]; };
+    let code;
+    do code = Array.from({ length: 10 }, nextChar).join(''); while (s.certificates.some((c) => c.code === code));
+    const cert = {
+      code, userId: sub.userId, submissionId: sub.id, workshopId: w.id, holderName: s.people[sub.userId].name, workshopTitle: w.title,
+      track: w.track, score: best.total, issuedOn: localDate(now), issuedAt: now, evidenceHash: evidenceHash(best.version.text), revoked: false,
+    };
+    cert.hash = certificateHash(cert);
+    s.certificates.push(cert);
+    return { ok: true, code };
+  },
+
+  adminRevokeCertificate(s, { code }) {
+    const c = s.certificates.find((x) => x.code === code);
+    if (!c) return fail('not_found');
+    c.revoked = true;
     return OK;
   },
 
@@ -123,15 +214,18 @@ const HANDLERS = {
     return OK;
   },
 
-  hire(s, { userId, title }, now) {
+  hire(s, { userId, title, amount = 0 }, now) {
     const eid = s.session;
-    if (s.people[eid].kind !== 'employer') return fail('wrong_role');
-    if (!isVerified(s, eid, now)) return fail('employer_unverified');
+    if (s.people[eid].kind === 'employer' && !isVerified(s, eid, now)) return fail('employer_unverified');
+    if (!canEmploy(s, eid, now)) return fail(eligibilityOf(s, eid, now).needsAgeCheck ? 'age_unverified' : 'not_adult');
+    if (userId === eid) return fail('wrong_role');
     if (personOf(s, userId)?.kind !== 'user') return fail('not_found');
     if (!eligibilityOf(s, userId, now).canAcceptJobs) return fail('not_eligible');
     if (isBlocked(s, eid, userId)) return fail('blocked');
     if (!text(title)) return fail('empty');
-    const job = createJob({ id: newId(s, 'j'), employerId: eid, userId, title: text(title) }, now);
+    const baht = parseAmount(amount);
+    if (baht === null) return fail('bad_amount');
+    const job = { ...createJob({ id: newId(s, 'j'), employerId: eid, userId, title: text(title) }, now), amount: baht, payment: { status: 'unpaid' } };
     s.jobs.push(job);
     notify(s, userId, `${s.people[eid].name} ยืนยันจ้างงาน "${job.title}" รอคุณกดรับงาน`, now);
     return { ok: true, jobId: job.id };
@@ -163,16 +257,24 @@ const HANDLERS = {
     return OK;
   },
 
+  // Anyone allowed to chat can start one. The side that can hire becomes the chat's employer (the caller if both can).
   startChat(s, { userId }, now) {
-    const eid = s.session;
-    if (s.people[eid].kind !== 'employer') return fail('wrong_role');
-    if (!isVerified(s, eid, now)) return fail('employer_unverified');
-    if (personOf(s, userId)?.kind !== 'user') return fail('not_found');
-    if (!eligibilityOf(s, userId, now).canChat) return fail('not_eligible');
-    if (isBlocked(s, eid, userId)) return fail('blocked');
-    let chat = s.chats.find((c) => c.employerId === eid && c.userId === userId);
+    const me = s.session;
+    const other = personOf(s, userId);
+    if (!other || userId === me) return fail(other ? 'wrong_role' : 'not_found');
+    if (s.people[me].kind === 'employer' && !isVerified(s, me, now)) return fail('employer_unverified');
+    const iHire = canEmploy(s, me, now);
+    const theyHire = canEmploy(s, userId, now);
+    let employerId;
+    let workerId;
+    if (iHire && other.kind === 'user') { employerId = me; workerId = userId; } else if (theyHire && s.people[me].kind === 'user') { employerId = userId; workerId = me; } else {
+      return fail(eligibilityOf(s, me, now).needsAgeCheck ? 'age_unverified' : 'not_adult');
+    }
+    if (!eligibilityOf(s, workerId, now).canChat) return fail(workerId === me && eligibilityOf(s, me, now).needsAgeCheck ? 'age_unverified' : 'not_eligible');
+    if (isBlocked(s, employerId, workerId)) return fail('blocked');
+    let chat = s.chats.find((c) => c.employerId === employerId && c.userId === workerId);
     if (!chat) {
-      chat = { id: newId(s, 'ch'), employerId: eid, userId, messages: [] };
+      chat = { id: newId(s, 'ch'), employerId, userId: workerId, messages: [] };
       s.chats.push(chat);
     }
     return { ok: true, chatId: chat.id };
@@ -185,6 +287,41 @@ const HANDLERS = {
     if (isBlocked(s, chat.employerId, chat.userId)) return fail('blocked');
     if (!text(body)) return fail('empty');
     chat.messages.push({ fromId: s.session, text: String(body), at: now });
+    return OK;
+  },
+
+  // Mock payment: the employer pays the agreed amount into escrow after the worker accepted. Nothing real moves.
+  payJob(s, { jobId }, now) {
+    const job = s.jobs.find((j) => j.id === jobId);
+    if (!job) return fail('not_found');
+    if (s.session !== job.employerId) return fail('wrong_role');
+    if (!canPay(job, s.session)) return fail('cannot_pay');
+    job.payment = { status: 'held', paidAt: now, ref: `MOCK-${job.id.slice(0, 6).toUpperCase()}-${Date.parse(now).toString(36).toUpperCase()}` };
+    notify(s, job.userId, `${s.people[job.employerId].name} ชำระค่าจ้าง "${job.title}" เข้าระบบแล้ว (จำลอง) เงินจะโอนให้เมื่อปิดงาน`, now);
+    return OK;
+  },
+
+  // PDPA: record consent to the current privacy notice.
+  acceptPdpa(s, { agree }, now) {
+    if (!(agree === true || agree === 'on' || agree === 'true')) return fail('consent_required');
+    const p = s.people[s.session];
+    p.pdpaVersion = PDPA_VERSION;
+    p.pdpaAt = now;
+    return OK;
+  },
+
+  // PDPA rights requests (copy, correct, delete, withdraw). The team handles them from the admin page.
+  requestData(s, { kind, note = '' }, now) {
+    if (!Object.hasOwn(DATA_REQUESTS, kind)) return fail('not_found');
+    if (s.dataRequests.some((r) => r.userId === s.session && r.kind === kind && r.status === 'open')) return fail('already_requested');
+    s.dataRequests.push({ id: newId(s, 'dr'), userId: s.session, kind, note: text(note).slice(0, 300), status: 'open', at: now });
+    return OK;
+  },
+
+  adminCloseDataRequest(s, { id }) {
+    const r = s.dataRequests.find((x) => x.id === id);
+    if (!r) return fail('not_found');
+    r.status = 'done';
     return OK;
   },
 
@@ -381,7 +518,9 @@ const HANDLERS = {
     return OK;
   },
 
-  adminCourseSave(s, { id, fieldId, title, provider, url, hours, free, axisId, from, to }) {
+  adminCourseSave(s, { id, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '' }) {
+    if (!Object.hasOwn(MODES, mode)) return fail('bad_mode');
+    if (mode === 'onsite' && !text(location)) return fail('need_location');
     const field = fieldById(fieldId);
     if (!field) return fail('not_found');
     if (!text(title) || !text(provider)) return fail('empty');
@@ -391,7 +530,8 @@ const HANDLERS = {
     if (![f, t].every((n) => Number.isInteger(n) && n >= 0 && n <= 4) || f >= t) return fail('bad_range');
     if (!(h > 0)) return fail('bad_range');
     const course = { id: id || newId(s, 'c-'), fieldId, title: text(title).slice(0, 120), provider: text(provider).slice(0, 80), url: text(url).slice(0, 300),
-      axes: [{ axisId, from: f, to: t }], hours: h, free: free === true || free === 'on' || free === 'true' };
+      axes: [{ axisId, from: f, to: t }], hours: h, free: free === true || free === 'on' || free === 'true',
+      mode, location: mode === 'onsite' ? text(location).slice(0, 120) : '', schedule: text(schedule).slice(0, 120) };
     const i = s.courses.findIndex((c) => c.id === course.id);
     if (i >= 0) s.courses[i] = course; else s.courses.push(course);
     return OK;
@@ -405,7 +545,11 @@ const HANDLERS = {
   },
 
   // Rubric lines: "label|weight|keyword1,keyword2"; weights must add up to 100.
-  adminWorkshopSave(s, { title, track, fieldId, axes = [], courseRef = '', outcomes = '', rubric = '', deadline }, now) {
+  // Every workshop belongs to a course; the owner sets what a submission must contain and the personal time limit.
+  adminWorkshopSave(s, { title, track, fieldId, axes = [], courseId, courseRef = '', outcomes = '', rubric = '', deadline, timeLimitDays = 7, ...rest }, now) {
+    if (!s.courses.some((c) => c.id === courseId)) return fail('need_course');
+    const limit = Number(timeLimitDays);
+    if (!Number.isInteger(limit) || limit < 1 || limit > 60) return fail('bad_range');
     const rows = String(rubric).split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((r) => r[0]);
     const parsed = rows.map(([label, weight, kws = ''], i) => ({ id: `r${i + 1}`, label, weight: Number(weight), keywords: kws.split(',').map((k) => k.trim()).filter(Boolean) }));
     if (!parsed.length || parsed.some((r) => !(r.weight > 0) || !r.keywords.length) || parsed.reduce((a, r) => a + r.weight, 0) !== 100) return fail('bad_rubric');
@@ -420,6 +564,7 @@ const HANDLERS = {
       id, title: text(title).slice(0, 120), track: text(track).slice(0, 40), cover: 1 + (s.workshops.length % 3), courseRef: text(courseRef),
       learningOutcomes: String(outcomes).split('\n').map((o) => o.trim()).filter(Boolean),
       rubric: parsed.map((r) => ({ ...r, id: `${id}${r.id}` })), fieldId, axes: axisList, targetLevel: 2,
+      courseId, timeLimitDays: limit, ownerId: s.session, submitRules: rulesFromForm(rest),
       cohorts: [{ id: newId(s, 'c'), startsAt: now, deadline: `${deadline}T16:59:59Z`, sponsorEmployerId: null }],
     });
     return { ok: true, workshopId: id };
@@ -463,7 +608,7 @@ const HANDLERS = {
 
   // Spec §7 KPI "employer opened a portfolio": recorded when an employer opens a user's profile.
   trackView(s, { userId }, now) {
-    if (s.people[s.session]?.kind !== 'employer' || personOf(s, userId)?.kind !== 'user') return fail('wrong_role');
+    if (!canEmploy(s, s.session, now) || personOf(s, userId)?.kind !== 'user' || userId === s.session) return fail('wrong_role');
     s.views.push({ employerId: s.session, userId, at: now });
     return OK;
   },

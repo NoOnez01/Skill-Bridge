@@ -171,3 +171,89 @@ Design: `../docs/superpowers/specs/2026-11-28-skill-assessment-design.md` · pla
   Supabase dashboard; the "บัญชีจริง" tab lists real profiles (`admin_list_profiles`) and approves employers and
   guardians (`admin_set_profile`). The trigger stops anyone setting `is_admin` through the API.
 - Schema version 4.
+
+## Growth features (Feature.md: discovery, talent matching, nudges, certificates)
+
+Design: `../docs/superpowers/specs/2026-11-29-growth-features-design.md` · migration `supabase/migrations/20261129120000_growth_features.sql`.
+
+- **Career discovery** `#/discover` (`views/discover.js`): 8 indirect story questions (`data/discovery.js`, original
+  "เมืองปุยเมฆ" world) + 2 open answers analysed by the mock NLP `analyzeOpenText` (lexicon + negation). Open text is
+  never stored — only matched keywords. `discoveryProfile` → RIASEC, `fieldFit`, avatar spec (`domain/avatar.js`).
+  `recommendWorkshops` = 70% field fit + 30% similarity to people who finished (cosine of RIASEC).
+- **Avatar**: `ui/avatar-svg.js` — `avatarOf(state, person, size)` draws the character when a discovery exists,
+  otherwise the initial circle. Use it instead of `avatar()` wherever a person is shown.
+- **Search by meaning** (`domain/semantic.js`): TF-IDF over Thai char n-grams + English words + concept tags
+  (`CONCEPTS` synonym groups), cosine. Mock for embeddings/pgvector; same in/out. Dashboard search `?need=…`.
+- **Work-based skill profile** (`domain/competency.js`): best rubric score of finished workshops → level per axis.
+- **Personal clock** (`domain/timer.js`): `starts[]`; limit `workshop.timeLimitDays` (default 7) capped by the cohort
+  deadline; `time_up` refuses new versions (store + `submit_version` RPC). The first version starts the clock.
+- **Gamification** (`domain/gamify.js`): XP/level/streak/badges derived from activity — nothing extra stored.
+  Mascot ปุยฟ้า (`views/growth.js`) mood: worried (<2 days left) › cheer (active today) › miss (3+ idle days) › calm.
+  `atRiskUsers` feeds the admin tab "ผู้เรียนเสี่ยงหลุด". Browser notifications once a day if allowed; LINE push later.
+- **Certificates** (`domain/certificate.js`): finished workshop + best score ≥ 60. Hash =
+  `sha256(code|holder|workshop|score|issuedOn|sha256(certified version text))`, computed by `issue_certificate()` in
+  SQL and re-checked in the browser with `domain/sha256.js`. Public page `#/verify/:code` (signed out OK, printable,
+  QR from `ui/qr.js` — own encoder, byte mode, level M, v1–10, verified with OpenCV). Revoked → `cert_revoked`.
+- **Media**: Storage bucket `portfolio` (public read, insert only into `<auth uid>/…`, no update/delete, no HTML/SVG),
+  ≤5 files × 50MB per version, metadata on `version.files` (`domain/media.js`). Upload happens in `app.js`
+  (`uploadPicked`) before `submit_version`.
+- Snapshot: `growth_snapshot()` is loaded next to `my_snapshot()`; if it fails (migration not pushed) the lists are empty.
+- Schema version 5 (`discoveries`, `starts`, `certificates`).
+
+## Courses, submission rules, one account type, theme v2 (29 Nov 2569 — user requests, don't revert)
+
+Migration `supabase/migrations/20261129130000_courses_rules_roles.sql`.
+
+- **One account type.** Sign-up and first-login onboarding create `kind: 'user'` only (`onboardingRow`, store `signup`,
+  DB trigger `profiles_zz_protect_identity`). Users aged 20+ (`canEmploy` in `selectors.js`, `private.can_employ` in SQL)
+  get the sidebar group **นายจ้าง**: `#/search` (talent search + search by meaning) and `#/chats?as=employer`. They can
+  chat, hire and are counted in profile-view KPIs. Legacy `employer` rows still work. The trigger also freezes
+  `birth_date` after sign-up — otherwise an owner could edit it and unlock hiring. Error `not_adult` for under-20s.
+- **Courses host workshops.** `course.mode` is `online` or `onsite` (+ `location`, `schedule`); every workshop has a
+  `courseId`. `#/courses` (only courses with workshops; `?all=1` full catalogue; `?mode=`), `#/courses/:id`;
+  `#/workshops` (no id) shows the course list. Admin: course form has mode/location/schedule; the workshop form must
+  pick a course (`need_course`).
+- **Submission rules** (`domain/course.js`): `workshop.submitRules = { text, link, files: required|optional|off,
+  fileKinds: image|video|pdf|code|zip, prompt }`. `checkSubmission` runs in the store, in `app.js` before upload, and in
+  `submit_version` (SQL twin `private.normalize_rules` / `private.file_kind`). Versions may carry `link`; the mock grader
+  reads text + link + file names (`gradableText`).
+- **Theme v2** (bottom of `styles.css`, "THEME v2"): follows `../skillbridgedemo.html` — sky-gradient page, frosted white
+  panels, blue→indigo gradient buttons and headings, IBM Plex Sans Thai, logo `logo.jpg` (+ `favicon.jpg`). This
+  replaces the older "Design system" rules above (lime accent, Kanit, sky hero band). Heroes are white panels now.
+- Removed as not useful: employer sign-up path, "ฉันเป็นนายจ้าง" CTA, home track tiles (duplicated the workshop tabs),
+  sidebar "ประเมินทักษะ" (the skills page starts assessments), dashboard notification tiles, talent search on the
+  user dashboard (moved to the employer menu).
+
+## Sign-in options and the 20+ age check (29 Nov 2569)
+
+Migration `supabase/migrations/20261129140000_age_check.sql`.
+
+- Login/sign-up pages offer LINE, **Google** (`signInWithGoogle`, provider `google`), **phone OTP** (`sendPhoneOtp` /
+  `verifyPhoneOtp`; `auth/phone.js` normalises Thai mobiles to +66…) and email. Every new sign-in without a profile
+  goes to onboarding (name + birth date). Google and Phone must be enabled in Supabase Auth (phone needs an SMS provider).
+- **Guardian (15–19):** unchanged — 13-digit Thai ID checksum + the guardian's birth date must be 20+ (an ID number
+  doesn't encode age, so the birth date is still needed). Stored as peppered hash + last 4.
+- **20+ age check:** `eligibility()` returns `needsAgeCheck` for adults without `ageVerified`; they keep workshops and
+  the portfolio but can't take work, chat or hire until `#/verify-age` (`verifyAge` / `verify_my_age(p_id_number)`).
+  The DB keeps a unique peppered hash in `private.identity_checks` (one ID → one account, `id_used`) and sets
+  `profiles.age_verified` (owners can't set it; trigger uses `current_user`). `growth_snapshot().ageVerified` lists
+  verified users. Errors: `age_unverified`, `not_needed_age`, `id_used`. Basic check only — e-KYC is phase 2.
+
+## Chat, PDPA, mock payment (29 Nov 2569)
+
+Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
+
+- **Chat**: anyone allowed to chat can open a chat with someone who can hire; the hiring side is stored as
+  `employerId` (store `startChat`, SQL `start_chat`). `app.js` keeps typed text/focus across realtime re-renders
+  (`keepFields`/`restoreFields`) and scrolls to the newest message. Messages live in the DB (notice text updated).
+- **PDPA** (`domain/pdpa.js`, `views/privacy.js`): public notice `#/privacy` (footer link); consent checkbox at sign-up
+  and onboarding (`onboardingRow` requires `pdpa`, row carries `pdpa_version`); signed-in people without the current
+  `PDPA_VERSION` are sent to `#/consent` (`accept_pdpa`). Profile "ข้อมูลของฉัน" sends rights requests
+  (`request_data`: export/correct/delete/withdraw); admin tab "คำขอข้อมูล (PDPA)". Text is a sample — lawyer review.
+- **Mock payment** (`domain/payment.js`): `hire` takes `amount` (THB); after the worker accepts, the employer pays into
+  escrow with a mock QR (`pay_job`, payment `{status:'held', ref}`); released when the job completes or auto-closes,
+  frozen while disputed. No real money and the QR isn't a real PromptPay payload.
+- **Rollout safety**: if `growth_snapshot()` is missing (migrations not pushed), `remote.js` turns the new gates off
+  (age check, PDPA) instead of locking people out, `linkCourses` attaches course-less workshops to a course, and RPC
+  calls send new arguments only when used.
+- Schema version 6 (`dataRequests`; people `pdpaVersion`, `ageVerified`; jobs `amount`, `payment`).

@@ -8,10 +8,13 @@ import { isAdmin, kpis } from '../../domain/admin.js';
 import { bestGrade } from '../../domain/workshop.js';
 import { FIELDS, LEVELS, fieldById } from '../../data/skills/fields.js';
 import { PROBLEMS } from '../../data/skills/problems.js';
+import { atRiskUsers } from '../../domain/gamify.js';
+import { MODES, FILE_KINDS, RULE_LEVELS } from '../../domain/course.js';
+import { DATA_REQUESTS } from '../../domain/pdpa.js';
 
 const TABS = [
   ['overview', 'ภาพรวม'], ['users', 'ผู้ใช้'], ['courses', 'คอร์ส'], ['workshops', 'เวิร์กช็อป'],
-  ['problems', 'โจทย์ประเมิน'], ['safety', 'รายงานและโต้แย้ง'], ['audit', 'สุ่มตรวจ AI'], ['real', 'บัญชีจริง (Supabase)'],
+  ['problems', 'โจทย์ประเมิน'], ['safety', 'รายงานและโต้แย้ง'], ['audit', 'สุ่มตรวจ AI'], ['dropoff', 'ผู้เรียนเสี่ยงหลุด'], ['certs', 'เกียรติบัตร'], ['pdpa', 'คำขอข้อมูล (PDPA)'], ['real', 'บัญชีจริง (Supabase)'],
 ];
 const TIER_TH = { blocked: 'ต่ำกว่า 15', minor: '15–17', young: '18–19', adult: '20+' };
 const name = (state, id) => personOf(state, id)?.name ?? id;
@@ -75,12 +78,15 @@ function courses(state) {
       <label for="c-axis">ทักษะที่สอน</label><select id="c-axis" name="axisId">${axisOptions()}</select>
       <div class="row wrap"><label>จากระดับ <select name="from">${LEVELS.map((l, i) => html`<option value="${i}">${l}</option>`)}</select></label>
         <label>ถึงระดับ <select name="to">${LEVELS.map((l, i) => html`<option value="${i}" ${i === 2 ? 'selected' : ''}>${l}</option>`)}</select></label></div>
+      <label for="c-mode">รูปแบบการเรียน</label><select id="c-mode" name="mode">${Object.entries(MODES).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
+      <label for="c-loc">สถานที่ (ออนไซต์)</label><input id="c-loc" name="location" maxlength="120" placeholder="เช่น ห้องเรียน SkillBridge นิมมานฯ">
+      <label for="c-sched">วันเวลาเรียน</label><input id="c-sched" name="schedule" maxlength="120" placeholder="เช่น เสาร์ 09:00–16:00 หรือ เรียนได้ทุกเวลา">
       <label for="c-hours">ชั่วโมง</label><input id="c-hours" name="hours" type="number" min="1" value="6">
       <label class="radio"><input type="checkbox" name="free"> เรียนฟรี</label>
       <button class="btn primary" type="submit">บันทึกคอร์ส</button>
     </form>
     <div class="panel"><h2>คอร์สทั้งหมด (${state.courses.length})</h2><ul class="jobs">${state.courses.map((c) => html`<li class="job-row">
-      <span><strong>${c.title}</strong><br><span class="muted small">${fieldById(c.fieldId)?.name} · ${c.provider} · ${c.hours} ชม. ${c.free ? '· ฟรี' : ''}</span></span>
+      <span><strong>${c.title}</strong><br><span class="muted small">${MODES[c.mode] ?? MODES.online} · ${fieldById(c.fieldId)?.name} · ${c.provider} · ${c.hours} ชม. ${c.free ? '· ฟรี' : ''} · เวิร์กช็อป ${state.workshops.filter((w) => w.courseId === c.id).length}</span></span>
       <button class="btn small warn" type="button" data-action="adminCourseDelete" data-id="${c.id}">ลบ</button></li>`)}</ul></div>
   </div>`;
 }
@@ -92,10 +98,17 @@ function workshops(state, now) {
       <label for="w-track">ชื่อสายที่แสดง</label><input id="w-track" name="track" required maxlength="40" placeholder="เช่น กราฟิก">
       <label for="w-field">สายงาน (สำหรับกราฟทักษะ)</label><select id="w-field" name="fieldId">${fieldOptions()}</select>
       <label for="w-axes">ทักษะที่ฝึก (ใส่ id คั่นด้วยจุลภาค เช่น design.principles)</label><input id="w-axes" name="axes">
-      <label for="w-course">อ้างอิงคอร์ส</label><input id="w-course" name="courseRef">
+      <label for="w-course">อยู่ในคอร์ส</label><select id="w-course" name="courseId" required><option value="">เลือกคอร์ส</option>${state.courses.map((c) => html`<option value="${c.id}">${c.title} (${MODES[c.mode] ?? MODES.online})</option>`)}</select>
+      <label for="w-ref">อ้างอิงบทเรียน (ไม่บังคับ)</label><input id="w-ref" name="courseRef" placeholder="เช่น บทที่ 3–5">
       <label for="w-out">สิ่งที่จะได้ฝึก (บรรทัดละข้อ)</label><textarea id="w-out" name="outcomes" rows="3"></textarea>
       <label for="w-rubric">เกณฑ์ (บรรทัดละข้อ: ชื่อ|คะแนน|คำสำคัญ,คำสำคัญ — รวม 100)</label>
       <textarea id="w-rubric" name="rubric" rows="4" placeholder="องค์ประกอบภาพ|60|กริด,ช่องว่าง&#10;การใช้สี|40|โทนสี,คอนทราสต์"></textarea>
+      <fieldset class="rules"><legend>ผู้เรียนต้องส่งอะไร</legend>
+        ${[['ruleText', 'คำอธิบายผลงาน', 'required'], ['ruleLink', 'ลิงก์ผลงาน', 'optional'], ['ruleFiles', 'ไฟล์', 'optional']].map(([n, label, def]) => html`<label>${label} <select name="${n}">${Object.entries(RULE_LEVELS).map(([k, v]) => html`<option value="${k}" ${k === def ? 'selected' : ''}>${v}</option>`)}</select></label>`)}
+        <p class="small">ชนิดไฟล์ที่รับ</p><div class="row wrap">${Object.entries(FILE_KINDS).map(([k, v]) => html`<label class="radio"><input type="checkbox" name="kinds" value="${k}" checked> ${v}</label>`)}</div>
+        <label for="w-prompt">คำแนะนำการส่ง (ไม่บังคับ)</label><input id="w-prompt" name="prompt" maxlength="200" placeholder="เช่น แนบไฟล์โปสเตอร์และอธิบายแนวคิด">
+      </fieldset>
+      <label for="w-limit">เวลาส่วนตัวหลังกดเริ่ม (วัน)</label><input id="w-limit" name="timeLimitDays" type="number" min="1" max="60" value="7">
       <label for="w-deadline">ส่งภายใน</label><input id="w-deadline" name="deadline" type="date" required>
       <button class="btn primary" type="submit">สร้างเวิร์กช็อป</button>
     </form>
@@ -172,6 +185,30 @@ function audit(state) {
     </div>`;
 }
 
+// Drop-off detection: who is likely to stop, and why, so the team can reach out (LINE push is a later phase).
+function dropoff(state, now) {
+  const rows = atRiskUsers(state, now);
+  return html`<p class="notice">คะแนนเสี่ยงคิดจากวันที่ไม่มีกิจกรรม งานที่เริ่มแล้วยังไม่จบ และเวลาส่วนตัวที่ใกล้หมด ผู้ใช้เห็นข้อความกระตุ้นจากมาสคอตบนหน้าหลักอยู่แล้ว</p>
+    <div class="panel"><h2>เสี่ยงหลุด (${rows.length})</h2>${rows.length ? html`<ul class="jobs">${rows.map((r) => html`<li class="job-row">
+      <span><a href="#/profile/${r.userId}"><strong>${name(state, r.userId)}</strong></a><br><span class="muted small">${r.reasons.join(' · ')} · ล่าสุด ${fmtDateTime(r.lastAt)}</span></span>
+      <span class="status ${r.level === 'high' ? 'bad' : ''}">${r.level === 'high' ? 'เสี่ยงสูง' : 'เฝ้าดู'}</span></li>`)}</ul>` : html`<p class="empty">ยังไม่มีผู้ใช้ที่เสี่ยงหลุด</p>`}</div>`;
+}
+
+function certs(state) {
+  const list = [...(state.certificates ?? [])].reverse();
+  return html`<div class="panel"><h2>เกียรติบัตรที่ออกแล้ว (${list.length})</h2>${list.length ? html`<ul class="jobs">${list.map((c) => html`<li class="job-row">
+    <span><a href="#/verify/${c.code}"><strong>${c.code}</strong></a> · ${c.holderName}<br><span class="muted small">${c.workshopTitle} · ${c.score}/100 · ${c.issuedOn}</span></span>
+    ${c.revoked ? html`<span class="badge warn">เพิกถอนแล้ว</span>` : html`<button class="btn small warn" type="button" data-action="adminRevokeCertificate" data-code="${c.code}">เพิกถอน</button>`}</li>`)}</ul>` : html`<p class="empty">ยังไม่มีเกียรติบัตร</p>`}</div>`;
+}
+
+function pdpa(state) {
+  const list = [...(state.dataRequests ?? [])].reverse();
+  return html`<p class="notice">ตอบคำขอใช้สิทธิตาม PDPA ภายใน 30 วัน ลบบัญชีได้ที่ Supabase dashboard (Authentication → Users) แล้วกดปิดคำขอ</p>
+    <div class="panel"><h2>คำขอ (${list.length})</h2>${list.length ? html`<ul class="jobs">${list.map((r) => html`<li class="job-row">
+      <span><a href="#/profile/${r.userId}"><strong>${name(state, r.userId)}</strong></a> · ${DATA_REQUESTS[r.kind] ?? r.kind}<br><span class="muted small">${fmtDateTime(r.at)}${r.note ? ` · ${r.note}` : ''}</span></span>
+      ${r.status === 'open' ? html`<button class="btn small" type="button" data-action="adminCloseDataRequest" data-id="${r.id}">ปิดคำขอ</button>` : html`<span class="badge ok">เสร็จแล้ว</span>`}</li>`)}</ul>` : html`<p class="empty">ยังไม่มีคำขอ</p>`}</div>`;
+}
+
 function real(realState) {
   if (realState.status === 'need-real-admin') {
     return html`<div class="panel stack-form"><h2>บัญชีจริงใน Supabase</h2>
@@ -198,7 +235,7 @@ export function renderAdmin(state, query = {}, now = new Date().toISOString(), r
     return String(html`<header class="hero"><h1>สำหรับทีมงานเท่านั้น</h1><p class="lede">หน้านี้เปิดได้เฉพาะบัญชีผู้ดูแลระบบ</p></header>`);
   }
   const current = TABS.some(([t]) => t === query.tab) ? query.tab : 'overview';
-  const body = { overview, users, courses, workshops, problems, safety, audit }[current];
+  const body = { overview, users, courses, workshops, problems, safety, audit, dropoff, certs, pdpa }[current];
   return String(html`<header class="hero"><p class="eyebrow">ผู้ดูแลระบบ</p><h1>${TABS.find(([t]) => t === current)[1]}</h1>
       <nav class="tabs admin-tabs" aria-label="หมวดผู้ดูแลระบบ">${TABS.map(([t, label]) => html`<a href="#/admin?tab=${t}" ${t === current ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>
     </header>

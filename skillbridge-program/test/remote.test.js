@@ -42,6 +42,7 @@ test('snapshotToState maps real people with privacy preserved for other users', 
       { id: U1, kind: 'user', name: 'นัท', age_group: 'adult', guardian_verified: false, bio: 'สายออกแบบ', birth_date: null, email: null, is_admin: false },
       { id: U2, kind: 'user', name: 'ฝน', age_group: 'minor', guardian_verified: true, bio: '', birth_date: null, email: null, is_admin: false },
     ],
+    growth: { ageVerified: [U1] },
   };
   const s = snapshotToState(snapshot);
   assert.equal(s.session, `sb:${E1}`);

@@ -4,6 +4,7 @@
 import { FIELDS } from './fields.js';
 
 const PROVIDERS = ['LearnHub (สมมติ)', 'ThaiSkill Online (สมมติ)', 'OpenClass (สมมติ)'];
+const ONSITE = ['ห้องเรียน SkillBridge นิมมานฯ เชียงใหม่ (สมมติ)', 'co-working ใกล้ มช. เชียงใหม่ (สมมติ)', 'ศูนย์เรียนรู้ชุมชนสันกำแพง (สมมติ)'];
 
 // Per field: a basics course (first two axes 0→2), a practice course (middle axes 1→3) and an advanced course
 // (last two axes 2→4), so every gap from Unaware to Expert has somewhere to go.
@@ -23,4 +24,8 @@ export const COURSES = FIELDS.flatMap((f, fi) => LEVELS_PLAN.map((plan, i) => ({
   axes: plan.axes.map((a) => ({ axisId: f.axes[a].id, from: plan.from, to: plan.to })),
   hours: plan.hours,
   free: plan.free,
+  // Practice courses meet in person (Chiang Mai pilot); the others are online.
+  mode: i === 1 ? 'onsite' : 'online',
+  location: i === 1 ? ONSITE[fi % ONSITE.length] : '',
+  schedule: i === 1 ? 'เสาร์–อาทิตย์ 09:00–16:00 (2 สัปดาห์)' : 'เรียนได้ทุกเวลา',
 })));

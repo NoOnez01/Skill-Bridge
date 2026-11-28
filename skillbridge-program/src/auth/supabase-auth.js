@@ -21,6 +21,27 @@ export async function signInWithLine() {
   return sb.auth.signInWithOAuth({ provider: LINE_PROVIDER, options: { redirectTo: redirectTo(), queryParams: { bot_prompt: 'aggressive' } } });
 }
 
+export async function signInWithGoogle() {
+  const sb = await client();
+  return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } });
+}
+
+// Phone sign-in with a one-time SMS code (needs an SMS provider in Supabase Auth → Phone).
+export async function sendPhoneOtp(phone) {
+  const sb = await client();
+  return sb.auth.signInWithOtp({ phone });
+}
+
+export async function verifyPhoneOtp(phone, token) {
+  const sb = await client();
+  return sb.auth.verifyOtp({ phone, token, type: 'sms' });
+}
+
+// 20+ age check: the ID number goes over HTTPS to the database, which keeps only a peppered hash + last 4 digits.
+export async function verifyMyAge(idNumber) {
+  return rpc('verify_my_age', { p_id_number: String(idNumber ?? '') });
+}
+
 export async function signInWithPassword(email, password) {
   const sb = await client();
   return sb.auth.signInWithPassword({ email, password });
@@ -109,8 +130,45 @@ export async function updateBio(bio) {
   return rpc('update_bio', { p_bio: String(bio ?? '') });
 }
 
-export async function submitVersion(workshopId, cohortId, text) {
-  return rpc('submit_version', { p_workshop_id: workshopId, p_cohort_id: cohortId, p_text: String(text ?? '') });
+export async function submitVersion(workshopId, cohortId, text, files = [], link = '') {
+  // Extra arguments only when used, so the call still matches an older database during rollout.
+  const args = { p_workshop_id: workshopId, p_cohort_id: cohortId, p_text: String(text ?? '') };
+  if (files?.length) args.p_files = files;
+  if (String(link ?? '').trim()) args.p_link = String(link).trim();
+  return rpc('submit_version', args);
+}
+
+// ---------- Growth features (growth migration) ----------
+export async function growthSnapshot() {
+  return rpc('growth_snapshot');
+}
+
+export async function saveDiscovery({ riasec, fit, keywords, avatar }) {
+  return rpc('save_discovery', { p_riasec: riasec, p_fit: fit, p_keywords: keywords, p_avatar: avatar });
+}
+
+export async function startWorkshop(workshopId, cohortId) {
+  return rpc('start_workshop', { p_workshop_id: workshopId, p_cohort_id: cohortId });
+}
+
+export async function issueCertificate(submissionId) {
+  return rpc('issue_certificate', { p_submission_id: submissionId });
+}
+
+export async function verifyCertificate(code) {
+  return rpc('verify_certificate', { p_code: String(code ?? '') });
+}
+
+export async function adminRevokeCertificate(code) {
+  return rpc('admin_revoke_certificate', { p_code: code });
+}
+
+// Uploads into the public `portfolio` bucket under the signed-in user's folder. Returns version file metadata.
+export async function uploadPortfolioFile(userId, file, path, contentType) {
+  const sb = await client();
+  const { error } = await sb.storage.from('portfolio').upload(path, file, { contentType, upsert: false });
+  if (error) throw error;
+  return { path, name: file.name, type: contentType, size: file.size };
 }
 
 export async function recordGrade(submissionId, total, criteria) {
@@ -147,8 +205,27 @@ export async function reportUser({ targetId, chatId = null, messageIds = [] }) {
   return rpc('report_user', { p_target_id: targetId, p_chat_id: chatId, p_message_ids: messageIds });
 }
 
-export async function hire(userId, title) {
-  return rpc('hire', { p_user_id: userId, p_title: String(title ?? '') });
+export async function hire(userId, title, amount = 0) {
+  const args = { p_user_id: userId, p_title: String(title ?? '') };
+  if (Number(amount) > 0) args.p_amount = Number(amount);
+  return rpc('hire', args);
+}
+
+// Mock escrow payment (no money moves) and PDPA consent / rights requests.
+export async function payJob(jobId) {
+  return rpc('pay_job', { p_job_id: jobId });
+}
+
+export async function acceptPdpa(version) {
+  return rpc('accept_pdpa', { p_version: version });
+}
+
+export async function requestData(kind, note) {
+  return rpc('request_data', { p_kind: kind, p_note: String(note ?? '') });
+}
+
+export async function adminCloseDataRequest(id) {
+  return rpc('admin_close_data_request', { p_id: id });
 }
 
 export async function jobAction(jobId, action, from = null) {
@@ -173,8 +250,9 @@ export async function trackView(userId) {
   return rpc('track_view', { p_user_id: userId });
 }
 
-export async function adminCourseSave({ id = null, fieldId, title, provider, url, hours, free, axisId, from, to }) {
+export async function adminCourseSave({ id = null, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '' }) {
   return rpc('admin_course_save', {
+    p_mode: mode, p_location: String(location ?? ''), p_schedule: String(schedule ?? ''),
     p_id: id ?? null, p_field_id: fieldId, p_title: String(title ?? ''), p_provider: String(provider ?? ''),
     p_url: String(url ?? ''), p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId,
     p_from: Number(from), p_to: Number(to),
@@ -185,8 +263,9 @@ export async function adminCourseDelete(id) {
   return rpc('admin_course_delete', { p_id: id });
 }
 
-export async function adminWorkshopSave({ title, track, fieldId, axes, courseRef, outcomes, rubric, deadline }) {
+export async function adminWorkshopSave({ title, track, fieldId, axes, courseRef, outcomes, rubric, deadline, courseId, timeLimitDays = 7, submitRules }) {
   return rpc('admin_workshop_save', {
+    p_course_id: courseId, p_time_limit_days: timeLimitDays, p_submit_rules: submitRules,
     p_title: String(title ?? ''), p_track: String(track ?? ''), p_field_id: fieldId,
     p_axes: axes, p_course_ref: String(courseRef ?? ''), p_outcomes: outcomes, p_rubric: rubric, p_deadline: deadline,
   });

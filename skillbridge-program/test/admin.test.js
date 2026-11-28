@@ -58,13 +58,18 @@ test('workshops: create from a simple form, close a cohort', () => {
   const store = make();
   as(store, 'admin');
   const r = store.dispatch({ type: 'adminWorkshopSave', title: 'ทำโปสเตอร์', track: 'กราฟิก', fieldId: 'design', axes: ['design.principles'], courseRef: 'คอร์ส A',
+    courseId: 'c-design-2', ruleText: 'optional', ruleLink: 'off', ruleFiles: 'required', kinds: ['image', 'pdf'], prompt: 'แนบไฟล์งาน', timeLimitDays: '5',
     outcomes: 'จัดองค์ประกอบ\nเลือกสี', rubric: 'องค์ประกอบ|60|กริด,ช่องว่าง\nสี|40|โทนสี,คอนทราสต์', deadline: '2026-12-31' });
   assert.equal(r.ok, true);
   const w = store.getState().workshops.at(-1);
+  assert.equal(w.courseId, 'c-design-2');
+  assert.equal(w.timeLimitDays, 5);
+  assert.deepEqual(w.submitRules, { text: 'optional', link: 'off', files: 'required', fileKinds: ['image', 'pdf'], prompt: 'แนบไฟล์งาน' });
+  assert.deepEqual(store.dispatch({ type: 'adminWorkshopSave', title: 'x', track: 't', fieldId: 'design', rubric: 'a|100|k', deadline: '2026-12-31' }), { ok: false, error: 'need_course' });
   assert.equal(w.rubric.length, 2);
   assert.deepEqual(w.rubric[0].keywords, ['กริด', 'ช่องว่าง']);
   assert.equal(w.cohorts[0].deadline, '2026-12-31T16:59:59Z');
-  assert.deepEqual(store.dispatch({ type: 'adminWorkshopSave', title: 'x', track: 't', fieldId: 'design', axes: [], rubric: 'a|50|k', outcomes: 'o', deadline: '2026-12-31' }), { ok: false, error: 'bad_rubric' });
+  assert.deepEqual(store.dispatch({ type: 'adminWorkshopSave', title: 'x', track: 't', fieldId: 'design', axes: [], courseId: 'c-design-1', rubric: 'a|50|k', outcomes: 'o', deadline: '2026-12-31' }), { ok: false, error: 'bad_rubric' });
   assert.equal(store.dispatch({ type: 'adminWorkshopClose', id: w.id }).ok, true);
   assert.ok(Date.parse(store.getState().workshops.at(-1).cohorts[0].deadline) <= Date.parse(NOW));
 });

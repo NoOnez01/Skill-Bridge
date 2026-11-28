@@ -5,6 +5,7 @@ credit score, verified-only talent search, and a mock chat with a two-sided hire
 Everything is mocked (no real ID checks, e-KYC, AI, encryption, payments or passwords) and the UI says so.
 UI copy is Thai.
 
+
 ## Commands
 
 - `npm test` — all unit/view tests (`node --test`, Node 18+; developed on Node 22). Must stay green.
@@ -36,8 +37,7 @@ A **failed** action only updates the banner (the page is not re-rendered, so typ
 
 ## Rules that must not break (each has tests)
 
-- **Escaping:** every interpolation in `html``` is escaped unless it is itself `html``` output. Helpers inside a view
-  return `html``` (SafeHtml) so they nest; only the exported `renderX` functions return `String(...)`. If you ever nest
+- **Escaping:** every interpolation in `html``` is escaped unless it is itself `html`` output. Helpers inside a view return `html`` (SafeHtml) so they nest; only the exported `renderX` functions return `String(...)`. If you ever nest
   a `renderX` string, wrap it with `raw()`. Never use `raw()` on user text.
 - **Double-click / stale clicks:** hire buttons carry `data-from` (the status they were rendered for) and the time skip
   carries `data-from-offset`; the store answers `stale` if the state moved on. `app.js` also ignores action clicks for
@@ -91,6 +91,7 @@ locked search panel have demo buttons to approve a guardian / employer documents
 ## Changes since docs/plan.md
 
 The user asked for these after the plan was written; don't revert them:
+
 - The `ผู้ใช้ / นายจ้าง` role toggle was **removed**; the signed-in account decides the role.
 - Mock sign-in / sign-up pages, a landing page and a signed-in dashboard were added; the header nav bar was removed.
 - Talent search lives on the dashboard and is verified-only.

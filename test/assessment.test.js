@@ -80,3 +80,101 @@ test('evidence quotes the reason (trimmed, max 200) or the chosen option; untouc
   const web = empty.axes.find((a) => a.axisId === 'software.web');
   assert.deepEqual(web, { axisId: 'software.web', level: null, confidence: 'low', evidence: [], descriptorRef: null });
 });
+
+// ---------- Task 3: records, workshop evidence, gaps, recommendations, quota ----------
+import { axisRecord, workshopEvidenceFor, isPreliminary, gaps, recommend, quota } from '../src/domain/assessment.js';
+import { seed } from '../src/data/seed.js';
+
+const full = (fieldId, at, levelFor = () => 1, userId = 'u1') => ({
+  id: `a-${fieldId}-${at}`, userId, fieldId, kind: 'full', at,
+  result: { fieldId, riasec: {}, fieldFit: [], axes: fieldById(fieldId).axes.map((a) => ({ axisId: a.id, level: levelFor(a), confidence: 'low', evidence: [{ problemId: 'x', quote: 'q' }], descriptorRef: `${a.id}#${levelFor(a)}` })) },
+});
+const recheck = (fieldId, axisId, level, at) => ({
+  id: `r-${axisId}-${at}`, userId: 'u1', fieldId, kind: 'axis', at,
+  result: { fieldId, riasec: {}, fieldFit: [], axes: [{ axisId, level, confidence: 'low', evidence: [{ problemId: 'y', quote: 'r' }], descriptorRef: `${axisId}#${level}` }] },
+});
+
+test('records are per field', () => {
+  const list = [full('software', '2026-11-01T00:00:00Z', () => 1), full('design', '2026-11-02T00:00:00Z', () => 3)];
+  const sw = axisRecord('software', list, []);
+  const de = axisRecord('design', list, []);
+  assert.equal(sw['software.web'].level, 1);
+  assert.equal(de['design.principles'].level, 3);
+  assert.ok(!('design.principles' in sw));
+});
+
+test('latest full assessment wins; later axis re-checks replace that axis and two agreeing ones give high', () => {
+  const list = [
+    full('software', '2026-11-01T00:00:00Z', () => 0),
+    full('software', '2026-11-05T00:00:00Z', () => 2),
+    recheck('software', 'software.web', 3, '2026-11-06T00:00:00Z'),
+  ];
+  let rec = axisRecord('software', list, []);
+  assert.equal(rec['software.programming'].level, 2);
+  assert.equal(rec['software.web'].level, 3);
+  assert.equal(rec['software.web'].confidence, 'low');
+  assert.deepEqual(rec['software.web'].sources, ['assessment', 'recheck']);
+  rec = axisRecord('software', [...list, recheck('software', 'software.web', 3, '2026-11-07T00:00:00Z')], []);
+  assert.equal(rec['software.web'].confidence, 'high');
+});
+
+test('workshop evidence raises confidence, can lift one step, never lowers', () => {
+  const list = [full('software', '2026-11-01T00:00:00Z', (a) => (a.id === 'software.projects' ? 3 : 1))];
+  const r65 = axisRecord('software', list, [{ axisId: 'software.web', bestGrade: 65, targetLevel: 2 }]);
+  assert.equal(r65['software.web'].confidence, 'high');
+  assert.equal(r65['software.web'].level, 1);
+  assert.ok(r65['software.web'].sources.includes('workshop'));
+  const r85 = axisRecord('software', list, [{ axisId: 'software.web', bestGrade: 85, targetLevel: 2 }, { axisId: 'software.projects', bestGrade: 85, targetLevel: 2 }]);
+  assert.equal(r85['software.web'].level, 2);
+  assert.equal(r85['software.projects'].level, 3, 'already above target');
+  const r30 = axisRecord('software', list, [{ axisId: 'software.web', bestGrade: 30, targetLevel: 2 }]);
+  assert.equal(r30['software.web'].level, 1);
+  assert.equal(r30['software.web'].confidence, 'low');
+});
+
+test('workshopEvidenceFor reads tagged seed workshops and best grades', () => {
+  const s = seed();
+  const ev = workshopEvidenceFor(s, 'u2', 'software');
+  assert.deepEqual(ev.map((e) => e.axisId).sort(), ['software.projects', 'software.web']);
+  assert.ok(ev.every((e) => e.bestGrade > 0 && e.targetLevel === 2));
+  assert.deepEqual(workshopEvidenceFor(s, 'u4', 'software'), []);
+});
+
+test('unmeasured axis has null level and no gap', () => {
+  const a = full('software', '2026-11-01T00:00:00Z', (ax) => (ax.id === 'software.web' ? null : 0));
+  const rec = axisRecord('software', [a], []);
+  assert.equal(rec['software.web'].level, null);
+  assert.ok(!gaps(rec, fieldById('software')).some((g) => g.axisId === 'software.web'));
+});
+
+test('gaps sorted by size; recommend gives ≤3 axes, ≤2 courses each, exact why', () => {
+  const field = fieldById('software');
+  const rec = axisRecord('software', [full('software', '2026-11-01T00:00:00Z', (a) => (a.id === 'software.programming' ? 0 : 2))], []);
+  const g = gaps(rec, field);
+  assert.equal(g[0].axisId, 'software.programming');
+  assert.deepEqual(g[0], { axisId: 'software.programming', current: 0, aim: 3, gap: 3 });
+  assert.ok(g.every((x, i) => i === 0 || g[i - 1].gap >= x.gap));
+  const recs = recommend(rec, field, undefined, seed().workshops);
+  assert.ok(recs.length <= 3);
+  assert.equal(recs[0].axisId, 'software.programming');
+  for (const r of recs) assert.ok(r.items.filter((i) => i.kind === 'course').length <= 2);
+  assert.ok(recs[0].items.length >= 1);
+  assert.equal(recs[0].items[0].why, 'ปิดช่องว่าง Programming: Unaware → Practitioner');
+});
+
+test('quota uses the Bangkok calendar month', () => {
+  const list = [1, 2, 3].map((d) => full('software', `2026-11-0${d}T00:00:00Z`));
+  assert.deepEqual(quota(list, 'u1', '2026-11-30T16:00:00Z'), { fullLeft: 0, axisLeft: 5 });
+  assert.deepEqual(quota(list, 'u1', '2026-11-30T17:30:00Z'), { fullLeft: 3, axisLeft: 5 });
+  assert.deepEqual(quota(list, 'u2', '2026-11-30T16:00:00Z'), { fullLeft: 3, axisLeft: 5 });
+  const checks = [1, 2].map((d) => recheck('software', 'software.web', 2, `2026-11-1${d}T00:00:00Z`));
+  assert.equal(quota(checks, 'u1', '2026-11-20T00:00:00Z').axisLeft, 3);
+});
+
+test('isPreliminary: fresh assessment yes; workshop evidence across axes clears it', () => {
+  const list = [full('software', '2026-11-01T00:00:00Z', () => 1)];
+  assert.equal(isPreliminary(axisRecord('software', list, [])), true);
+  const ev = fieldById('software').axes.slice(0, 4).map((a) => ({ axisId: a.id, bestGrade: 70, targetLevel: 2 }));
+  assert.equal(isPreliminary(axisRecord('software', list, ev)), false);
+  assert.equal(isPreliminary({}), true);
+});

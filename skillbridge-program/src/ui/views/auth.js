@@ -18,7 +18,7 @@ function aside(state, title, lede) {
       <div><strong>${users}</strong><span>ผู้ใช้ในพอร์ต</span></div>
       <div><strong>${employers}</strong><span>นายจ้างยืนยันแล้ว</span></div>
     </div>
-    <p class="auth-note">ระบบนี้เป็นการจำลอง ไม่มีการตรวจบัตร e-KYC หรือเก็บรหัสผ่านจริง</p>
+    <p class="auth-note">เข้าสู่ระบบจริงผ่าน Supabase (LINE หรืออีเมล) หรือใช้บัญชีตัวอย่าง @demo.test ไม่มีการตรวจบัตร e-KYC จริง</p>
   </div>`;
 }
 
@@ -44,11 +44,13 @@ export function renderLogin(state, query = {}, now) {
     ${aside(state, 'ยินดีต้อนรับกลับ', 'เข้าสู่ระบบเพื่อทำเวิร์กช็อปต่อ ดูพอร์ต หรือคุยกับนายจ้าง')}
     <div class="auth-card">
       ${tabs('login')}
+      <button class="btn block line-btn" type="button" data-real="line">เข้าสู่ระบบด้วย LINE <span class="arrow" aria-hidden="true">↗</span></button>
+      <p class="divider">หรือใช้อีเมล</p>
       <form class="auth-form" data-action="loginEmail">
         <div class="field"><label for="login-email">อีเมล</label>
           <input id="login-email" name="email" type="email" autocomplete="email" required placeholder="เช่น mintra@demo.test" value="${query.email ?? ''}"></div>
         <div class="field"><label for="login-pass">รหัสผ่าน</label>
-          <input id="login-pass" type="password" autocomplete="current-password" placeholder="ใส่อะไรก็ได้ (จำลอง)"></div>
+          <input id="login-pass" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (บัญชีตัวอย่างใส่อะไรก็ได้)"></div>
         <button class="btn primary block" type="submit">เข้าสู่ระบบ ${arrow()}</button>
       </form>
       ${personaPicks(state, now)}
@@ -77,6 +79,30 @@ export function renderSignup(state, query = {}) {
         <div class="field"><label for="su-pass">รหัสผ่าน</label><input id="su-pass" type="password" autocomplete="new-password" placeholder="ใส่อะไรก็ได้ (จำลอง)"></div>
         <button class="btn primary block" type="submit">สมัครสมาชิก ${arrow()}</button>
         <p class="muted small center">มีบัญชีแล้ว? <a href="#/login">เข้าสู่ระบบ</a></p>
+      </form>
+    </div>
+  </div></header>`);
+}
+
+// First sign-in with a real account: choose a role and give what the age rules need.
+export function renderOnboarding(state, { name = '', email = '' } = {}) {
+  return String(html`<header class="hero auth-hero"><div class="auth-shell">
+    ${aside(state, 'อีกนิดเดียว', 'บอกเราว่าคุณเป็นผู้ใช้หรือนายจ้าง เพื่อเปิดฟีเจอร์ให้ตรงกับคุณ')}
+    <div class="auth-card">
+      <p class="muted small">เข้าสู่ระบบแล้ว${email ? ` เป็น ${email}` : ''}</p>
+      <form class="auth-form" data-real="onboard">
+        <fieldset class="seg-choice"><legend>ใช้งานในฐานะ</legend>
+          <label><input type="radio" name="kind" value="user" checked><span>ผู้ใช้</span></label>
+          <label><input type="radio" name="kind" value="employer"><span>นายจ้าง</span></label>
+        </fieldset>
+        <div class="field"><label for="ob-name">ชื่อที่แสดง</label><input id="ob-name" name="name" required value="${name}"></div>
+        <div class="field only-user"><label for="ob-birth">วันเกิด</label><input id="ob-birth" name="birthDate" type="date">
+          <span class="muted small">เก็บแค่วันเกิดเพื่อใช้กติกาอายุ อายุต่ำกว่า 20 ปีต้องมีผู้ปกครองยืนยัน</span></div>
+        <div class="field only-employer"><label for="ob-type">ประเภทการยืนยันตัวตน</label>
+          <select id="ob-type" name="employerType"><option value="juristic">นิติบุคคล</option><option value="individual">บุคคลธรรมดา</option></select>
+          <span class="muted small">ทีมงานตรวจเอกสารก่อน จึงค้นหา ทักแชท หรือจ้างงานได้</span></div>
+        <button class="btn primary block" type="submit">เริ่มใช้งาน <span class="arrow" aria-hidden="true">↗</span></button>
+        <button class="linkish" type="button" data-real="signout">ออกจากระบบ</button>
       </form>
     </div>
   </div></header>`);

@@ -14,7 +14,7 @@ const OK = { ok: true };
 const text = (v) => String(v ?? '').trim();
 
 // Actions a signed-out visitor may run.
-const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays']);
+const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays', 'externalLogin']);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports'];
@@ -36,6 +36,15 @@ const HANDLERS = {
     const p = Object.values(s.people).find((x) => x.email.toLowerCase() === e);
     if (!p) return fail('unknown_email');
     s.session = p.id;
+    return OK;
+  },
+
+  // A real Supabase account (mapped by auth/profile.js). Its record lives next to the demo personas.
+  externalLogin(s, { person }) {
+    if (!person || typeof person.id !== 'string' || !person.id.startsWith('sb:')) return fail('wrong_role');
+    if (person.kind !== 'user' && person.kind !== 'employer') return fail('wrong_role');
+    s.people[person.id] = { ...person };
+    s.session = person.id;
     return OK;
   },
 

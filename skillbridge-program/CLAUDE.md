@@ -10,7 +10,23 @@ UI copy is Thai.
 - `npm test` — all unit/view tests (`node --test`, Node 18+; developed on Node 22). Must stay green.
 - `npm start` — static dev server at http://localhost:5173 (`scripts/serve.js`, no dependencies).
 - Optional browser check: `python test/e2e/e2e.py` with the dev server running (needs Playwright; see the file header).
-- There is **no build step and no npm dependency**. Don't add frameworks, bundlers or packages.
+- There is **no build step and no npm dependency**. Don't add frameworks, bundlers or packages. The one runtime
+  exception is supabase-js, imported from the jsDelivr CDN at a pinned version (`src/config.js`) only when real
+  sign-in is used.
+
+## Real accounts (Supabase Auth)
+
+- Project ref `xcxvcuqhwmqbhpmpjqku` (folder is linked: `supabase/`). Schema lives in `supabase/migrations/`;
+  apply with `supabase db push`. `profiles` has RLS (own row only) and a trigger that stops owners from setting
+  `verification` / `guardian_verified` / `kind` — the team sets those in the dashboard.
+- Sign-in: LINE via custom provider `custom:line` (manual OAuth2 config, LINE Login channel, email optional,
+  `bot_prompt=aggressive` to offer the linked Official Account), or email + password. Emails ending in
+  `@demo.test` and the persona buttons stay on the mock accounts.
+- `src/auth/profile.js` is pure and tested (profile row ↔ app person, onboarding validation);
+  `src/auth/supabase-auth.js` holds every network call; `app.js` runs the flows. A real account becomes a person
+  with id `sb:<uuid>` through the `externalLogin` store action. Passwords go straight from the field to Supabase.
+- `src/config.js` holds only the public URL and anon key. Never put the service_role key or LINE secrets in the repo.
+- Workshops, jobs, chats and reviews are still stored per browser (localStorage); moving them to Supabase is phase 2.
 
 ## Architecture
 

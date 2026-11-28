@@ -252,3 +252,28 @@ test('boolean-ish ARIA attributes render as real attributes, not escaped text', 
   assert.ok(renderChat(as('u1', offered), 'ch1', {}, NOW).includes('aria-current="step"'));
   for (const out of [renderLogin(as(null), {}, NOW), renderHome(as(null), {}, NOW)]) assert.ok(!out.includes('=&quot;'));
 });
+
+test('attach step lists attached work, offers add/remove/finish; skills evidence links attached work safely', async () => {
+  const { renderAssessment } = await import('../src/ui/views/assessment.js');
+  const { renderSkills } = await import('../src/ui/views/skills.js');
+  const { mockAssess, nextProblem } = await import('../src/domain/assessment.js');
+  const att = [{ title: '<b>เว็บ</b>', url: 'https://github.com/x/cafe?a=1&b=2', note: 'n', axes: ['software.web'] }];
+  const st = as('u2', (s) => { s.drafts.u2 = { stage: 'attach', targetFieldId: 'software', part1: [], fieldId: 'software', part2: [], current: null, kind: 'full', axisId: null, attachments: att }; return s; });
+  const out = renderAssessment(st, NOW);
+  assert.match(out.trimStart(), /^<header class="hero/);
+  assert.ok(out.includes('data-action="draftAttach"'));
+  assert.ok(out.includes('name="url"') && out.includes('type="url"'));
+  assert.equal((out.match(/name="axes" value="software\./g) ?? []).length, 6);
+  assert.ok(out.includes('&lt;b&gt;เว็บ&lt;/b&gt;'));
+  assert.ok(out.includes('data-action="draftDetach" data-index="0"'));
+  assert.ok(out.includes('data-action="draftFinish"'));
+  assert.ok(out.includes('ไม่บังคับ'));
+
+  const part2 = [];
+  for (let n = nextProblem('software', part2); n; n = nextProblem('software', part2)) part2.push({ problemId: n.problemId, choice: 1, reason: '' });
+  const result = mockAssess({ fieldId: 'software', part1: [], part2, attachments: att });
+  const s2 = as('u2', (s) => { s.assessments.push({ id: 'a', userId: 'u2', fieldId: 'software', kind: 'full', at: NOW, result, attachments: att }); return s; });
+  const skills = renderSkills(s2, 'software', NOW);
+  assert.ok(skills.includes('href="https://github.com/x/cafe?a=1&amp;b=2"'));
+  assert.ok(skills.includes('rel="noopener'));
+});

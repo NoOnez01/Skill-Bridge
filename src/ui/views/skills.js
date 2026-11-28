@@ -41,7 +41,9 @@ export function skillGraphPanel(state, userId, fieldId, { forViewer = false } = 
           ${r.level === null ? html`<p class="muted small">ยังไม่มีหลักฐานสำหรับทักษะนี้ จึงยังไม่ให้ระดับ</p>` : html`
             <p class="small"><strong>เกณฑ์ระดับนี้:</strong> ${a.descriptors[r.level]}</p>
             <p class="small"><strong>หลักฐาน:</strong></p>
-            <ul class="plain small">${r.evidence.map((e) => html`<li>"${e.quote}"</li>`)}</ul>
+            <ul class="plain small">${r.evidence.map((e) => html`<li>${e.url
+              ? html`<a href="${e.url}" target="_blank" rel="noopener noreferrer">${e.quote}</a>`
+              : html`"${e.quote}"`}</li>`)}</ul>
             <p class="muted small">ที่มา: ${r.sources.map((s) => SOURCE_TH[s]).join(', ')}</p>
             ${forViewer ? '' : html`<button class="btn small" type="button" data-action="draftStart" data-target-field-id="${fieldId}" data-kind="axis" data-axis-id="${a.id}">วัดเพิ่มเฉพาะแกนนี้</button>`}`}
           <p class="muted small">อ้างอิงโครงสร้างระดับ: <a href="${a.ref.url}" target="_blank" rel="noopener">${a.ref.framework}</a> · ข้อมูลตัวอย่าง</p>

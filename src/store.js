@@ -278,6 +278,42 @@ const HANDLERS = {
     if (!Number.isInteger(c) || !problemById(problemId).options[c]) return fail('empty');
     d.part2.push({ problemId, choice: c, reason: String(reason).trim().slice(0, 200) });
     d.current = nextDraftProblem(d);
+    // After the last problem a full assessment offers the optional "attach past work" step; a re-check is ready.
+    if (d.current === null) { d.stage = d.kind === 'axis' ? 'ready' : 'attach'; d.attachments ??= []; }
+    return OK;
+  },
+
+  // Past work as links (no file upload in the prototype). Evidence only: it never raises a level by itself.
+  draftAttach(s, { title, url, note = '', axes }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'attach') return fail('stale');
+    const t = String(title ?? '').trim();
+    const u = String(url ?? '').trim();
+    if (!t || !u) return fail('empty');
+    if (!/^https?:\/\/[^\s]+$/i.test(u) || u.length > 300) return fail('bad_url');
+    const own = new Set(fieldById(d.fieldId).axes.map((a) => a.id));
+    const list = (Array.isArray(axes) ? axes : String(axes ?? '').split(',')).map((a) => String(a).trim()).filter(Boolean);
+    if (!list.length || !list.every((a) => own.has(a))) return fail('not_found');
+    if (d.attachments.length >= 3) return fail('too_many');
+    d.attachments.push({ title: t.slice(0, 80), url: u, note: String(note).trim().slice(0, 300), axes: [...new Set(list)] });
+    return OK;
+  },
+
+  draftDetach(s, { index }) {
+    const d = s.drafts[s.session];
+    if (!d || d.stage !== 'attach') return fail('no_draft');
+    const i = Number(index);
+    if (!Number.isInteger(i) || !d.attachments[i]) return fail('not_found');
+    d.attachments.splice(i, 1);
+    return OK;
+  },
+
+  draftFinish(s) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'attach') return fail('stale');
+    d.stage = 'ready';
     return OK;
   },
 
@@ -291,7 +327,7 @@ const HANDLERS = {
     const uid = s.session;
     const d = s.drafts[uid];
     if (!d) return fail('no_draft');
-    if (d.stage !== 'part2' || d.current !== null) return fail('draft_not_finished');
+    if (d.stage !== 'ready' || d.current !== null) return fail('draft_not_finished');
     if (!isAssessmentResult(result) || result.fieldId !== d.fieldId) return fail('invalid_result');
     // Results may come from a real (remote) assessor: only this field's axes, and every level must carry quoted evidence.
     const axisIds = new Set(fieldById(d.fieldId).axes.map((a) => a.id));
@@ -302,13 +338,16 @@ const HANDLERS = {
       fieldId: result.fieldId,
       axes: result.axes.map(({ axisId, level, confidence, evidence, descriptorRef }) => ({
         axisId, level, confidence, descriptorRef: descriptorRef ?? null,
-        evidence: evidence.map((e) => ({ problemId: String(e.problemId ?? ''), quote: e.quote.slice(0, 200) })),
+        evidence: evidence.map((e) => ({
+          problemId: e.problemId == null ? null : String(e.problemId), quote: e.quote.slice(0, 200),
+          ...(typeof e.url === 'string' && /^https?:\/\//i.test(e.url) ? { url: e.url.slice(0, 300) } : {}),
+        })),
       })),
       riasec: result.riasec && typeof result.riasec === 'object' ? result.riasec : {},
       fieldFit: Array.isArray(result.fieldFit) ? result.fieldFit.filter((f) => f && fieldById(f.fieldId)) : [],
     };
     const kept = d.kind === 'axis' ? { ...clean, axes: clean.axes.filter((a) => a.axisId === d.axisId) } : clean;
-    s.assessments.push({ id: newId(s, 'as'), userId: uid, fieldId: d.fieldId, kind: d.kind, at: now, result: kept });
+    s.assessments.push({ id: newId(s, 'as'), userId: uid, fieldId: d.fieldId, kind: d.kind, at: now, result: kept, attachments: d.attachments ?? [] });
     delete s.drafts[uid];
     s.skillPrefs[uid] ??= { targetFieldId: null, hideGraph: false };
     if (d.kind === 'full' && !s.skillPrefs[uid].targetFieldId) s.skillPrefs[uid].targetFieldId = d.fieldId;

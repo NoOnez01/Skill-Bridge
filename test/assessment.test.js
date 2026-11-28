@@ -205,3 +205,14 @@ test('axisRecord ignores axis ids that are not own axes of the field', () => {
   assert.equal(({}).level, undefined);
   assert.equal(Object.keys(rec).length, 6);
 });
+
+test('attached past work adds evidence and confidence but never raises a level', () => {
+  const part2 = walk('software', () => 1, '');
+  const plain = mockAssess({ fieldId: 'software', part1: [], part2 });
+  const withWork = mockAssess({ fieldId: 'software', part1: [], part2, attachments: [{ title: 'เว็บร้านกาแฟ', url: 'https://github.com/x/cafe', note: 'ทำเอง', axes: ['software.web', 'software.versioning'] }] });
+  assert.deepEqual(withWork.axes.map((a) => a.level), plain.axes.map((a) => a.level));
+  const web = withWork.axes.find((a) => a.axisId === 'software.web');
+  assert.equal(web.confidence, 'mid');
+  assert.deepEqual(web.evidence.at(-1), { problemId: null, quote: 'แนบงาน: เว็บร้านกาแฟ', url: 'https://github.com/x/cafe' });
+  assert.equal(withWork.axes.find((a) => a.axisId === 'software.programming').confidence, 'low');
+});

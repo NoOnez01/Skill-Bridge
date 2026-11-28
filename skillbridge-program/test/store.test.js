@@ -14,7 +14,7 @@ const as = (store, id) => assert.equal(store.dispatch({ type: 'login', personId:
 
 test('seed: fictional personas with emails, no ID data, ages from the clock', () => {
   const s = seed(NOW);
-  assert.equal(Object.keys(s.people).length, 8);
+  assert.equal(Object.keys(s.people).length, 9);
   for (const p of Object.values(s.people)) {
     assert.match(p.email, /@demo\.test$/);
     for (const k of ['idNumber', 'idCardImage', 'password']) assert.ok(!(k in p), `${p.id} has ${k}`);

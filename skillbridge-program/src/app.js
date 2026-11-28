@@ -19,6 +19,7 @@ import { renderProfile } from './ui/views/profile.js';
 import { renderChat, renderChatList, renderNotifications } from './ui/views/chat.js';
 import { renderAssessment } from './ui/views/assessment.js';
 import { renderSkills } from './ui/views/skills.js';
+import { renderSidebar } from './ui/views/sidebar.js';
 import { createAssessor } from './domain/assessor.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
@@ -132,29 +133,17 @@ function renderAccount(state) {
     $('#account').innerHTML = String(html`<a class="btn primary hdr-cta" href="#/login">เข้าสู่ระบบ</a>`);
     return;
   }
+  // Signed in: navigation lives in the sidebar; the top bar only keeps a menu button for small screens.
   const unread = unreadCount(state, p.id);
-  const open = $('#account details')?.open;
-  $('#account').innerHTML = String(html`<details class="account" ${open ? 'open' : ''}>
-    <summary aria-label="เมนูบัญชี">${avatar(p)}<span class="acc-name">${p.name}</span><span class="caret" aria-hidden="true">▾</span>
-      ${unread ? html`<span class="dot-count">${unread}</span>` : ''}</summary>
-    <div class="menu">
-      <div class="menu-head">${avatar(p, 'md')}<span><strong>${p.name}</strong><span class="muted small">${p.email}</span></span></div>
-      <a class="menu-link" href="#/dashboard">หน้าหลัก</a>
-      ${p.kind === 'employer' ? html`<a class="menu-link" href="#/search">ค้นหาคนเก่ง</a>` : ''}
-      <a class="menu-link" href="#/skills">ทักษะของฉัน</a>
-      <a class="menu-link" href="#/workshops">เวิร์กช็อป</a>
-      <a class="menu-link" href="#/profile/${p.id}">${p.kind === 'user' ? 'พอร์ตของฉัน' : 'โปรไฟล์บริษัท'}</a>
-      <a class="menu-link" href="#/chats">แชทและงาน</a>
-      <a class="menu-link" href="#/notifications">การแจ้งเตือน ${unread ? html`<span class="count">${unread}</span>` : ''}</a>
-      <label class="menu-label" for="switch">สลับบัญชีตัวอย่าง</label>
-      <select id="switch">${Object.values(state.people).map((x) => html`<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${x.name}</option>`)}</select>
-      <button class="menu-link danger" type="button" data-action="logout">ออกจากระบบ</button>
-    </div></details>`);
+  $('#account').innerHTML = String(html`<button class="btn dark nav-toggle" type="button" data-local="toggle-nav" aria-label="เปิดเมนู">☰ เมนู${unread ? html` <span class="count">${unread}</span>` : ''}</button>`);
 }
+
+const SIDEBAR_W = 264;
+const sidebarDocked = () => document.body.classList.contains('has-sidebar') && window.matchMedia('(min-width: 1024px)').matches;
 
 function syncLayoutVars() {
   const root = document.documentElement;
-  root.style.setProperty('--vw', `${root.clientWidth}px`);
+  root.style.setProperty('--vw', `${root.clientWidth - (sidebarDocked() ? SIDEBAR_W : 0)}px`);
   root.style.setProperty('--hh', `${$('#topbar').offsetHeight}px`);
 }
 
@@ -171,6 +160,8 @@ function render() {
   if (name === 'guardian' && guardianState.token !== query.t) { guardianState = { status: 'loading', token: query.t }; loadGuardianForm(query.t); }
   if (name === 'guardian-invite' && !state.session?.startsWith('sb:')) { location.replace(home()); return; }
   renderAccount(state);
+  document.body.classList.toggle('has-sidebar', Boolean(state.session));
+  $('#sidebar').innerHTML = renderSidebar(state, name);
   const now = store.now();
   $('#app').innerHTML = String(route[0](state, path.slice(1), query, now));
   $('#clock').textContent = `เวลาในต้นแบบ ${fmtDateTime(now)}`;
@@ -279,6 +270,9 @@ document.addEventListener('click', async (e) => {
   }
   const local = e.target.closest('[data-local]');
   if (local?.dataset.local === 'dismiss') { $('#banner').hidden = true; return; }
+  if (local?.dataset.local === 'toggle-nav') { document.body.classList.toggle('nav-open'); return; }
+  if (local?.dataset.local === 'close-nav') { document.body.classList.remove('nav-open'); return; }
+  if (e.target.closest('.sidebar a')) document.body.classList.remove('nav-open');
   const go = e.target.closest('[data-go]');
   if (go) { location.hash = go.dataset.go; return; }
   const el = e.target.closest('button[data-action]');

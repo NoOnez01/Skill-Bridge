@@ -7,7 +7,10 @@ import { createClickGuard } from './ui/click-guard.js';
 import { avatar, fmtDateTime, ERROR_TEXT, SUCCESS_TEXT } from './ui/format.js';
 import { me, unreadCount } from './selectors.js';
 import { renderHome } from './ui/views/home.js';
-import { renderLogin, renderSignup } from './ui/views/auth.js';
+import { renderLogin, renderSignup, renderOnboarding } from './ui/views/auth.js';
+import * as real from './auth/supabase-auth.js';
+import { personFromProfile, onboardingRow, displayNameFrom } from './auth/profile.js';
+import { localDate } from './domain/age.js';
 import { renderDashboard } from './ui/views/dashboard.js';
 import { renderWorkshopList, renderWorkshopDetail } from './ui/views/workshops.js';
 import { renderProfile } from './ui/views/profile.js';
@@ -31,7 +34,47 @@ const ROUTES = {
   chats: [(s) => renderChatList(s), true],
   chat: [(s, [id], q, now) => renderChat(s, id, q, now), true],
   notifications: [(s) => renderNotifications(s), true],
+  onboarding: [(s) => renderOnboarding(s, { name: displayNameFrom(pendingUser), email: pendingUser?.email ?? '' }), false],
 };
+
+// ---------- Real accounts (Supabase Auth: LINE or email) ----------
+let pendingUser = null; // signed in with Supabase but has no profile row yet
+const isDemoEmail = (email) => /@demo.test$/i.test(String(email).trim());
+const REAL_ERRORS = {
+  'Invalid login credentials': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+  'Email not confirmed': 'ยืนยันอีเมลก่อน โดยกดลิงก์ที่เราส่งไปให้',
+  'User already registered': 'อีเมลนี้มีบัญชีแล้ว ลองเข้าสู่ระบบแทน',
+};
+const realError = (e) => REAL_ERRORS[e?.message] ?? `เชื่อมต่อระบบเข้าสู่ระบบไม่สำเร็จ: ${e?.message ?? e}`;
+
+async function syncRealSession() {
+  if (!real.isConfigured()) return;
+  try {
+    const user = await real.currentUser();
+    if (!user) {
+      pendingUser = null;
+      if (store.getState().session?.startsWith('sb:')) store.dispatch({ type: 'logout' });
+      return;
+    }
+    const profile = await real.loadProfile(user.id);
+    if (!profile) {
+      pendingUser = user;
+      if (parseRoute(location.hash).path[0] !== 'onboarding') location.hash = '#/onboarding'; else render();
+      return;
+    }
+    pendingUser = null;
+    store.dispatch({ type: 'externalLogin', person: personFromProfile(user, profile) });
+    const at = parseRoute(location.hash).path[0];
+    if (!at || ['login', 'signup', 'onboarding', 'home'].includes(at)) location.hash = '#/dashboard';
+  } catch (e) {
+    banner(realError(e), true);
+  }
+}
+
+async function realSignOut() {
+  pendingUser = null;
+  try { await real.signOut(); } catch { /* already signed out */ }
+}
 
 const home = () => (store.getState().session ? '#/dashboard' : '#/home');
 
@@ -75,6 +118,7 @@ function render() {
   if (!route) { location.replace(home()); return; }
   if (route[1] && !state.session) { location.replace(`#/login?return=${encodeURIComponent(location.hash)}`); return; }
   if ((name === 'login' || name === 'signup') && state.session) { location.replace('#/dashboard'); return; }
+  if (name === 'onboarding' && !pendingUser) { location.replace(home()); return; }
   renderAccount(state);
   const now = store.now();
   $('#app').innerHTML = String(route[0](state, path.slice(1), query, now));
@@ -118,7 +162,7 @@ const AFTER = {
   login: (_r, then, _p, from) => { location.hash = then || (parseRoute(from).path[0] === 'login' ? returnTo(from) : '#/dashboard'); },
   loginEmail: (_r, _then, _p, from) => { location.hash = returnTo(from); },
   signup: () => { location.hash = '#/dashboard'; },
-  logout: () => { location.hash = '#/home'; },
+  logout: () => { realSignOut(); location.hash = '#/home'; },
   startChat: (r) => { location.hash = `#/chat/${r.chatId}`; },
   hire: (_r, _then, payload) => {
     const chat = store.dispatch({ type: 'startChat', userId: payload.userId });
@@ -140,7 +184,20 @@ function run({ payload, then }, form) {
 // Re-render is synchronous, so a double-click's second click would land on the next step's button.
 const guard = createClickGuard(500);
 
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
+  const realBtn = e.target.closest('button[data-real]');
+  if (realBtn) {
+    if (realBtn.dataset.real === 'line') {
+      if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
+      const { error } = await real.signInWithLine().catch((err) => ({ error: err }));
+      if (error) banner(realError(error), true);
+    } else if (realBtn.dataset.real === 'signout') {
+      await realSignOut();
+      location.hash = '#/home';
+      render();
+    }
+    return;
+  }
   const local = e.target.closest('[data-local]');
   if (local?.dataset.local === 'dismiss') { $('#banner').hidden = true; return; }
   const go = e.target.closest('[data-go]');
@@ -160,11 +217,50 @@ document.addEventListener('click', (e) => {
 document.addEventListener('submit', (e) => {
   const nav = e.target.closest('form[data-nav]');
   if (nav) { e.preventDefault(); location.hash = `#/${nav.dataset.nav}?${new URLSearchParams(new FormData(nav))}`; return; }
+  const onboard = e.target.closest('form[data-real="onboard"]');
+  if (onboard) { e.preventDefault(); finishOnboarding(onboard); return; }
   const form = e.target.closest('form[data-action]');
   if (!form) return;
   e.preventDefault();
+  const fields = Object.fromEntries(new FormData(form));
+  // Real accounts go to Supabase; @demo.test emails stay with the mock personas.
+  if (real.isConfigured() && form.dataset.action === 'loginEmail' && !isDemoEmail(fields.email)) { realPasswordLogin(form, fields); return; }
+  if (real.isConfigured() && form.dataset.action === 'signup' && !isDemoEmail(fields.email)) { realSignup(form, fields); return; }
   run(payloadFrom(form, form), form);
 });
+
+// Passwords are read straight from the field and handed to Supabase only; they never reach the store.
+async function realPasswordLogin(form, { email }) {
+  const password = form.querySelector('input[type=password]')?.value ?? '';
+  if (!password) { banner('กรอกรหัสผ่าน', true); return; }
+  const { error } = await real.signInWithPassword(String(email).trim(), password);
+  if (error) { banner(realError(error), true); return; }
+  await syncRealSession();
+}
+
+async function realSignup(form, fields) {
+  const password = form.querySelector('input[type=password]')?.value ?? '';
+  if (password.length < 6) { banner('รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร', true); return; }
+  const check = onboardingRow({ id: 'check' }, fields, localDate(new Date().toISOString()));
+  if (!check.ok) { banner(ERROR_TEXT[check.error] ?? check.error, true); return; }
+  const { data, error } = await real.signUpWithPassword(String(fields.email).trim(), password, String(fields.name).trim());
+  if (error) { banner(realError(error), true); return; }
+  if (!data.session) { banner('ส่งลิงก์ยืนยันไปที่อีเมลแล้ว กดลิงก์แล้วกลับมาเข้าสู่ระบบ', false); location.hash = '#/login'; return; }
+  try {
+    await real.createProfile(onboardingRow(data.user, fields, localDate(new Date().toISOString())).row);
+  } catch (e2) { banner(realError(e2), true); }
+  await syncRealSession();
+}
+
+async function finishOnboarding(form) {
+  if (!pendingUser) return;
+  const r = onboardingRow(pendingUser, Object.fromEntries(new FormData(form)), localDate(new Date().toISOString()));
+  if (!r.ok) { banner(ERROR_TEXT[r.error] ?? r.error, true); return; }
+  try {
+    await real.createProfile(r.row);
+  } catch (e) { banner(realError(e), true); return; }
+  await syncRealSession();
+}
 
 document.addEventListener('change', (e) => {
   if (e.target.id === 'switch') {
@@ -177,3 +273,7 @@ store.subscribe(render);
 window.addEventListener('hashchange', render);
 window.addEventListener('resize', syncLayoutVars);
 render();
+if (real.isConfigured()) {
+  syncRealSession();
+  real.onAuthChange((event) => { if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') syncRealSession(); }).catch(() => {});
+}

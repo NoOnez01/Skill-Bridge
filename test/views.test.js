@@ -115,3 +115,20 @@ test('notifications show guardian copies to the user', () => {
   const out = renderNotifications(s);
   assert.ok(out.includes('ถึงผู้ปกครอง') && out.includes('ผู้ใช้ตกลงรับงาน: โปสเตอร์'));
 });
+
+test('login offers LINE sign-in and keeps the demo accounts', async () => {
+  const out = renderLogin(as(null), {}, NOW);
+  assert.ok(out.includes('data-real="line"'));
+  assert.ok(out.includes('เข้าสู่ระบบด้วย LINE'));
+  assert.ok(out.includes('data-action="login" data-person-id="u1"'));
+});
+
+test('onboarding asks for role, name, birth date or employer type, prefilled and escaped', async () => {
+  const { renderOnboarding } = await import('../src/ui/views/auth.js');
+  const out = renderOnboarding(as(null), { name: '<b>LINE</b>', email: 'a@x.test' });
+  assert.ok(out.includes('data-real="onboard"'));
+  assert.ok(out.includes('name="kind" value="user"') && out.includes('name="kind" value="employer"'));
+  assert.ok(out.includes('name="birthDate"') && out.includes('name="employerType"'));
+  assert.ok(out.includes('value="&lt;b&gt;LINE&lt;/b&gt;"'));
+  assert.match(out.trimStart(), /^<header class="hero/);
+});

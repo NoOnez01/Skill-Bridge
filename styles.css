@@ -673,3 +673,8 @@ a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible, .port-car
   .how-steps li:hover, .age-tile:hover, .back:hover, a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible,
   .course:hover .course-cover::after, .brand:hover .mark, .how-steps li:hover .n, .btn:hover .arrow, a:hover .arrow { transform: none !important; }
 }
+
+/* LINE sign-in button (LINE brand green is the one allowed exception to the palette) */
+.btn.line-btn { background: #06c755; color: #fff; }
+.btn.line-btn .arrow { background: rgba(0, 0, 0, .18); color: #fff; }
+@media (hover: hover) and (pointer: fine) { .btn.line-btn:hover { background: #05b34c; } }

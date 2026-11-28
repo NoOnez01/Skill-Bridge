@@ -39,7 +39,7 @@ function overview(state, now) {
         <li>ผู้ใช้ ${k.users} คน · นายจ้าง ${k.employers} ราย</li>
         <li>แบบประเมินทักษะที่ทำแล้ว ${k.assessments} ครั้ง</li>
         <li>โจทย์ที่ทีมงานตรวจแล้ว ${Object.keys(state.problemReviews ?? {}).length}/${PROBLEMS.length}</li>
-      </ul><p class="muted small">ตัวเลขในแท็บนี้มาจากข้อมูลในต้นแบบ (เก็บใน browser นี้)</p></div>
+      </ul><p class="muted small">ตัวเลขในแท็บนี้มาจากข้อมูลรวมในระบบ</p></div>
     </div>`;
 }
 

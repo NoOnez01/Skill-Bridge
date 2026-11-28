@@ -39,7 +39,7 @@ function workArea(state, w, c, now) {
   const elig = eligibilityOf(state, p.id, now);
   if (!elig.canWorkshop) {
     return html`<div class="panel"><h2>ส่งงาน</h2><p class="notice warn">${elig.needsGuardian ? 'รอผู้ปกครองยืนยัน เมื่อยืนยันผ่านลิงก์บนมือถือแล้วจึงเริ่มทำเวิร์กช็อปได้' : 'บัญชีนี้ยังใช้งานไม่ได้ตามเงื่อนไขอายุ'}</p>
-      ${elig.needsGuardian ? (p.real ? guardianInviteButton() : html`<button class="btn small" type="button" data-action="approveGuardian" data-user-id="${p.id}">ผู้ปกครองยืนยัน (สาธิต)</button>`) : ''}</div>`;
+      ${elig.needsGuardian ? guardianInviteButton() : ''}</div>`;
   }
   const sub = mySub(state, w, c);
   const closed = Date.parse(now) > Date.parse(c.deadline);

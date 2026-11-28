@@ -13,7 +13,7 @@ test('user sidebar: main links, current route marked, unread count', () => {
   assert.ok(out.includes('<span class="count">1</span>'));
   assert.ok(!out.includes('href="#/admin"'));
   assert.ok(out.includes('data-action="logout"'));
-  assert.ok(out.includes('id="switch"'));
+  assert.ok(!out.includes('id="switch"'));
 });
 
 test('employer sidebar has talent search; admin sidebar has the admin page', () => {

@@ -95,3 +95,130 @@ export async function adminListProfiles() {
 export async function adminSetProfile(id, field, value) {
   return rpc('admin_set_profile', { p_id: id, p_field: field, p_value: String(value) });
 }
+
+// ---------- Shared data RPCs ----------
+export async function publicLanding() {
+  return rpc('public_landing');
+}
+
+export async function mySnapshot() {
+  return rpc('my_snapshot');
+}
+
+export async function updateBio(bio) {
+  return rpc('update_bio', { p_bio: String(bio ?? '') });
+}
+
+export async function submitVersion(workshopId, cohortId, text) {
+  return rpc('submit_version', { p_workshop_id: workshopId, p_cohort_id: cohortId, p_text: String(text ?? '') });
+}
+
+export async function recordGrade(submissionId, total, criteria) {
+  return rpc('record_grade', { p_submission_id: submissionId, p_total: total, p_criteria: criteria });
+}
+
+export async function saveAssessment({ fieldId, kind, axisId = null, result, attachments = [] }) {
+  return rpc('save_assessment', {
+    p_field_id: fieldId, p_kind: kind, p_axis_id: axisId, p_result: result, p_attachments: attachments,
+  });
+}
+
+export async function setTargetField(fieldId) {
+  return rpc('set_target_field', { p_field_id: fieldId });
+}
+
+export async function setHideGraph(hide) {
+  return rpc('set_hide_graph', { p_hide: Boolean(hide) });
+}
+
+export async function startChat(userId) {
+  return rpc('start_chat', { p_user_id: userId });
+}
+
+export async function sendMessage(chatId, text) {
+  return rpc('send_message', { p_chat_id: chatId, p_text: String(text ?? '') });
+}
+
+export async function blockUser(otherId) {
+  return rpc('block_user', { p_other_id: otherId });
+}
+
+export async function reportUser({ targetId, chatId = null, messageIds = [] }) {
+  return rpc('report_user', { p_target_id: targetId, p_chat_id: chatId, p_message_ids: messageIds });
+}
+
+export async function hire(userId, title) {
+  return rpc('hire', { p_user_id: userId, p_title: String(title ?? '') });
+}
+
+export async function jobAction(jobId, action, from = null) {
+  return rpc('job_action', { p_job_id: jobId, p_action: action, p_from: from });
+}
+
+export async function addReview(jobId, { rehire, onTime, asAgreed }) {
+  return rpc('add_review', {
+    p_job_id: jobId, p_rehire: Boolean(rehire), p_on_time: Boolean(onTime), p_as_agreed: Boolean(asAgreed),
+  });
+}
+
+export async function disputeReview(reviewId) {
+  return rpc('dispute_review', { p_review_id: reviewId });
+}
+
+export async function readNotifications() {
+  return rpc('read_notifications');
+}
+
+export async function trackView(userId) {
+  return rpc('track_view', { p_user_id: userId });
+}
+
+export async function adminCourseSave({ id = null, fieldId, title, provider, url, hours, free, axisId, from, to }) {
+  return rpc('admin_course_save', {
+    p_id: id ?? null, p_field_id: fieldId, p_title: String(title ?? ''), p_provider: String(provider ?? ''),
+    p_url: String(url ?? ''), p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId,
+    p_from: Number(from), p_to: Number(to),
+  });
+}
+
+export async function adminCourseDelete(id) {
+  return rpc('admin_course_delete', { p_id: id });
+}
+
+export async function adminWorkshopSave({ title, track, fieldId, axes, courseRef, outcomes, rubric, deadline }) {
+  return rpc('admin_workshop_save', {
+    p_title: String(title ?? ''), p_track: String(track ?? ''), p_field_id: fieldId,
+    p_axes: axes, p_course_ref: String(courseRef ?? ''), p_outcomes: outcomes, p_rubric: rubric, p_deadline: deadline,
+  });
+}
+
+export async function adminWorkshopClose(id) {
+  return rpc('admin_workshop_close', { p_id: id });
+}
+
+export async function adminProblemReview(problemId, reviewed) {
+  return rpc('admin_problem_review', { p_problem_id: problemId, p_reviewed: Boolean(reviewed) });
+}
+
+export async function adminResolveJob(jobId, outcome) {
+  return rpc('admin_resolve_job', { p_job_id: jobId, p_outcome: outcome });
+}
+
+export async function adminResolveReview(reviewId, outcome) {
+  return rpc('admin_resolve_review', { p_review_id: reviewId, p_outcome: outcome });
+}
+
+export async function adminAudit({ kind, refId, verdict, note = '' }) {
+  return rpc('admin_audit', { p_kind: kind, p_ref_id: refId, p_verdict: verdict, p_note: String(note ?? '') });
+}
+
+export async function subscribeRealtime(onChange) {
+  const sb = await client();
+  const channel = sb
+    .channel('shared-data')
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'jobs' }, onChange)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, onChange)
+    .subscribe();
+  return () => sb.removeChannel(channel);
+}

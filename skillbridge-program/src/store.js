@@ -519,17 +519,26 @@ function save(storage, s) {
   try { storage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* storage blocked: keep working in memory */ }
 }
 
-export function createStore({ storage, now: realNow = () => new Date().toISOString(), initial = seed }) {
-  let state = load(storage, initial, realNow());
+export function createStore({ storage, now: realNow = () => new Date().toISOString(), initial = seed, persist = true }) {
+  let state = persist ? load(storage, initial, realNow()) : initial(realNow());
   const now = () => shift(realNow(), state.clockOffsetDays ?? 0);
   settle(state, now());
-  save(storage, state);
+  if (persist) save(storage, state);
   const listeners = new Set();
 
   return {
     getState: () => state,
     now,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    hydrate(nextState) {
+      const next = structuredClone(nextState);
+      next.drafts = state.drafts ?? {};
+      settle(next, now());
+      state = next;
+      if (persist) save(storage, state);
+      for (const fn of listeners) fn(state);
+      return OK;
+    },
     dispatch(action) {
       const type = action?.type;
       if (typeof type !== 'string' || !Object.hasOwn(HANDLERS, type)) return fail('unknown_action');
@@ -540,7 +549,7 @@ export function createStore({ storage, now: realNow = () => new Date().toISOStri
       if (!result.ok) return result;
       settle(draft, shift(realNow(), draft.clockOffsetDays ?? 0));
       state = draft;
-      save(storage, state);
+      if (persist) save(storage, state);
       for (const fn of listeners) fn(state);
       return result;
     },

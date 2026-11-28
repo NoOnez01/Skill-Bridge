@@ -39,12 +39,11 @@ function tiles(state, p) {
 }
 
 function locked(state, p, reason, now) {
-  const demo = p.kind === 'employer'
-    ? html`<button class="btn small" type="button" data-action="approveEmployer" data-employer-id="${p.id}">อนุมัติเอกสาร (สาธิต)</button>`
-    : (eligibilityOf(state, p.id, now).needsGuardian && !p.guardianVerified
-      ? (p.real ? guardianInviteButton() : html`<button class="btn small" type="button" data-action="approveGuardian" data-user-id="${p.id}">ผู้ปกครองยืนยัน (สาธิต)</button>`) : '');
+  const action = p.kind === 'user' && eligibilityOf(state, p.id, now).needsGuardian && !p.guardianVerified
+    ? guardianInviteButton()
+    : '';
   return html`<div class="locked"><span class="lock" aria-hidden="true">🔒</span>
-    <div class="grow"><strong>ค้นหาคนเก่งได้เฉพาะบัญชีที่ยืนยันแล้ว</strong><p class="muted">${reason}</p></div>${demo}</div>`;
+    <div class="grow"><strong>ค้นหาคนเก่งได้เฉพาะบัญชีที่ยืนยันแล้ว</strong><p class="muted">${reason}</p></div>${action}</div>`;
 }
 
 export function talentSection(state, query, now) {

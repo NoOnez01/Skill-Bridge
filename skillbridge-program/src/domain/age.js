@@ -21,12 +21,18 @@ export function ageOn(birthDate, today) {
 }
 
 const NONE = { canUse: false, canWorkshop: false, canAcceptJobs: false, canChat: false };
+const VALID_TIERS = new Set(['blocked', 'minor', 'young', 'adult']);
 
-export function eligibility({ birthDate, guardianVerified }, today) {
-  const age = ageOn(birthDate, today);
-  if (age < 15) return { tier: 'blocked', needsGuardian: false, ...NONE };
+export function eligibility({ birthDate, ageGroup, guardianVerified }, today) {
+  let tier;
+  if (birthDate) {
+    const age = ageOn(birthDate, today);
+    tier = age < 15 ? 'blocked' : age < 18 ? 'minor' : age < 20 ? 'young' : 'adult';
+  } else {
+    tier = VALID_TIERS.has(ageGroup) ? ageGroup : 'blocked';
+  }
+  if (tier === 'blocked') return { tier: 'blocked', needsGuardian: false, ...NONE };
 
-  const tier = age < 18 ? 'minor' : age < 20 ? 'young' : 'adult';
   const needsGuardian = tier !== 'adult';
   if (needsGuardian && !guardianVerified) return { tier, needsGuardian, ...NONE };
 

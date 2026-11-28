@@ -13,13 +13,13 @@ export function kpis(state, now = new Date().toISOString()) {
   return {
     portfoliosCompleted: state.submissions.filter((s) => { const c = cohortOf(s); return c && isComplete(s, c); }).length,
     employerViews: (state.views ?? []).length,
-    chatsStarted: state.chats.length,
+    chatsStarted: state.kpiChatsCount ?? state.chats.length,
     hiresConfirmed: state.jobs.filter((j) => HIRED.has(j.status)).length,
     users: people.filter((p) => p.kind === 'user').length,
     employers: people.filter((p) => p.kind === 'employer').length,
     pendingEmployers: people.filter((p) => p.kind === 'employer' && p.verification === 'pending').length,
     guardianPending: people.filter((p) => p.kind === 'user' && !p.guardianVerified
-      && eligibility({ birthDate: p.birthDate, guardianVerified: false }, localDate(now)).needsGuardian).length,
+      && eligibility({ birthDate: p.birthDate, ageGroup: p.ageGroup, guardianVerified: false }, localDate(now)).needsGuardian).length,
     openDisputes: state.jobs.filter((j) => j.status === 'disputed').length + state.reviews.filter((r) => r.status === 'disputed').length,
     reports: state.reports.length,
     assessments: (state.assessments ?? []).length,

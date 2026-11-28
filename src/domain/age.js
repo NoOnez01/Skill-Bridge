@@ -1,0 +1,31 @@
+// Age tiers from spec §2. Dates are compared as Y/M/D parts so time zones can't shift a birthday.
+
+const parse = (iso) => {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return { y, m, d };
+};
+
+const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+export function ageOn(birthDate, today) {
+  const b = parse(birthDate);
+  const t = parse(today);
+  // A 29 Feb birthday counts as 1 Mar in non-leap years.
+  const [bm, bd] = b.m === 2 && b.d === 29 && !isLeap(t.y) ? [3, 1] : [b.m, b.d];
+  const hadBirthday = t.m > bm || (t.m === bm && t.d >= bd);
+  return t.y - b.y - (hadBirthday ? 0 : 1);
+}
+
+const NONE = { canUse: false, canWorkshop: false, canAcceptJobs: false, canChat: false };
+
+export function eligibility({ birthDate, guardianVerified }, today) {
+  const age = ageOn(birthDate, today);
+  if (age < 15) return { tier: 'blocked', needsGuardian: false, ...NONE };
+
+  const tier = age < 18 ? 'minor' : age < 20 ? 'young' : 'adult';
+  const needsGuardian = tier !== 'adult';
+  if (needsGuardian && !guardianVerified) return { tier, needsGuardian, ...NONE };
+
+  const full = tier !== 'minor';
+  return { tier, needsGuardian, canUse: true, canWorkshop: true, canAcceptJobs: full, canChat: full };
+}

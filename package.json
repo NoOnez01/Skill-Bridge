@@ -1,0 +1,11 @@
+{
+  "name": "skillbridge-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SkillBridge workshop / portfolio / hiring interview prototype",
+  "scripts": {
+    "test": "node --test",
+    "start": "node scripts/serve.js"
+  }
+}

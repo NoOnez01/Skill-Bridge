@@ -132,3 +132,31 @@ test('onboarding asks for role, name, birth date or employer type, prefilled and
   assert.ok(out.includes('value="&lt;b&gt;LINE&lt;/b&gt;"'));
   assert.match(out.trimStart(), /^<header class="hero/);
 });
+
+test('guardian pages: invite link page and the guardian consent form', async () => {
+  const { renderGuardianInvite, renderGuardianForm } = await import('../src/ui/views/guardian.js');
+  const invite = renderGuardianInvite(as(null), { url: 'https://x.test/#/guardian?t=abc', expiresAt: NOW, status: 'ready' });
+  assert.match(invite.trimStart(), /^<header class="hero/);
+  assert.ok(invite.includes('https://x.test/#/guardian?t=abc'));
+  assert.ok(invite.includes('https://line.me/R/share?text='));
+  assert.ok(invite.includes('data-real="copy-invite"'));
+
+  const form = renderGuardianForm(as(null), { status: 'ready', token: 'abc', info: { child_name: '<b>ลูก</b>', expires_at: NOW } });
+  assert.ok(form.includes('&lt;b&gt;ลูก&lt;/b&gt;'));
+  for (const f of ['guardianName', 'relationship', 'idNumber', 'birthDate', 'signedName', 'agree']) assert.ok(form.includes(`name="${f}"`), f);
+  assert.ok(form.includes('data-real="guardian-sign"'));
+  assert.ok(form.includes('ไม่เก็บเลขบัตรเต็มหรือรูปบัตร'));
+  assert.ok(renderGuardianForm(as(null), { status: 'invalid' }).includes('ลิงก์นี้ใช้ไม่ได้'));
+  assert.ok(renderGuardianForm(as(null), { status: 'done' }).includes('ยืนยันเรียบร้อย'));
+});
+
+test('real accounts get a guardian-invite button instead of the demo approval', () => {
+  const real = as('sbx', (s) => {
+    s.people.sbx = { id: 'sbx', kind: 'user', name: 'จริง', email: 'r@x.test', birthDate: '2009-01-01', guardianVerified: false, real: true, verified: false };
+    return s;
+  });
+  for (const out of [renderDashboard(real, {}, NOW), renderWorkshopDetail(real, 'w1', NOW)]) {
+    assert.ok(out.includes('data-real="guardian-invite"'));
+    assert.ok(!out.includes('data-action="approveGuardian"'));
+  }
+});

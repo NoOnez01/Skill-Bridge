@@ -5,12 +5,14 @@ import { parseRoute } from './ui/router.js';
 import { html } from './ui/html.js';
 import { createClickGuard } from './ui/click-guard.js';
 import { avatar, fmtDateTime, ERROR_TEXT, SUCCESS_TEXT } from './ui/format.js';
-import { me, unreadCount } from './selectors.js';
+import { me, unreadCount, eligibilityOf } from './selectors.js';
 import { renderHome } from './ui/views/home.js';
 import { renderLogin, renderSignup, renderOnboarding } from './ui/views/auth.js';
 import * as real from './auth/supabase-auth.js';
 import { personFromProfile, onboardingRow, displayNameFrom } from './auth/profile.js';
 import { localDate } from './domain/age.js';
+import { renderGuardianInvite, renderGuardianForm } from './ui/views/guardian.js';
+import { guardianFormCheck, inviteUrl, CONSENT_VERSION } from './auth/guardian.js';
 import { renderDashboard } from './ui/views/dashboard.js';
 import { renderWorkshopList, renderWorkshopDetail } from './ui/views/workshops.js';
 import { renderProfile } from './ui/views/profile.js';
@@ -34,11 +36,51 @@ const ROUTES = {
   chats: [(s) => renderChatList(s), true],
   chat: [(s, [id], q, now) => renderChat(s, id, q, now), true],
   notifications: [(s) => renderNotifications(s), true],
+  'guardian-invite': [(s) => renderGuardianInvite(s, inviteState), true],
+  guardian: [(s) => renderGuardianForm(s, guardianState), false],
   onboarding: [(s) => renderOnboarding(s, { name: displayNameFrom(pendingUser), email: pendingUser?.email ?? '' }), false],
 };
 
 // ---------- Real accounts (Supabase Auth: LINE or email) ----------
 let pendingUser = null; // signed in with Supabase but has no profile row yet
+let inviteState = { status: 'loading' };   // the child's guardian link
+let guardianState = { status: 'loading' }; // the guardian's form, keyed by token
+const errText = (e) => ERROR_TEXT[e?.message] ?? realError(e);
+
+async function makeInvite() {
+  inviteState = { status: 'loading' };
+  location.hash = '#/guardian-invite';
+  render();
+  try {
+    const inv = await real.createGuardianInvite();
+    inviteState = { status: 'ready', url: inviteUrl(`${location.origin}${location.pathname}`, inv.token), expiresAt: inv.expires_at };
+  } catch (e) {
+    inviteState = { status: 'error', error: errText(e) };
+  }
+  render();
+}
+
+async function loadGuardianForm(token) {
+  guardianState = { status: 'loading', token };
+  try {
+    const info = token ? await real.guardianInviteInfo(token) : null;
+    guardianState = info ? { status: 'ready', token, info } : { status: 'invalid', token };
+  } catch {
+    guardianState = { status: 'invalid', token };
+  }
+  render();
+}
+
+async function signGuardian(form) {
+  const fields = Object.fromEntries(new FormData(form));
+  const check = guardianFormCheck(fields, localDate(new Date().toISOString()));
+  if (!check.ok) { banner(ERROR_TEXT[check.error], true); return; }
+  try {
+    await real.acceptGuardianInvite(form.dataset.token, fields, CONSENT_VERSION);
+    guardianState = { status: 'done', token: form.dataset.token };
+    render();
+  } catch (e) { banner(errText(e), true); }
+}
 const isDemoEmail = (email) => /@demo.test$/i.test(String(email).trim());
 const REAL_ERRORS = {
   'Invalid login credentials': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
@@ -119,6 +161,8 @@ function render() {
   if (route[1] && !state.session) { location.replace(`#/login?return=${encodeURIComponent(location.hash)}`); return; }
   if ((name === 'login' || name === 'signup') && state.session) { location.replace('#/dashboard'); return; }
   if (name === 'onboarding' && !pendingUser) { location.replace(home()); return; }
+  if (name === 'guardian' && guardianState.token !== query.t) { guardianState = { status: 'loading', token: query.t }; loadGuardianForm(query.t); }
+  if (name === 'guardian-invite' && !state.session?.startsWith('sb:')) { location.replace(home()); return; }
   renderAccount(state);
   const now = store.now();
   $('#app').innerHTML = String(route[0](state, path.slice(1), query, now));
@@ -191,6 +235,10 @@ document.addEventListener('click', async (e) => {
       if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
       const { error } = await real.signInWithLine().catch((err) => ({ error: err }));
       if (error) banner(realError(error), true);
+    } else if (realBtn.dataset.real === 'guardian-invite') {
+      makeInvite();
+    } else if (realBtn.dataset.real === 'copy-invite') {
+      try { await navigator.clipboard.writeText(realBtn.dataset.url); banner('คัดลอกลิงก์แล้ว', false); } catch { banner('คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง', true); }
     } else if (realBtn.dataset.real === 'signout') {
       await realSignOut();
       location.hash = '#/home';
@@ -217,6 +265,8 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('submit', (e) => {
   const nav = e.target.closest('form[data-nav]');
   if (nav) { e.preventDefault(); location.hash = `#/${nav.dataset.nav}?${new URLSearchParams(new FormData(nav))}`; return; }
+  const sign = e.target.closest('form[data-real="guardian-sign"]');
+  if (sign) { e.preventDefault(); signGuardian(sign); return; }
   const onboard = e.target.closest('form[data-real="onboard"]');
   if (onboard) { e.preventDefault(); finishOnboarding(onboard); return; }
   const form = e.target.closest('form[data-action]');
@@ -260,6 +310,8 @@ async function finishOnboarding(form) {
     await real.createProfile(r.row);
   } catch (e) { banner(realError(e), true); return; }
   await syncRealSession();
+  const p = me(store.getState());
+  if (p?.kind === 'user' && !p.guardianVerified && eligibilityOf(store.getState(), p.id, store.now()).needsGuardian) makeInvite();
 }
 
 document.addEventListener('change', (e) => {

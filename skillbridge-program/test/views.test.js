@@ -160,3 +160,34 @@ test('real accounts get a guardian-invite button instead of the demo approval', 
     assert.ok(!out.includes('data-action="approveGuardian"'));
   }
 });
+
+// ---------- skill assessment flow ----------
+test('assessment flow renders each stage', async () => {
+  const { renderAssessment } = await import('../src/ui/views/assessment.js');
+  const draft = (d) => (s) => { s.drafts.u2 = { stage: 'part1', targetFieldId: null, part1: [], fieldId: null, part2: [], current: null, kind: 'full', axisId: null, ...d }; return s; };
+
+  const start = renderAssessment(as('u2'), NOW);
+  assert.match(start.trimStart(), /^<header class="hero/);
+  assert.equal((start.match(/data-action="draftStart" data-target-field-id="[a-z]+"/g) ?? []).length, 12);
+  assert.ok(start.includes('data-target-field-id=""'), 'AI-suggest button');
+  assert.ok(start.includes('เหลือ 3 ครั้งในเดือนนี้'));
+  assert.ok(start.includes('ข้อมูลตัวอย่าง'));
+
+  const p1 = renderAssessment(as('u2', draft({})), NOW);
+  assert.ok(p1.includes('ข้อ 1/8'));
+  assert.equal((p1.match(/data-action="draftPart1"/g) ?? []).length, 2);
+
+  const pick = renderAssessment(as('u2', draft({ stage: 'pick', part1: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'].map((itemId) => ({ itemId, choice: 0 })) })), NOW);
+  assert.equal((pick.match(/data-action="draftPick"/g) ?? []).length, 3);
+
+  const p2 = renderAssessment(as('u2', draft({ stage: 'part2', fieldId: 'software', current: 'software.s1.base' })), NOW);
+  assert.ok(p2.includes('โจทย์ 1/3'));
+  assert.ok(p2.includes('ร่าง ยังไม่ผ่านผู้เชี่ยวชาญ'));
+  assert.ok(p2.includes('maxlength="200"'));
+  assert.ok(p2.includes('data-action="draftPart2" data-problem-id="software.s1.base"'));
+  assert.ok(p2.includes('data-action="draftCancel"'));
+
+  const done = renderAssessment(as('u2', draft({ stage: 'part2', fieldId: 'software', current: null, part2: [{ problemId: 'software.s1.base', choice: 0, reason: '' }] })), NOW);
+  assert.ok(done.includes('กำลังวิเคราะห์'));
+  for (const out of [p1, pick, p2, done]) assert.match(out.trimStart(), /^<header class="hero/);
+});

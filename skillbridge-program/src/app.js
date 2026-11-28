@@ -17,6 +17,9 @@ import { renderDashboard } from './ui/views/dashboard.js';
 import { renderWorkshopList, renderWorkshopDetail } from './ui/views/workshops.js';
 import { renderProfile } from './ui/views/profile.js';
 import { renderChat, renderChatList, renderNotifications } from './ui/views/chat.js';
+import { renderAssessment } from './ui/views/assessment.js';
+import { createAssessor } from './domain/assessor.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
 const storage = (() => {
   try { return window.localStorage; } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; }
@@ -38,6 +41,7 @@ const ROUTES = {
   notifications: [(s) => renderNotifications(s), true],
   'guardian-invite': [(s) => renderGuardianInvite(s, inviteState), true],
   guardian: [(s) => renderGuardianForm(s, guardianState), false],
+  assessment: [(s, _p, _q, now) => renderAssessment(s, now), true],
   onboarding: [(s) => renderOnboarding(s, { name: displayNameFrom(pendingUser), email: pendingUser?.email ?? '' }), false],
 };
 
@@ -176,6 +180,26 @@ function render() {
     else window.scrollTo(0, 0);
   }
   if (name === 'notifications' && unreadCount(state, state.session)) queueMicrotask(() => store.dispatch({ type: 'readNotifications' }));
+  if (name === 'assessment') maybeFinishAssessment();
+}
+
+// ---------- Skill assessment: once all problems are answered, run the assessor (mock or real) once ----------
+const assessor = createAssessor({ mode: ASSESSOR_MODE, baseUrl: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, functionName: ASSESSOR_FUNCTION });
+let assessing = false;
+async function maybeFinishAssessment() {
+  const d = store.getState().drafts?.[store.getState().session];
+  if (!d || d.stage !== 'part2' || d.current !== null || assessing) return;
+  assessing = true;
+  try {
+    const result = await assessor.assess({ fieldId: d.fieldId, part1: d.part1, part2: d.part2 });
+    const saved = store.dispatch({ type: 'saveAssessment', result });
+    if (!saved.ok) { banner(ERROR_TEXT[saved.error] ?? saved.error, true); return; }
+    location.hash = `#/skills/${d.fieldId}`;
+  } catch {
+    banner('วิเคราะห์ไม่สำเร็จ ลองกด "ลองวิเคราะห์อีกครั้ง"', true);
+  } finally {
+    assessing = false;
+  }
 }
 
 function banner(text, isError) {
@@ -213,6 +237,8 @@ const AFTER = {
     if (chat.ok) location.hash = `#/chat/${chat.chatId}`;
   },
   report: (_r, _then, payload) => { if (payload.chatId) location.hash = `#/chat/${payload.chatId}`; },
+  draftStart: () => { location.hash = '#/assessment'; },
+  draftCancel: () => { location.hash = '#/assessment'; },
 };
 
 function run({ payload, then }, form) {
@@ -237,6 +263,8 @@ document.addEventListener('click', async (e) => {
       if (error) banner(realError(error), true);
     } else if (realBtn.dataset.real === 'guardian-invite') {
       makeInvite();
+    } else if (realBtn.dataset.real === 'assess-retry') {
+      maybeFinishAssessment();
     } else if (realBtn.dataset.real === 'copy-invite') {
       try { await navigator.clipboard.writeText(realBtn.dataset.url); banner('คัดลอกลิงก์แล้ว', false); } catch { banner('คัดลอกไม่ได้ กดค้างที่ลิงก์เพื่อคัดลอกเอง', true); }
     } else if (realBtn.dataset.real === 'signout') {

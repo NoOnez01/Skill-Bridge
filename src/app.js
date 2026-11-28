@@ -14,9 +14,10 @@ const $ = (sel) => document.querySelector(sel);
 
 import { routes as workshopRoutes } from './ui/views/workshops.js';
 import { routes as profileRoutes } from './ui/views/profile.js';
+import { routes as searchRoutes } from './ui/views/search.js';
 
 // First path segment → (state, params, query, now) → string.
-const routes = { ...workshopRoutes, ...profileRoutes };
+const routes = { ...workshopRoutes, ...profileRoutes, ...searchRoutes };
 
 const NAV = {
   user: [['workshops', 'Workshop'], ['profile', 'พอร์ตของฉัน'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
@@ -109,6 +110,12 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('submit', (e) => {
+  const nav = e.target.closest('form[data-nav]');
+  if (nav) {
+    e.preventDefault();
+    location.hash = `#/${nav.dataset.nav}?${new URLSearchParams(new FormData(nav))}`;
+    return;
+  }
   const form = e.target.closest('form[data-action]');
   if (!form) return;
   e.preventDefault();

@@ -45,12 +45,14 @@ test('gradeLatest needs a version and stops after the free limit', () => {
   assert.deepEqual(gradeLatest(emptySub(), w, DEADLINE), { ok: false, error: 'no_version' });
   let sub = addVersion(emptySub(), 'สี', '2026-11-10T00:00:00Z');
   for (let i = 0; i < FREE_GRADES; i += 1) {
+    if (i > 0) sub = addVersion(sub, 'สี ฉบับ ' + i, '2026-11-10T00:00:00Z');
     const r = gradeLatest(sub, w, '2026-11-10T00:00:00Z');
     assert.equal(r.ok, true);
     sub = r.sub;
   }
   assert.equal(FREE_GRADES, 3);
   assert.equal(gradesRemaining(sub), 0);
+  sub = addVersion(sub, 'สี ฉบับสุดท้าย', '2026-11-10T00:00:00Z');
   assert.deepEqual(gradeLatest(sub, w, '2026-11-10T00:00:00Z'), { ok: false, error: 'limit_reached' });
   assert.equal(sub.grades[0].versionIndex, 0);
 });
@@ -85,4 +87,11 @@ test('sponsorPriority lists completers of the sponsor cohorts, best first', () =
   ];
   assert.deepEqual(sponsorPriority('e1', { workshops, submissions }), ['u2', 'u1']);
   assert.deepEqual(sponsorPriority('e9', { workshops, submissions }), []);
+});
+
+test('gradeLatest refuses to re-grade a version that already has a grade', () => {
+  const w = workshop('w1', [cohort]);
+  const once = gradeLatest(addVersion(emptySub(), 'สี', '2026-11-10T00:00:00Z'), w, '2026-11-10T00:00:00Z').sub;
+  assert.deepEqual(gradeLatest(once, w, '2026-11-10T00:00:01Z'), { ok: false, error: 'already_graded' });
+  assert.equal(gradeLatest(addVersion(once, 'สี ฟอนต์', '2026-11-11T00:00:00Z'), w, '2026-11-11T00:00:00Z').ok, true);
 });

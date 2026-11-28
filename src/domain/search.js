@@ -1,6 +1,6 @@
 // Company talent search over completed workshop work.
 
-import { eligibility } from './age.js';
+import { eligibility, localDate } from './age.js';
 import { bestGrade, isComplete, sponsorPriority } from './workshop.js';
 import { computeCredit } from './credit.js';
 
@@ -17,7 +17,7 @@ export function searchTalent(state, { query = '', track = '', minScore = 0 } = {
   const priority = new Set(employerId ? sponsorPriority(employerId, state) : []);
 
   return Object.values(state.people)
-    .filter((p) => p.kind === 'user' && eligibility(p, now.slice(0, 10)).canUse)
+    .filter((p) => p.kind === 'user' && eligibility(p, localDate(now)).canUse)
     .map((p) => {
       const work = completed(state, p.id);
       const scores = work.map(({ s }) => bestGrade(s));

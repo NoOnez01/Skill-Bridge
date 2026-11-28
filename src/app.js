@@ -4,6 +4,7 @@ import { createStore, STORAGE_KEY, actorId } from './store.js';
 import { parseRoute } from './ui/router.js';
 import { html } from './ui/html.js';
 import { ERROR_TEXT, SUCCESS_TEXT } from './ui/messages.js';
+import { createClickGuard } from './ui/click-guard.js';
 
 const safeStorage = (() => {
   try { return window.localStorage; } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; }
@@ -87,12 +88,15 @@ const AFTER = {
 
 function run(payload, form) {
   const result = store.dispatch(payload);
-  if (!result.ok) { showBanner(ERROR_TEXT[result.error] ?? `ทำรายการไม่สำเร็จ (${result.error})`, true); return; }
+  if (!result.ok) { showBanner(ERROR_TEXT[result.error] ?? `ทำรายการไม่สำเร็จ (${result.error})`, true); return false; }
   if (SUCCESS_TEXT[payload.type]) showBanner(SUCCESS_TEXT[payload.type], false);
   else $('#banner').innerHTML = '';
   form?.reset();
   AFTER[payload.type]?.(result, payload);
+  return true;
 }
+
+const clickGuard = createClickGuard(500);
 
 const LOCAL = {
   toggleRole() {
@@ -117,7 +121,8 @@ document.addEventListener('click', (e) => {
   if (local) { LOCAL[local.dataset.local]?.(local); return; }
   const el = e.target.closest('button[data-action]');
   if (!el || el.closest('form[data-action]')) return;
-  run(payloadFrom(el));
+  if (!clickGuard.allow()) return;
+  if (run(payloadFrom(el))) clickGuard.acted();
 });
 
 document.addEventListener('submit', (e) => {

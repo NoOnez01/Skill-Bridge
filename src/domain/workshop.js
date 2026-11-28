@@ -25,8 +25,9 @@ export const gradesRemaining = (sub) => Math.max(0, FREE_GRADES - sub.grades.len
 
 export function gradeLatest(sub, workshop, now) {
   if (sub.versions.length === 0) return { ok: false, error: 'no_version' };
-  if (gradesRemaining(sub) === 0) return { ok: false, error: 'limit_reached' };
   const versionIndex = sub.versions.length - 1;
+  if (sub.grades.some((g) => g.versionIndex === versionIndex)) return { ok: false, error: 'already_graded' };
+  if (gradesRemaining(sub) === 0) return { ok: false, error: 'limit_reached' };
   const grade = { versionIndex, ...gradeText(workshop, sub.versions[versionIndex].text), at: now };
   return { ok: true, sub: { ...sub, grades: [...sub.grades, grade] } };
 }

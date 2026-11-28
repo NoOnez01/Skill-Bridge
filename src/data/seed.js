@@ -1,10 +1,12 @@
 // Demo data for user interviews. All people and organisations are fictional.
 // Birth dates assume the demo date 2026-11-28. No ID numbers or card images are stored (spec §2).
 
-import { eligibility } from '../domain/age.js';
+import { eligibility, localDate } from '../domain/age.js';
 import { gradeText } from '../domain/workshop.js';
 
 export const DEMO_DATE = '2026-11-28';
+export const DEMO_NOW = '2026-11-28T09:00:00Z';
+export const SCHEMA_VERSION = 1;
 
 const yes = { rehire: true, onTime: true, asAgreed: true };
 
@@ -20,7 +22,7 @@ const workshops = [
       { id: 'w1b', label: 'ตอบโจทย์กลุ่มลูกค้า', weight: 30, keywords: ['ลูกค้า', 'กลุ่มเป้าหมาย'] },
       { id: 'w1c', label: 'อธิบายแนวคิด', weight: 20, keywords: ['แนวคิด', 'เหตุผล'] },
     ],
-    cohorts: [{ id: 'c1', startsAt: '2026-11-01T00:00:00Z', deadline: '2026-12-20T16:59:59Z', sponsorEmployerId: 'e1' }],
+    cohorts: [{ id: 'c1', startsAt: '2026-11-01T00:00:00Z', deadlineInDays: 22, sponsorEmployerId: 'e1' }],
   },
   {
     id: 'w2',
@@ -33,7 +35,7 @@ const workshops = [
       { id: 'w2b', label: 'ปฏิทินคอนเทนต์', weight: 30, keywords: ['ปฏิทิน', 'สัปดาห์'] },
       { id: 'w2c', label: 'ตัวชี้วัด', weight: 30, keywords: ['ยอดเข้าถึง', 'ยอดขาย', 'kpi'] },
     ],
-    cohorts: [{ id: 'c2', startsAt: '2026-11-05T00:00:00Z', deadline: '2026-12-15T16:59:59Z', sponsorEmployerId: null }],
+    cohorts: [{ id: 'c2', startsAt: '2026-11-05T00:00:00Z', deadlineInDays: 17, sponsorEmployerId: null }],
   },
   {
     id: 'w3',
@@ -46,7 +48,7 @@ const workshops = [
       { id: 'w3b', label: 'รองรับมือถือ', weight: 40, keywords: ['responsive', 'มือถือ', 'media'] },
       { id: 'w3c', label: 'การทดสอบ', weight: 20, keywords: ['ทดสอบ'] },
     ],
-    cohorts: [{ id: 'c3', startsAt: '2026-11-10T00:00:00Z', deadline: '2026-12-31T16:59:59Z', sponsorEmployerId: null }],
+    cohorts: [{ id: 'c3', startsAt: '2026-11-10T00:00:00Z', deadlineInDays: 33, sponsorEmployerId: null }],
   },
 ];
 
@@ -130,7 +132,16 @@ const employers = {
   e3: { name: 'ร้านทดลองรอตรวจเอกสาร', verification: 'pending', about: 'ยังไม่ผ่านการยืนยันตัวตน' },
 };
 
-export function seed() {
+// Cohort deadlines are counted from the moment the demo starts (23:59 Bangkok time), so workshops
+// stay open whenever the interviews happen.
+const withDeadlines = (now) => workshops.map((w) => ({
+  ...w,
+  cohorts: w.cohorts.map(({ deadlineInDays, ...c }) => ({
+    ...c, deadline: `${localDate(new Date(Date.parse(now) + deadlineInDays * 86_400_000).toISOString())}T16:59:59Z`,
+  })),
+}));
+
+export function seed(now = DEMO_NOW) {
   const people = {};
   for (const [id, u] of Object.entries(users)) {
     people[id] = { id, kind: 'user', ...u, verified: eligibility(u, DEMO_DATE).canUse };
@@ -139,10 +150,11 @@ export function seed() {
     people[id] = { id, kind: 'employer', ...e, verified: e.verification !== 'pending' };
   }
   return structuredClone({
+    version: SCHEMA_VERSION,
     role: 'user',
     actingAs: { user: 'u1', employer: 'e1' },
     nextId: 1,
-    people, workshops, submissions, jobs, reviews, chats,
+    people, workshops: withDeadlines(now), submissions, jobs, reviews, chats,
     notifications: [], blocks: [], reports: [],
   });
 }

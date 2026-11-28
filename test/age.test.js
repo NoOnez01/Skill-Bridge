@@ -49,3 +49,9 @@ test('20 and over need no guardian', () => {
     canWorkshop: true, canAcceptJobs: true, canChat: true,
   });
 });
+
+test('localDate uses the Bangkok calendar date, not UTC', async () => {
+  const { localDate } = await import('../src/domain/age.js');
+  assert.equal(localDate('2026-11-28T16:59:59Z'), '2026-11-28');
+  assert.equal(localDate('2026-11-28T17:30:00Z'), '2026-11-29');
+});

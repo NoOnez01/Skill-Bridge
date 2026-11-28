@@ -55,7 +55,9 @@ function submissionArea(state, workshop, cohort, now) {
   }
   const sub = mySubmission(state, workshop.id, cohort.id);
   const remaining = sub ? gradesRemaining(sub) : FREE_GRADES;
+  const closed = Date.parse(now) > Date.parse(cohort.deadline);
   return html`
+    ${closed ? html`<div class="panel"><h2>ส่งงาน</h2><p>รุ่นนี้ปิดรับงานแล้วเมื่อ ${fmtDate(cohort.deadline)} รอรุ่นถัดไปเปิดรับ</p></div>` : html`
     <div class="panel">
       <h2>ส่งงาน</h2>
       <form data-action="submitVersion" data-workshop-id="${workshop.id}" data-cohort-id="${cohort.id}" class="stack">
@@ -64,7 +66,7 @@ function submissionArea(state, workshop, cohort, now) {
         <p class="muted">ระบบเก็บทุกฉบับไว้เป็นหลักฐานว่าคุณทำงานเอง ฉบับเก่าแก้ไขไม่ได้</p>
         <div class="row"><button class="btn" type="submit">บันทึกฉบับนี้</button></div>
       </form>
-    </div>
+    </div>`}
     ${sub ? html`
       <div class="panel">
         <h2>ประวัติการส่ง</h2>

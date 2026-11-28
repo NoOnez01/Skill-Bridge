@@ -59,3 +59,9 @@ test('employers see the workshop but no submission form', () => {
 test('unknown workshop renders a not-found message', () => {
   assert.ok(renderWorkshopDetail(asUser('u1'), 'nope', NOW).includes('ไม่พบ workshop นี้'));
 });
+
+test('a closed cohort says so instead of offering the form', () => {
+  const out = renderWorkshopDetail(asUser('u2'), 'w1', '2027-06-01T00:00:00Z');
+  assert.ok(out.includes('รุ่นนี้ปิดรับงานแล้ว'));
+  assert.ok(!out.includes('data-action="submitVersion"'));
+});

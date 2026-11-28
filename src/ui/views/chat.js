@@ -50,7 +50,7 @@ function jobPanel(state, job, me, now) {
     ${job.status === 'auto_closed' ? html`<p class="muted">นับเป็นข้อมูลลบต่อเครดิตนายจ้าง ทั้งสองฝ่ายกดโต้แย้งได้ ทีมงานจะตัดสิน</p>` : ''}
     ${actions.length ? html`<div class="row">${actions.map((a) => html`<button type="button"
       class="btn ${a === 'decline' || a === 'dispute' ? 'secondary' : ''}"
-      data-action="jobAction" data-job-id="${job.id}" data-step="${a}">${ACTION_LABEL[a]}</button>`)}</div>` : ''}
+      data-action="jobAction" data-job-id="${job.id}" data-step="${a}" data-from="${job.status}">${ACTION_LABEL[a]}</button>`)}</div>` : ''}
     ${reviews.length ? html`<ul class="credit-method">${reviews.map((r) => html`<li>
       ${state.people[r.fromId]?.name ?? '-'} รีวิว: ${REVIEW_QUESTIONS.filter(([k]) => r.answers[k]).length}/3 ข้อตอบว่าใช่
       ${r.status === 'disputed' ? html`<span class="badge warn">อยู่ระหว่างโต้แย้ง</span>`
@@ -103,7 +103,7 @@ export function renderChat(state, chatId, query = {}, now = new Date().toISOStri
     <div class="row chat-tools">
       ${reporting ? '' : html`<a class="btn secondary" href="#/chat/${chat.id}?report=1">รายงาน</a>`}
       ${iBlocked ? '' : html`<button class="btn danger" type="button" data-action="block" data-other-id="${otherId}">บล็อก</button>`}
-      <button class="btn secondary" type="button" data-action="advanceDays" data-days="14" title="ใช้ตอนสาธิตเท่านั้น">ข้ามเวลา 14 วัน</button>
+      <button class="btn secondary" type="button" data-action="advanceDays" data-days="14" data-from-offset="${state.clockOffsetDays ?? 0}" title="ใช้ตอนสาธิตเท่านั้น">ข้ามเวลา 14 วัน</button>
     </div>
   `);
 }

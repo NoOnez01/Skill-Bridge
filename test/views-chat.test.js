@@ -104,3 +104,9 @@ test('notifications page lists guardian notices and reports', () => {
   assert.ok(out.includes('ผู้ใช้ตกลงรับงาน: โปสเตอร์'));
   assert.ok(out.includes('รายงาน'));
 });
+
+test('job and time-skip buttons carry the state they were rendered from', () => {
+  const out = renderChat(state('user', 'u1', withJob('offered')), 'ch1', {}, NOW);
+  assert.ok(out.includes('data-step="accept" data-from="offered"'));
+  assert.ok(out.includes('data-days="14" data-from-offset="0"'));
+});

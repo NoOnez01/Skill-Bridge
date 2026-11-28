@@ -1,9 +1,9 @@
 // App state: gated actions over the pure domain modules, persisted to localStorage.
 
-import { eligibility } from './domain/age.js';
+import { eligibility, localDate } from './domain/age.js';
 import { createJob, applyAction, tick } from './domain/hire.js';
 import { addVersion, gradeLatest } from './domain/workshop.js';
-import { seed } from './data/seed.js';
+import { seed, SCHEMA_VERSION } from './data/seed.js';
 
 export const STORAGE_KEY = 'skillbridge-proto-v1';
 
@@ -11,21 +11,32 @@ const fail = (error) => ({ ok: false, error });
 const OK = { ok: true };
 
 export const actorId = (state) => state.actingAs[state.role];
-export const today = (now) => now.slice(0, 10);
+export const today = (now) => localDate(now);
 export const userEligibility = (state, userId, now) => eligibility(state.people[userId], today(now));
 export const isBlocked = (state, a, b) =>
   state.blocks.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
 
-function load(storage, initial) {
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports'];
+
+// Saved state from another version, or hand-edited/corrupt data, is discarded rather than half-used.
+function isValidState(state) {
+  return isObj(state)
+    && state.version === SCHEMA_VERSION
+    && isObj(state.people) && isObj(state.actingAs)
+    && Object.hasOwn(state.people, state.actingAs.user ?? '') && Object.hasOwn(state.people, state.actingAs.employer ?? '')
+    && LISTS.every((k) => Array.isArray(state[k]));
+}
+
+function load(storage, initial, now) {
   try {
     const raw = storage.getItem(STORAGE_KEY);
-    if (!raw) return initial();
-    const state = JSON.parse(raw);
-    // A saved state from an older shape is treated as corrupt.
-    if (!state || typeof state !== 'object' || !state.people || !state.jobs) return initial();
+    const state = raw ? JSON.parse(raw) : null;
+    if (!isValidState(state)) return initial(now);
+    state.jobs = state.jobs.map((j) => tick(j, now)); // throws on malformed jobs → seed
     return state;
   } catch {
-    return initial();
+    return initial(now);
   }
 }
 
@@ -62,7 +73,9 @@ const handlers = {
     if (s.role !== 'user') return fail('wrong_role');
     if (!userEligibility(s, me, now).canWorkshop) return fail('not_eligible');
     const workshop = s.workshops.find((w) => w.id === workshopId);
-    if (!workshop || !workshop.cohorts.some((c) => c.id === cohortId)) return fail('not_found');
+    const cohort = workshop?.cohorts.find((c) => c.id === cohortId);
+    if (!cohort) return fail('not_found');
+    if (Date.parse(now) > Date.parse(cohort.deadline)) return fail('deadline_passed');
     if (!String(text ?? '').trim()) return fail('empty');
     let sub = s.submissions.find((x) => x.userId === me && x.workshopId === workshopId && x.cohortId === cohortId);
     if (!sub) {
@@ -96,10 +109,12 @@ const handlers = {
     return { ok: true, jobId: job.id };
   },
 
-  jobAction(s, { jobId, action }, now) {
+  // `from` is the status the button was rendered for, so a double-click can't fire the next step.
+  jobAction(s, { jobId, action, from }, now) {
     const i = s.jobs.findIndex((j) => j.id === jobId);
     if (i < 0) return fail('not_found');
     const job = s.jobs[i];
+    if (from !== undefined && from !== job.status) return fail('stale');
     const me = actorId(s);
     const r = applyAction(job, action, me, now);
     if (!r.ok) return r;
@@ -175,7 +190,8 @@ const handlers = {
   },
 
   // Demo only: lets an interview show the 14-day auto-close without waiting.
-  advanceDays(s, { days }) {
+  advanceDays(s, { days, fromOffset }) {
+    if (fromOffset !== undefined && Number(fromOffset) !== (s.clockOffsetDays ?? 0)) return fail('stale');
     const n = Number(days);
     if (!Number.isInteger(n) || n < 1 || n > 365) return fail('invalid_days');
     s.clockOffsetDays = (s.clockOffsetDays ?? 0) + n;
@@ -197,7 +213,7 @@ const tickAll = (state, now) => {
 const shiftDays = (iso, days) => new Date(Date.parse(iso) + days * 86_400_000).toISOString();
 
 export function createStore({ storage, now: realNow = () => new Date().toISOString(), initial = seed }) {
-  let state = load(storage, initial);
+  let state = load(storage, initial, realNow());
   const now = () => shiftDays(realNow(), state.clockOffsetDays ?? 0);
   tickAll(state, now());
   save(storage, state);

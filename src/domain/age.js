@@ -5,7 +5,11 @@ const parse = (iso) => {
   return { y, m, d };
 };
 
-const isLeap = (y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+// The pilot runs in Chiang Mai, so "today" is the Bangkok calendar date (UTC+7), not the UTC one.
+const bangkokDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const localDate = (iso) => bangkokDay.format(new Date(iso));
+
+const isLeap =(y) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 
 export function ageOn(birthDate, today) {
   const b = parse(birthDate);

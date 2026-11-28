@@ -215,3 +215,50 @@ test('advanceDays rejects non-positive or huge values', () => {
     assert.deepEqual(store.dispatch({ type: 'advanceDays', days }), { ok: false, error: 'invalid_days' });
   }
 });
+
+test('a stale double-click cannot turn accept into submit', () => {
+  const store = make();
+  const jobId = hireAndGet(store, 'u1');
+  as(store, 'user', 'u1');
+  assert.equal(store.dispatch({ type: 'jobAction', jobId, action: 'accept', from: 'offered' }).ok, true);
+  assert.deepEqual(store.dispatch({ type: 'jobAction', jobId, action: 'submit', from: 'offered' }), { ok: false, error: 'stale' });
+  assert.equal(store.getState().jobs.find((j) => j.id === jobId).status, 'accepted');
+});
+
+test('a stale double-click on the time skip does not skip twice', () => {
+  const store = make();
+  assert.equal(store.dispatch({ type: 'advanceDays', days: 14, fromOffset: '0' }).ok, true);
+  assert.deepEqual(store.dispatch({ type: 'advanceDays', days: 14, fromOffset: '0' }), { ok: false, error: 'stale' });
+  assert.equal(store.now(), '2026-12-12T09:00:00.000Z');
+});
+
+test('age tier changes at Bangkok midnight', () => {
+  const s = seed();
+  s.people.u9 = { id: 'u9', kind: 'user', name: 'x', birthDate: '2008-11-29', guardianVerified: true, verified: true };
+  const store = createStore({ storage: memoryStorage(), now: () => '2026-11-28T17:30:00Z', initial: () => s });
+  store.dispatch({ type: 'setRole', role: 'employer' });
+  assert.equal(store.dispatch({ type: 'startChat', userId: 'u9' }).ok, true);
+});
+
+test('saved state with the wrong shape falls back to seed instead of crashing', () => {
+  for (const raw of ['{"people":1,"jobs":1}', '{"people":{"u1":{}},"jobs":[]}', '[]', 'null']) {
+    const store = make(memoryStorage({ [STORAGE_KEY]: raw }));
+    assert.equal(store.getState().people.u1.name, seed().people.u1.name, raw);
+    assert.ok(Array.isArray(store.getState().chats), raw);
+  }
+});
+
+test('seed deadlines follow the clock so workshops stay open in later interviews', () => {
+  const later = createStore({ storage: memoryStorage(), now: () => '2027-03-01T09:00:00Z' });
+  const w = later.getState().workshops[0];
+  assert.ok(Date.parse(w.cohorts[0].deadline) > Date.parse('2027-03-01T09:00:00Z'));
+  assert.ok(later.getState().submissions.some((x) => x.userId === 'u1' && x.grades.length), 'seed portfolio intact');
+});
+
+test('submissions after the cohort deadline are rejected', () => {
+  const store = make();
+  as(store, 'user', 'u2');
+  store.dispatch({ type: 'advanceDays', days: 60 });
+  const w = store.getState().workshops[0];
+  assert.deepEqual(store.dispatch({ type: 'submitVersion', workshopId: w.id, cohortId: w.cohorts[0].id, text: 'งาน' }), { ok: false, error: 'deadline_passed' });
+});

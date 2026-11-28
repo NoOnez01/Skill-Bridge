@@ -1,0 +1,14 @@
+{
+  "name": "skillbridge-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Clickable prototype: workshops, portfolios, talent search and mock chat with two-sided hire confirmation",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node scripts/serve.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

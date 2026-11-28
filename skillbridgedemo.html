@@ -1,0 +1,3218 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skillbridge — ค้นหาสายอาชีพ ฝึกจริงจากเวิร์กชอป และสร้างผลงานของคุณ</title>
+
+  <!-- Google Fonts: IBM Plex Sans Thai + IBM Plex Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', '"IBM Plex Sans"', 'sans-serif'],
+            en: ['"IBM Plex Sans"', '"IBM Plex Sans Thai"', 'sans-serif']
+          },
+          colors: {
+            ink: {
+              950: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+              600: '#475569',
+              500: '#64748B',
+              400: '#94A3B8'
+            }
+          },
+          boxShadow: {
+            panel: '0 12px 32px -8px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06)',
+            'panel-lg': '0 20px 44px -12px rgba(15, 23, 42, 0.18), 0 6px 16px -4px rgba(15, 23, 42, 0.08)',
+            'cta-blue': '0 12px 26px -6px rgba(37, 99, 235, 0.42), 0 6px 14px -4px rgba(79, 70, 229, 0.28)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Typography & Thai Vowel/Tone Mark Safety */
+    html, body {
+      font-family: 'IBM Plex Sans Thai', 'IBM Plex Sans', sans-serif;
+      color: #0F172A;
+      line-height: 1.65;
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    /* Authentic Real Blue Sky Background with Clean Gradient Fallback */
+    body {
+      background: linear-gradient(180deg, #38BDF8 0%, #93C5FD 50%, #E0F2FE 100%);
+      min-height: 100vh;
+    }
+
+    /* High-Opacity Crisp White/Frosted Containers (Zero Text Blending Everywhere) */
+    .surface-panel {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+    }
+
+    .surface-solid {
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #E2E8F0;
+      border-radius: 20px;
+      box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.14), 0 2px 8px -2px rgba(15, 23, 42, 0.05);
+    }
+
+    .surface-nav {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    /* Thai-Safe Headings & Gradient Text */
+    h1, h2, h3, h4, h5 {
+      line-height: 1.4;
+    }
+
+    .grad-text {
+      display: inline-block;
+      padding-top: 0.1em;
+      padding-bottom: 0.14em;
+      line-height: 1.4;
+      background: linear-gradient(135deg, #2563EB 0%, #4F46E5 55%, #7C3AED 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Semantic High-Contrast Action Buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%);
+      color: #FFFFFF;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px -6px rgba(37, 99, 235, 0.48), 0 6px 14px -4px rgba(79, 70, 229, 0.34);
+      filter: brightness(1.04);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669 0%, #10B981 100%);
+      color: #FFFFFF;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn-emerald:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 10px 22px -6px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-coral {
+      background: linear-gradient(135deg, #E11D48 0%, #F43F5E 100%);
+      color: #FFFFFF;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .btn-coral:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 10px 22px -6px rgba(244, 63, 94, 0.45);
+    }
+
+    /* SPA View Transition */
+    .spa-view {
+      display: none;
+      animation: fadeSlideUp 0.25s ease-out;
+    }
+    .spa-view.active {
+      display: block;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .animate-float {
+      animation: gentleFloat 4s ease-in-out infinite;
+    }
+
+    @keyframes spinOrbit {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-orbit {
+      animation: spinOrbit 3.4s linear infinite;
+    }
+
+    /* Certificate Card Styling */
+    .cert-frame {
+      background: linear-gradient(145deg, #FFFFFF 0%, #F0F9FF 55%, #EEF2FF 100%);
+      border: 1.5px solid #BFDBFE;
+    }
+
+    /* Focus Ring for Inputs */
+    .field-control:focus {
+      outline: none;
+      border-color: #2563EB;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.14);
+    }
+
+    /* Clean Hidden Scrollbar for Pill Rows */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- =================================================================
+       REAL DAYTIME SKY PHOTOGRAPH BACKGROUND (STRICTLY pointer-events-none)
+       ================================================================= -->
+  <div class="fixed inset-0 -z-10 pointer-events-none overflow-hidden" aria-hidden="true">
+    <img
+      src="https://images.unsplash.com/photo-1513002749550-c59d786b8e6c?auto=format&fit=crop&w=2000&q=80"
+      alt=""
+      class="w-full h-full object-cover"
+      onerror="this.style.display='none'"
+    />
+    <!-- Subtle airy atmospheric veil so cards pop crisply -->
+    <div class="absolute inset-0 bg-gradient-to-b from-sky-500/10 via-sky-200/10 to-white/25"></div>
+  </div>
+
+  <!-- =================================================================
+       PRODUCTION TOP NAVBAR (STRICT LOGGED-OUT vs LOGGED-IN STATE)
+       ================================================================= -->
+  <header class="sticky top-0 z-40 surface-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+
+        <!-- Skillbridge Brand Logo (Custom SVG Bridge & Wing Mark) -->
+        <button type="button" onclick="navigateTo('landing')" class="flex items-center gap-2.5 group focus:outline-none shrink-0" aria-label="Skillbridge หน้าแรก">
+          <div class="w-10 h-10 rounded-xl btn-primary flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
+            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path d="M5 23C9 15.5 13 13.5 16 13.5C19 13.5 23 15.5 27 23" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M4 23H28" stroke="#BAE6FD" stroke-width="2" stroke-linecap="round"/>
+              <path d="M9.5 10.5C11.8 7.8 14.6 8.2 16.2 10.2C17.8 8 20.6 7.4 23 9.2" stroke="#FDE047" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="font-en font-bold text-xl tracking-tight text-ink-950">Skill<span class="text-blue-600">bridge</span></span>
+        </button>
+
+        <!-- Primary Navigation Links -->
+        <nav class="hidden md:flex items-center gap-1" aria-label="เมนูหลัก">
+          <button type="button" onclick="navigateTo('landing')" data-nav="landing" class="nav-link px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+            หน้าแรก
+          </button>
+          <button type="button" onclick="navigateTo('quiz')" data-nav="quiz" class="nav-link px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+            ค้นหาตัวตน
+          </button>
+          <button type="button" onclick="navigateTo('workshops')" data-nav="workshops" class="nav-link px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+            เวิร์กชอป
+          </button>
+          <!-- Strictly Hidden While Logged Out -->
+          <button type="button" id="navWorkspace" onclick="navigateTo('workspace')" data-nav="workspace" class="hidden nav-link px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+            ห้องเรียนของฉัน
+          </button>
+          <button type="button" id="navPortfolio" onclick="navigateTo('portfolio')" data-nav="portfolio" class="hidden nav-link px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+            พอร์ตโฟลิโอ
+          </button>
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+
+          <!-- LOGGED-OUT CONTROLS (DEFAULT ON INITIAL LOAD) -->
+          <div id="guestControls" class="flex items-center gap-2">
+            <button type="button" onclick="openAuthModal('login')" class="px-4 py-2 rounded-xl border border-blue-600 bg-white text-blue-700 hover:bg-blue-50 text-xs sm:text-sm font-semibold transition-colors">
+              เข้าสู่ระบบ
+            </button>
+            <button type="button" onclick="openAuthModal('signup')" class="px-4 sm:px-5 py-2 rounded-xl btn-primary text-xs sm:text-sm font-semibold shadow-cta-blue">
+              เริ่มต้นฟรี
+            </button>
+          </div>
+
+          <!-- LOGGED-IN CONTROLS (STRICTLY HIDDEN WHILE LOGGED OUT) -->
+          <div id="memberControls" class="hidden items-center gap-2">
+            <!-- Learning Streak Badge (Custom SVG Flame) -->
+            <button type="button" onclick="navigateTo('workspace')" title="สถิติการเรียนต่อเนื่อง" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-50 border border-orange-200 hover:bg-orange-100/80 transition-colors">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12.6 2C12.6 2 18.5 6.8 18.5 12.8C18.5 16.8 15.6 20 12 20C8.4 20 5.5 16.8 5.5 12.8C5.5 10.1 7 7.8 8.3 6.5C8.3 8.4 9.5 9.3 10.4 9.3C10.4 6.8 11.5 4.2 12.6 2Z" fill="#EA580C"/>
+                <path d="M12 11.2C12 11.2 15 13.5 15 16.1C15 18.2 13.7 20 12 20C10.3 20 9 18.2 9 16.1C9 14.1 10.6 12.4 12 11.2Z" fill="#FDE047"/>
+              </svg>
+              <span id="navStreakText" class="text-xs font-bold text-orange-800">5 วันติด</span>
+            </button>
+
+            <!-- XP Badge (Custom SVG Star) -->
+            <button type="button" onclick="navigateTo('portfolio')" title="คะแนนประสบการณ์" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 border border-indigo-200 hover:bg-indigo-100/80 transition-colors">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2.5L14.7 8.4L21 9.2L16.3 13.6L17.5 19.9L12 16.8L6.5 19.9L7.7 13.6L3 9.2L9.3 8.4L12 2.5Z" fill="#4F46E5"/>
+                <path d="M12 6.8L13.2 9.4L16 9.8L13.9 11.8L14.4 14.6L12 13.2L9.6 14.6L10.1 11.8L8 9.8L10.8 9.4L12 6.8Z" fill="#FEF08A"/>
+              </svg>
+              <span id="navXpText" class="text-xs font-en font-bold text-indigo-800">340 XP</span>
+            </button>
+
+            <!-- Notification Bell + Dropdown -->
+            <div class="relative">
+              <button type="button" id="notifBtn" onclick="toggleNotifications(event)" class="relative p-2 rounded-xl border border-slate-200 bg-white text-ink-700 hover:border-blue-500 hover:text-blue-700 transition-colors" aria-label="การแจ้งเตือน">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                <span id="notifBadge" class="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-en font-bold flex items-center justify-center ring-2 ring-white">3</span>
+              </button>
+
+              <!-- Notification Dropdown Menu -->
+              <div id="notifDropdown" class="hidden absolute right-0 mt-3 w-80 sm:w-96 bg-white rounded-2xl shadow-panel-lg border border-slate-200 overflow-hidden z-50">
+                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                  <div>
+                    <p class="text-sm font-bold text-ink-950">การแจ้งเตือนของคุณ</p>
+                    <p class="text-xs text-ink-600">ติดตามกำหนดส่งงาน สถิติ และคำเชิญจากบริษัท</p>
+                  </div>
+                  <button type="button" onclick="markAllNotifsRead()" class="text-xs font-semibold text-blue-700 hover:underline">อ่านทั้งหมด</button>
+                </div>
+
+                <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto bg-white">
+                  <div class="p-4 hover:bg-orange-50/50 transition-colors flex gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center shrink-0">
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="9" stroke="#EA580C" stroke-width="2.2"/>
+                        <path d="M12 7.5V12L15 14" stroke="#C2410C" stroke-width="2.2" stroke-linecap="round"/>
+                      </svg>
+                    </div>
+                    <div class="flex-1">
+                      <span class="inline-block text-[11px] font-semibold text-orange-800 bg-orange-100 px-2.5 py-0.5 rounded-full">แจ้งเตือนกำหนดส่ง</span>
+                      <p class="text-xs sm:text-sm text-ink-800 mt-1 leading-snug">
+                        เหลือเวลาอีก 4 วัน 12 ชั่วโมง สำหรับการส่งผลงานเวิร์กชอปออกแบบ UX/UI
+                      </p>
+                      <button type="button" onclick="closeNotifications(); openWorkshop('ws-uxui');" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline">
+                        ไปที่ห้องเรียน
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="p-4 hover:bg-sky-50/50 transition-colors flex gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center shrink-0">
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                        <path d="M12.6 2C12.6 2 18.5 6.8 18.5 12.8C18.5 16.8 15.6 20 12 20C8.4 20 5.5 16.8 5.5 12.8C5.5 10.1 7 7.8 8.3 6.5C8.3 8.4 9.5 9.3 10.4 9.3C10.4 6.8 11.5 4.2 12.6 2Z" fill="#EA580C"/>
+                        <path d="M12 11.2C12 11.2 15 13.5 15 16.1C15 18.2 13.7 20 12 20C10.3 20 9 18.2 9 16.1C9 14.1 10.6 12.4 12 11.2Z" fill="#FDE047"/>
+                      </svg>
+                    </div>
+                    <div class="flex-1">
+                      <span class="inline-block text-[11px] font-semibold text-amber-900 bg-amber-100 px-2.5 py-0.5 rounded-full">รักษาสถิติ 5 วันติด</span>
+                      <p class="text-xs sm:text-sm text-ink-700 mt-1 leading-snug">
+                        แวะเรียนต่ออีกสัก 10 นาทีวันนี้ เพื่อรักษาสถิติต่อเนื่องและรับคะแนน XP เพิ่ม
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="p-4 hover:bg-rose-50/50 transition-colors flex gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center shrink-0">
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="7" width="18" height="13" rx="3" fill="#F43F5E"/>
+                        <path d="M9 7V5C9 3.9 9.9 3 11 3H13C14.1 3 15 3.9 15 5V7" stroke="#9F1239" stroke-width="2"/>
+                        <circle cx="12" cy="13.5" r="2" fill="#FEF08A"/>
+                      </svg>
+                    </div>
+                    <div class="flex-1">
+                      <span class="inline-block text-[11px] font-semibold text-rose-800 bg-rose-100 px-2.5 py-0.5 rounded-full">บริษัทสนใจผลงาน</span>
+                      <p class="text-xs sm:text-sm text-ink-900 font-medium mt-1 leading-snug">
+                        Northern Pixel Studio เข้าชมผลงานล่าสุดและส่งคำเชิญพูดคุยให้คุณ
+                      </p>
+                      <button type="button" onclick="closeNotifications(); navigateTo('portfolio'); setPortfolioRole('uni');" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-rose-700 hover:underline">
+                        ดูคำเชิญในพอร์ตโฟลิโอ
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- User Profile Chip -->
+            <button type="button" onclick="navigateTo('portfolio')" class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-sky-50 border border-sky-200 hover:bg-sky-100 transition-colors">
+              <div id="navAvatarMini" class="w-7 h-7 rounded-full bg-white border border-sky-200 overflow-hidden flex items-center justify-center shrink-0"></div>
+              <span id="navUserName" class="text-xs font-bold text-ink-950 max-w-[90px] truncate">ต้นกล้า</span>
+            </button>
+
+            <!-- Logout Button -->
+            <button type="button" onclick="logoutUser()" class="hidden sm:inline-flex items-center px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-ink-600 hover:text-rose-700 hover:border-rose-300 hover:bg-rose-50 transition-colors">
+              ออกจากระบบ
+            </button>
+          </div>
+
+          <!-- Mobile Hamburger -->
+          <button type="button" onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-xl border border-slate-200 bg-white text-ink-700" aria-label="เปิดเมนู">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Dropdown Menu -->
+      <div id="mobileMenu" class="hidden md:hidden py-3 border-t border-slate-200 space-y-1 bg-white">
+        <button type="button" onclick="navigateTo('landing'); toggleMobileMenu();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-ink-800 hover:bg-slate-100">หน้าแรก</button>
+        <button type="button" onclick="navigateTo('quiz'); toggleMobileMenu();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-ink-800 hover:bg-slate-100">ค้นหาตัวตน</button>
+        <button type="button" onclick="navigateTo('workshops'); toggleMobileMenu();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-ink-800 hover:bg-slate-100">เวิร์กชอป</button>
+        <button type="button" id="mobWorkspace" onclick="navigateTo('workspace'); toggleMobileMenu();" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-ink-800 hover:bg-slate-100">ห้องเรียนของฉัน</button>
+        <button type="button" id="mobPortfolio" onclick="navigateTo('portfolio'); toggleMobileMenu();" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-ink-800 hover:bg-slate-100">พอร์ตโฟลิโอ</button>
+        <button type="button" id="mobLogout" onclick="logoutUser(); toggleMobileMenu();" class="hidden w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-700 hover:bg-rose-50">ออกจากระบบ</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =================================================================
+       MAIN APPLICATION VIEWS
+       ================================================================= -->
+  <main class="flex-1 w-full py-7 sm:py-10">
+
+    <!-- ===============================================================
+         VIEW 1: LANDING PAGE (view-landing)
+         =============================================================== -->
+    <section id="view-landing" class="spa-view active">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+
+        <!-- HERO SECTION INSIDE CRISP FROSTED-WHITE PANEL -->
+        <div class="surface-panel p-6 sm:p-10 lg:p-12">
+          <div class="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+
+            <!-- Left Column: Concise Inspiring Headline & Two Clear Action Buttons -->
+            <div class="lg:col-span-6 space-y-6">
+              <h1 class="text-3xl sm:text-4xl lg:text-[2.8rem] font-bold text-ink-950 tracking-tight leading-[1.36]">
+                ค้นหาสายอาชีพที่ใช่ ฝึกจริงจากเวิร์กชอป
+                <span class="block grad-text">และสร้างผลงานที่พาคุณไปไกลกว่าเดิม</span>
+              </h1>
+
+              <p class="text-base sm:text-lg text-ink-700 leading-[1.7] max-w-xl">
+                เปลี่ยนความสนใจให้เป็นทักษะที่พิสูจน์ได้ ผ่านเวิร์กชอปที่มีกรอบเวลาชัดเจน เพื่อรับเกียรติบัตรยื่นพอร์ตหรือเปิดประตูสู่โอกาสทำงานจริง
+              </p>
+
+              <!-- High-Contrast Primary vs. Secondary CTAs -->
+              <div class="flex flex-col sm:flex-row gap-3.5 pt-1">
+                <button type="button" onclick="openDiscovery('quiz')" class="btn-primary inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-2xl font-semibold text-base shadow-cta-blue">
+                  <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 2.5L14.5 8.5L20.5 11L14.5 13.5L12 19.5L9.5 13.5L3.5 11L9.5 8.5L12 2.5Z" fill="#FEF08A"/>
+                    <circle cx="19" cy="5" r="1.8" fill="#FFFFFF"/>
+                  </svg>
+                  เริ่มค้นหาตัวตนเลย
+                </button>
+
+                <button type="button" onclick="openDiscovery('direct')" class="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-2xl bg-white text-blue-700 font-semibold text-base border-2 border-blue-600 hover:bg-blue-50 transition-colors">
+                  รู้เป้าหมายแล้ว เลือกสายอาชีพ
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Right Column: Real-Photo Editorial Collage with Clean High-Contrast Stat Chips -->
+            <div class="lg:col-span-6">
+              <div class="grid grid-cols-12 gap-3.5 sm:gap-4">
+                <!-- Main Showcase Photo -->
+                <div class="col-span-7 relative rounded-2xl overflow-hidden shadow-panel border-2 border-white bg-sky-100 h-64 sm:h-80 group">
+                  <img
+                    src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80"
+                    alt="เรียนรู้และลงมือออกแบบผลงานจริง"
+                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    onerror="this.src='https://placehold.co/600x700/DBEAFE/1E3A8A?text=UX+UI+Workshop'"
+                  />
+                  <div class="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/75 via-slate-900/20 to-transparent pointer-events-none"></div>
+                  <div class="absolute bottom-3 left-3 right-3">
+                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white text-ink-950 text-xs font-semibold shadow-sm">
+                      <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                      ออกแบบ UX/UI และโปรเจกต์ดิจิทัล
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Side Stacked Photos -->
+                <div class="col-span-5 flex flex-col gap-3.5 sm:gap-4">
+                  <div class="relative rounded-2xl overflow-hidden shadow-panel border-2 border-white bg-amber-100 h-32 sm:h-[9.5rem] group">
+                    <img
+                      src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80"
+                      alt="เวิร์กชอปบาริสต้าและงานคราฟต์"
+                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      onerror="this.src='https://placehold.co/450x320/FEF3C7/92400E?text=Barista+Craft'"
+                    />
+                    <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/65 to-transparent pointer-events-none"></div>
+                    <div class="absolute bottom-2.5 left-2.5 right-2.5">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-ink-950 text-[11px] font-semibold shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-orange-500"></span>
+                        บาริสต้าและงานคราฟต์
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="relative rounded-2xl overflow-hidden shadow-panel border-2 border-white bg-indigo-100 h-32 sm:h-[9.5rem] group">
+                    <img
+                      src="https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80"
+                      alt="เวิร์กชอปพัฒนาเว็บไซต์"
+                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      onerror="this.src='https://placehold.co/450x320/E0E7FF/3730A3?text=Web+Development'"
+                    />
+                    <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/65 to-transparent pointer-events-none"></div>
+                    <div class="absolute bottom-2.5 left-2.5 right-2.5">
+                      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-ink-950 text-[11px] font-semibold shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        พัฒนาเว็บไซต์และโค้ดดิ้ง
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-STEP "เริ่มต้นยังไง" INFOGRAPHIC IN CRISP WHITE PANEL -->
+        <div class="surface-panel p-6 sm:p-10">
+          <div class="text-center max-w-2xl mx-auto mb-8">
+            <span class="inline-block px-3.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-en font-semibold tracking-wider uppercase">How It Works</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-ink-950 mt-2">เริ่มต้นยังไง</h2>
+          </div>
+
+          <div class="relative grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- Connecting Dashed Guide on Desktop -->
+            <div class="hidden lg:block absolute top-11 left-[12%] right-[12%] border-t-2 border-dashed border-sky-300 pointer-events-none"></div>
+
+            <!-- Step 1 -->
+            <div class="relative bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center flex flex-col items-center hover:-translate-y-1 transition-transform">
+              <div class="w-16 h-16 rounded-2xl btn-primary flex items-center justify-center relative mb-4 shadow-md">
+                <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white text-indigo-700 font-en text-xs font-bold border-2 border-indigo-200 flex items-center justify-center">1</span>
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="8.5" stroke="#FFFFFF" stroke-width="2"/>
+                  <polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5" fill="#FEF08A"/>
+                </svg>
+              </div>
+              <h3 class="font-bold text-base text-ink-950">ค้นหาตัวตน</h3>
+              <p class="text-xs sm:text-sm text-ink-600 mt-1.5 leading-relaxed">ตอบคำถามแนวสถานการณ์จริงและพิมพ์เล่าไอเดียในแบบของคุณ</p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="relative bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center flex flex-col items-center hover:-translate-y-1 transition-transform">
+              <div class="w-16 h-16 rounded-2xl flex items-center justify-center relative mb-4 shadow-md" style="background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);">
+                <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white text-sky-700 font-en text-xs font-bold border-2 border-sky-200 flex items-center justify-center">2</span>
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="13" r="7.5" stroke="#FFFFFF" stroke-width="2"/>
+                  <path d="M12 9V13L15 14.5" stroke="#FEF08A" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M9.5 3H14.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <h3 class="font-bold text-base text-ink-950">เลือกเวิร์กชอปมีกำหนดเวลา</h3>
+              <p class="text-xs sm:text-sm text-ink-600 mt-1.5 leading-relaxed">เลือกเรียนออนไลน์หรือออนไซต์เชียงใหม่ พร้อมกรอบเวลาสร้างวินัย</p>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="relative bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center flex flex-col items-center hover:-translate-y-1 transition-transform">
+              <div class="w-16 h-16 rounded-2xl flex items-center justify-center relative mb-4 shadow-md" style="background: linear-gradient(135deg, #EA580C 0%, #F59E0B 100%);">
+                <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white text-orange-700 font-en text-xs font-bold border-2 border-orange-200 flex items-center justify-center">3</span>
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+                  <path d="M14 3H7C5.9 3 5 3.9 5 5V19C5 20.1 5.9 21 7 21H17C18.1 21 19 20.1 19 19V8L14 3Z" stroke="#FFFFFF" stroke-width="2"/>
+                  <path d="M9 14L11 16L15.5 11.5" stroke="#FEF08A" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <h3 class="font-bold text-base text-ink-950">ส่งผลงานจริง</h3>
+              <p class="text-xs sm:text-sm text-ink-600 mt-1.5 leading-relaxed">ลงมือทำโปรเจกต์ตามโจทย์จริงและรับคำแนะนำตรงจุดจากเมนเทอร์</p>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="relative bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center flex flex-col items-center hover:-translate-y-1 transition-transform">
+              <div class="w-16 h-16 rounded-2xl btn-emerald flex items-center justify-center relative mb-4 shadow-md">
+                <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white text-emerald-700 font-en text-xs font-bold border-2 border-emerald-200 flex items-center justify-center">4</span>
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="9" r="5.5" stroke="#FFFFFF" stroke-width="2"/>
+                  <path d="M9.5 9L11.2 10.7L14.5 7.4" stroke="#FEF08A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M8.5 14L7 21L12 18.5L17 21L15.5 14" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <h3 class="font-bold text-base text-ink-950">รับใบเซอร์ฯ ยื่นพอร์ต / บริษัทดึงตัวร่วมงาน</h3>
+              <p class="text-xs sm:text-sm text-ink-600 mt-1.5 leading-relaxed">สะสมเกียรติบัตรรับรองและแสดงผลงานให้บริษัทติดต่อร่วมงาน</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- FEATURED 3-WORKSHOP PREVIEW STRIP -->
+        <div class="surface-panel p-6 sm:p-10 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <span class="inline-block px-3.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">เวิร์กชอปแนะนำ</span>
+              <h2 class="text-2xl sm:text-3xl font-bold text-ink-950 mt-2">ฝึกทักษะจากโจทย์จริงในเวลาที่กำหนด</h2>
+            </div>
+            <button type="button" onclick="navigateTo('workshops')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white border-2 border-blue-600 text-blue-700 text-sm font-semibold hover:bg-blue-50 transition-colors self-start sm:self-auto">
+              ดูเวิร์กชอปทั้งหมด
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <div id="landingWorkshopGrid" class="grid md:grid-cols-3 gap-6"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 2: SELF-DISCOVERY QUIZ (view-quiz)
+         =============================================================== -->
+    <section id="view-quiz" class="spa-view">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 space-y-6">
+
+        <!-- Entry Toggle Panel -->
+        <div class="surface-panel p-3.5 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div class="grid grid-cols-2 bg-slate-100 p-1.5 rounded-xl w-full sm:w-auto gap-1.5">
+            <button type="button" id="quizTabScenario" onclick="setDiscoveryMode('quiz')" class="px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+              ลองทำแบบทดสอบแนวสถานการณ์
+            </button>
+            <button type="button" id="quizTabDirect" onclick="setDiscoveryMode('direct')" class="px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all">
+              ฉันรู้เป้าหมายแล้ว เลือกสายอาชีพเองเลย
+            </button>
+          </div>
+          <span class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-3.5 py-2 rounded-xl shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L14.3 8.2L20 10.5L14.3 12.8L12 18.5L9.7 12.8L4 10.5L9.7 8.2L12 2.5Z" fill="#4F46E5"/></svg>
+            เปลี่ยนสายอาชีพได้ตลอดเวลา
+          </span>
+        </div>
+
+        <!-- MODE A: SANRIO-VIBE SCENARIO QUIZ -->
+        <div id="quizScenarioWrapper" class="space-y-6">
+          <div id="quizActiveCard" class="surface-panel overflow-hidden">
+            <!-- Progress Header -->
+            <div class="px-6 sm:px-8 pt-7 pb-5">
+              <div class="flex items-center justify-between gap-3 mb-2.5">
+                <span id="quizStepLabel" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold">
+                  สถานการณ์ที่ 1 จาก 3
+                </span>
+                <span id="quizStepPct" class="text-xs font-en font-bold text-ink-600">33%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+                <div id="quizStepBar" class="h-full rounded-full transition-all duration-500" style="width: 33%; background: linear-gradient(90deg, #0EA5E9 0%, #2563EB 50%, #7C3AED 100%);"></div>
+              </div>
+            </div>
+
+            <!-- Real Scene Photograph -->
+            <div class="px-6 sm:px-8">
+              <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 h-52 sm:h-64 shadow-sm">
+                <img id="quizScenePhoto" src="" alt="ภาพบรรยากาศสถานการณ์" class="w-full h-full object-cover" />
+                <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/65 to-transparent pointer-events-none"></div>
+                <span id="quizSceneTag" class="absolute bottom-3 left-3.5 px-3 py-1 rounded-lg bg-white text-ink-950 text-xs font-semibold shadow-sm"></span>
+              </div>
+            </div>
+
+            <!-- Prompt, Choices & Free-Text Input -->
+            <div class="p-6 sm:p-8 space-y-6">
+              <div class="space-y-1.5">
+                <h2 id="quizQuestionTitle" class="text-xl sm:text-2xl font-bold text-ink-950 leading-[1.42]"></h2>
+                <p class="text-xs sm:text-sm text-ink-600">สามารถเลือกการ์ดคำตอบ พิมพ์เล่าด้วยตัวเอง หรือทำทั้งสองอย่างควบคู่กันได้เลย</p>
+              </div>
+
+              <!-- Choice Cards -->
+              <div id="quizChoicesBox" class="grid sm:grid-cols-2 gap-3"></div>
+
+              <!-- Free-Text Reflection Area -->
+              <div class="rounded-2xl bg-slate-50 border border-indigo-200 p-4 sm:p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="quizFreeText" class="text-sm font-bold text-ink-950">
+                    พิมพ์เล่าไอเดียหรือความรู้สึกของคุณเพิ่มเติม เพื่อให้ AI ช่วยวิเคราะห์ตัวตนให้แม่นยำขึ้น
+                  </label>
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-semibold">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.4 8.1L20.5 10.5L14.4 12.9L12 19L9.6 12.9L3.5 10.5L9.6 8.1L12 2Z" fill="#4338CA"/></svg>
+                    วิเคราะห์ตัวตนจากคำตอบ
+                  </span>
+                </div>
+
+                <textarea
+                  id="quizFreeText"
+                  rows="3"
+                  oninput="handleFreeTextInput()"
+                  placeholder="พิมพ์เล่าความคิดหรือวิธีที่คุณอยากลงมือทำได้เลย..."
+                  class="field-control w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm sm:text-base text-ink-950 placeholder:text-slate-400 leading-relaxed"
+                ></textarea>
+
+                <div class="space-y-1.5">
+                  <p class="text-xs font-medium text-ink-600">แตะเพื่อช่วยเติมแนวคิดลงในช่องคำตอบ:</p>
+                  <div id="quizChipsBox" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+
+              <!-- Navigation Footer -->
+              <div class="pt-4 border-t border-slate-200 flex items-center justify-between gap-4">
+                <button type="button" id="quizPrevBtn" onclick="prevQuizStep()" class="px-5 py-3 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-ink-700 hover:bg-slate-50 transition-colors disabled:opacity-40" disabled>
+                  ย้อนกลับ
+                </button>
+                <button type="button" onclick="nextQuizStep()" class="btn-primary inline-flex items-center gap-2 px-7 py-3.5 rounded-xl text-sm sm:text-base font-semibold shadow-cta-blue">
+                  <span id="quizNextBtnLabel">สถานการณ์ถัดไป</span>
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulated Analysis Loader -->
+          <div id="quizAnalyzingBox" class="hidden surface-panel p-10 sm:p-14 text-center space-y-6">
+            <div class="relative w-24 h-24 mx-auto flex items-center justify-center">
+              <svg class="w-24 h-24 animate-orbit absolute inset-0" viewBox="0 0 96 96" fill="none">
+                <circle cx="48" cy="48" r="42" stroke="#4F46E5" stroke-width="4" stroke-dasharray="20 12" stroke-linecap="round"/>
+                <circle cx="48" cy="6" r="4.5" fill="#0EA5E9"/>
+              </svg>
+              <div class="w-14 h-14 rounded-2xl btn-primary flex items-center justify-center shadow-md">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.5 8.5L21 11L14.5 13.5L12 20L9.5 13.5L3 11L9.5 8.5L12 2Z" fill="#FEF08A"/></svg>
+              </div>
+            </div>
+            <div class="space-y-1.5 max-w-md mx-auto">
+              <h3 class="text-xl font-bold text-ink-950">กำลังวิเคราะห์ตัวตนและคำตอบของคุณ...</h3>
+              <p class="text-sm text-ink-600">จับคู่คาแรกเตอร์ จุดแข็ง และเส้นทางอาชีพที่สอดคล้องกับแนวคิดที่คุณเลือกและพิมพ์ไว้</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE B: DIRECT CAREER TRACK PICKER -->
+        <div id="quizDirectWrapper" class="hidden surface-panel p-6 sm:p-8 space-y-6">
+          <div class="space-y-1.5">
+            <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">เลือกสายอาชีพด้วยตัวเอง</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-ink-950">เลือกสายงานที่คุณอยากลองลงมือทำ</h2>
+            <p class="text-sm text-ink-600">คลิกเลือกสายอาชีพที่สนใจเพื่อเข้าสู่หน้าเวิร์กชอปที่คัดไว้ให้ทันที</p>
+          </div>
+          <div id="directTracksGrid" class="grid sm:grid-cols-2 gap-5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 3: RESULT & CUSTOM CHARACTER REVEAL (view-result)
+         =============================================================== -->
+    <section id="view-result" class="spa-view">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
+
+        <!-- Header Panel -->
+        <div class="surface-panel p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">ผลการวิเคราะห์ตัวตน</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-ink-950 mt-1.5">คาแรกเตอร์และจุดแข็งของคุณ</h2>
+          </div>
+          <button type="button" onclick="toggleManualCareerPicker()" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white border-2 border-blue-600 text-blue-700 hover:bg-blue-50 text-sm font-semibold transition-colors">
+            ยังไม่ตรงใจ? เลือกสายอาชีพที่อยากลองเองได้เลย
+          </button>
+        </div>
+
+        <!-- Manual Override Picker (Toggled cleanly) -->
+        <div id="manualCareerPicker" class="hidden surface-panel p-6 border-2 border-blue-300 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <h3 class="text-lg font-bold text-ink-950">เลือกสายอาชีพที่คุณอยากลองด้วยตัวเอง</h3>
+              <p class="text-xs text-ink-600">สามารถเลือกสายใดก็ได้ ระบบจะคัดเวิร์กชอปที่เหมาะสมให้ทันที</p>
+            </div>
+            <button type="button" onclick="toggleManualCareerPicker()" class="p-2 rounded-xl hover:bg-slate-100 text-ink-500" aria-label="ปิด">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div id="manualCareerGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
+        </div>
+
+        <!-- Main Result Grid -->
+        <div class="grid lg:grid-cols-12 gap-6 items-stretch">
+
+          <!-- Left 5 Cols: Custom SVG Character & Reflection Quote -->
+          <div class="lg:col-span-5 surface-panel overflow-hidden flex flex-col">
+            <div class="p-6 sm:p-8 bg-gradient-to-br from-sky-50 via-white to-indigo-50 text-center border-b border-slate-200">
+              <span id="resArchEn" class="inline-block px-3.5 py-1 rounded-full bg-white border border-indigo-200 text-indigo-700 font-en text-xs font-semibold shadow-sm">
+                The Empathetic Creator
+              </span>
+              <div id="resArchSvg" class="my-5 w-44 h-44 mx-auto rounded-3xl bg-white border-2 border-sky-100 shadow-panel flex items-center justify-center animate-float"></div>
+              <h3 id="resArchName" class="text-2xl font-bold text-ink-950">นักออกแบบประสบการณ์สายละมุน</h3>
+              <p id="resArchSummary" class="text-sm text-ink-700 mt-2 leading-relaxed"></p>
+            </div>
+
+            <div class="p-6 flex-1 flex flex-col justify-between space-y-5 bg-white">
+              <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-1.5">
+                <div class="flex items-center gap-1.5 text-xs font-bold text-indigo-800">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.4 8.1L20.5 10.5L14.4 12.9L12 19L9.6 12.9L3.5 10.5L9.6 8.1L12 2Z" fill="#4338CA"/></svg>
+                  สรุปจากคำตอบที่คุณพิมพ์ไว้
+                </div>
+                <p id="resReflectionQuote" class="text-xs sm:text-sm text-ink-800 leading-relaxed"></p>
+              </div>
+
+              <div class="space-y-2">
+                <p class="text-xs font-bold text-ink-600">จุดแข็งเด่นของคุณ</p>
+                <div id="resStrengthTags" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right 7 Cols: Skill Bars + 3 Recommended Career Cards (Real Photos) -->
+          <div class="lg:col-span-7 flex flex-col gap-6">
+            <div class="surface-panel p-6 sm:p-7">
+              <div class="flex items-center gap-2.5 mb-5">
+                <span class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+                </span>
+                <h4 class="text-lg font-bold text-ink-950">ความถนัดและศักยภาพเด่น</h4>
+              </div>
+              <div id="resSkillBars" class="space-y-4"></div>
+            </div>
+
+            <div class="surface-panel p-6 sm:p-7 flex-1 flex flex-col justify-between space-y-6">
+              <div class="space-y-4">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                  </span>
+                  <h4 class="text-lg font-bold text-ink-950">3 สายอาชีพที่แนะนำสำหรับคุณ</h4>
+                </div>
+                <div id="resCareersGrid" class="grid sm:grid-cols-3 gap-4"></div>
+              </div>
+
+              <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <button type="button" onclick="openRecommendedWorkshops()" class="w-full sm:w-auto btn-primary inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-semibold shadow-cta-blue">
+                  ดูเวิร์กชอปที่เหมาะกับฉัน
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </button>
+                <button type="button" onclick="openDiscovery('quiz')" class="text-xs font-semibold text-ink-600 hover:text-blue-700">
+                  ทำแบบทดสอบใหม่อีกครั้ง
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 4: WORKSHOP DISCOVERY HUB (view-workshops)
+         =============================================================== -->
+    <section id="view-workshops" class="spa-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+
+        <!-- Crisp White Filter Panel -->
+        <div class="surface-panel p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-1.5">
+              <span class="inline-block px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-semibold">คลังเวิร์กชอปฝึกปฏิบัติจริง</span>
+              <h2 class="text-2xl sm:text-3xl font-bold text-ink-950">เลือกเวิร์กชอปที่ใช่ แล้วลงมือทำในเวลาที่กำหนด</h2>
+              <p class="text-sm text-ink-600">มีทั้งแบบออนไลน์และออนไซต์เชียงใหม่ พร้อมกำหนดวันส่งงานชัดเจนเพื่อปั้นชิ้นงานคุณภาพเข้าพอร์ต</p>
+            </div>
+
+            <div class="relative w-full lg:w-80 shrink-0">
+              <svg class="w-4 h-4 text-ink-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input
+                id="wsSearchInput"
+                type="text"
+                oninput="onWsSearch(this.value)"
+                placeholder="ค้นหาชื่อเวิร์กชอปหรือทักษะ..."
+                class="field-control w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-ink-950 placeholder:text-slate-400"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-4 border-t border-slate-200">
+            <!-- Career Track Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              <span class="text-xs font-bold text-ink-600 shrink-0 mr-1">สายอาชีพ:</span>
+              <button type="button" onclick="setWsFilter('track','all')" data-ws-track="all" class="ws-track-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all">ทั้งหมด</button>
+              <button type="button" onclick="setWsFilter('track','design')" data-ws-track="design" class="ws-track-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all">UX/UI &amp; ดีไซน์</button>
+              <button type="button" onclick="setWsFilter('track','tech')" data-ws-track="tech" class="ws-track-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all">โค้ดดิ้ง &amp; เว็บไซต์</button>
+              <button type="button" onclick="setWsFilter('track','marketing')" data-ws-track="marketing" class="ws-track-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all">คอนเทนต์และการตลาด</button>
+              <button type="button" onclick="setWsFilter('track','craft')" data-ws-track="craft" class="ws-track-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all">บาริสต้าและงานคราฟต์</button>
+            </div>
+
+            <!-- Format & Pricing Pills -->
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+                <button type="button" onclick="setWsFilter('format','all')" data-ws-format="all" class="ws-format-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">ทั้งหมด</button>
+                <button type="button" onclick="setWsFilter('format','online')" data-ws-format="online" class="ws-format-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">ออนไลน์ Online</button>
+                <button type="button" onclick="setWsFilter('format','onsite')" data-ws-format="onsite" class="ws-format-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">ออนไซต์ เชียงใหม่ Onsite</button>
+              </div>
+
+              <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+                <button type="button" onclick="setWsFilter('price','all')" data-ws-price="all" class="ws-price-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">ทั้งหมด</button>
+                <button type="button" onclick="setWsFilter('price','free')" data-ws-price="free" class="ws-price-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">เรียนฟรี</button>
+                <button type="button" onclick="setWsFilter('price','paid')" data-ws-price="paid" class="ws-price-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all">คอร์สพิเศษ</button>
+              </div>
+
+              <span id="wsCountLabel" class="ml-auto text-xs font-semibold text-ink-600">พบ 6 เวิร์กชอป</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 Workshop Cards Grid -->
+        <div id="workshopGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 5: ACTIVE LEARNING WORKSPACE & SUBMISSION (view-workspace)
+         =============================================================== -->
+    <section id="view-workspace" class="spa-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+
+        <!-- Back Navigation inside Crisp White Button -->
+        <div>
+          <button type="button" onclick="navigateTo('workshops')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 shadow-sm text-sm font-semibold text-ink-800 hover:text-blue-700 hover:border-blue-400 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            กลับไปหน้ารวมเวิร์กชอป
+          </button>
+        </div>
+
+        <!-- LIVE COUNTDOWN BANNER IN CRISP HIGH-CONTRAST CARD -->
+        <div class="surface-panel p-5 sm:p-6 border-2 border-orange-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm" style="background: linear-gradient(135deg, #F59E0B 0%, #EA580C 100%);">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="8.5" stroke="#FFFFFF" stroke-width="2.2"/>
+                <path d="M12 7.5V12L15.2 14" stroke="#FEF08A" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200 text-xs font-semibold">ระบบจำกัดระยะเวลาเรียนและส่งงาน</span>
+              <h3 class="text-base sm:text-lg font-bold text-ink-950 mt-1">
+                เหลือเวลาอีก <span id="cdHeadline" class="text-orange-700">4 วัน 12 ชั่วโมง</span> ในการเรียนและส่งงาน
+              </h3>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 font-en shrink-0">
+            <div class="bg-orange-50 rounded-xl px-3.5 py-2 border border-orange-200 text-center min-w-[56px]">
+              <div id="cdDays" class="text-base font-bold text-ink-950">04</div>
+              <div class="text-[11px] font-medium text-ink-600">วัน</div>
+            </div>
+            <div class="bg-orange-50 rounded-xl px-3.5 py-2 border border-orange-200 text-center min-w-[56px]">
+              <div id="cdHours" class="text-base font-bold text-ink-950">12</div>
+              <div class="text-[11px] font-medium text-ink-600">ชม.</div>
+            </div>
+            <div class="bg-orange-50 rounded-xl px-3.5 py-2 border border-orange-200 text-center min-w-[56px]">
+              <div id="cdMins" class="text-base font-bold text-ink-950">00</div>
+              <div class="text-[11px] font-medium text-ink-600">นาที</div>
+            </div>
+            <div class="bg-white rounded-xl px-3.5 py-2 border border-orange-300 text-center min-w-[56px]">
+              <div id="cdSecs" class="text-base font-bold text-orange-600">00</div>
+              <div class="text-[11px] font-medium text-ink-600">วินาที</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WORKSHOP COVER HEADER (REAL PHOTOGRAPH) -->
+        <div class="surface-panel overflow-hidden grid md:grid-cols-12">
+          <div class="md:col-span-5 h-56 md:h-auto relative bg-slate-100">
+            <img id="wsCoverPhoto" src="" alt="ภาพปกเวิร์กชอป" class="w-full h-full object-cover" />
+          </div>
+          <div class="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-4 bg-white">
+            <div class="space-y-3">
+              <div id="wsMetaBadges" class="flex flex-wrap items-center gap-2"></div>
+              <h2 id="wsTitleHeading" class="text-2xl sm:text-3xl font-bold text-ink-950"></h2>
+              <p id="wsDescText" class="text-sm sm:text-base text-ink-700 leading-relaxed"></p>
+            </div>
+            <div class="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+              <span class="font-semibold text-ink-800">เมนเทอร์ผู้ดูแล: <span id="wsMentorName" class="text-blue-700"></span></span>
+              <span id="wsLocationTag" class="px-3 py-1 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 font-semibold text-xs"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SPLIT WORKSPACE: Left Syllabus Checklist | Right Brief + File Upload -->
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+
+          <!-- Left 6 Cols: Interactive Syllabus Checklist -->
+          <div class="lg:col-span-6 surface-panel p-6 sm:p-7 space-y-5">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-lg sm:text-xl font-bold text-ink-950">เนื้อหาบทเรียนและเช็กลิสต์ความคืบหน้า</h3>
+                <p class="text-xs sm:text-sm text-ink-600 mt-0.5">ติ๊กเมื่อเรียนจบแต่ละบทเพื่ออัปเดตความคืบหน้าและสะสม XP</p>
+              </div>
+              <span id="wsProgressPct" class="px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-en text-xs font-bold shrink-0">50%</span>
+            </div>
+
+            <div class="w-full h-3 bg-slate-200/80 rounded-full overflow-hidden">
+              <div id="wsProgressBar" class="h-full rounded-full transition-all duration-500" style="width: 50%; background: linear-gradient(90deg, #2563EB 0%, #0EA5E9 55%, #10B981 100%);"></div>
+            </div>
+
+            <div id="wsLessonList" class="space-y-3"></div>
+          </div>
+
+          <!-- Right 6 Cols: Assignment Brief + Interactive Upload Dropzone -->
+          <div class="lg:col-span-6 surface-panel p-6 sm:p-7 space-y-5">
+            <div class="space-y-2">
+              <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold">โจทย์ผลงานจบเวิร์กชอป</span>
+              <h3 id="wsBriefTitle" class="text-lg sm:text-xl font-bold text-ink-950"></h3>
+              <p id="wsBriefDesc" class="text-sm text-ink-700 leading-relaxed"></p>
+            </div>
+
+            <!-- Real Visual Reference Photo -->
+            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100">
+              <div class="relative h-44">
+                <img id="wsBriefPhoto" src="" alt="ภาพตัวอย่างแนวทางผลงาน" class="w-full h-full object-cover" />
+                <span class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-white text-ink-950 text-xs font-semibold shadow-sm">
+                  ภาพตัวอย่างแนวทางผลงาน
+                </span>
+              </div>
+            </div>
+
+            <!-- Submission Form -->
+            <form onsubmit="submitWorkshopProject(event)" class="space-y-4 pt-3 border-t border-slate-200">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="text-base font-bold text-ink-950">อัปโหลดและส่งงานเพื่อตรวจประเมิน</h4>
+                <button type="button" onclick="attachSampleFile()" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-blue-700 text-xs font-semibold transition-colors">
+                  จำลองแนบไฟล์ผลงาน
+                </button>
+              </div>
+
+              <!-- Hidden Real File Input + Interactive Dropzone -->
+              <input id="realFileInput" type="file" class="hidden" onchange="onRealFileSelected(event)" />
+              <div
+                id="uploadDropzone"
+                onclick="document.getElementById('realFileInput').click()"
+                ondragover="onDragOverZone(event)"
+                ondragleave="onDragLeaveZone(event)"
+                ondrop="onDropZoneFile(event)"
+                class="cursor-pointer rounded-2xl border-2 border-dashed border-blue-300 bg-sky-50/70 hover:bg-sky-50 p-5 text-center transition-colors"
+              >
+                <div class="w-11 h-11 rounded-xl bg-white border border-sky-200 shadow-sm mx-auto mb-2 flex items-center justify-center">
+                  <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 16V4M12 4L7 9M12 4L17 9" stroke="#2563EB" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M4 17V18C4 19.6 5.4 21 7 21H17C18.6 21 20 19.6 20 18V17" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <p id="uploadFileLabel" class="text-sm font-bold text-ink-950">คลิกเพื่อเลือกไฟล์จริง หรือลากไฟล์มาวางที่นี่</p>
+                <p class="text-xs text-ink-500 mt-1">รองรับ PDF, PNG, JPG, Figma, ZIP</p>
+              </div>
+
+              <div>
+                <label for="subTitleInput" class="block text-xs font-bold text-ink-700 mb-1">ชื่อผลงานของคุณ</label>
+                <input id="subTitleInput" type="text" value="โปรเจกต์ออกแบบ UX/UI แอปสั่งกาแฟท้องถิ่น" class="field-control w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink-950" required />
+              </div>
+
+              <div>
+                <label for="subNoteInput" class="block text-xs font-bold text-ink-700 mb-1">หมายเหตุหรือแนวคิดการออกแบบถึงเมนเทอร์</label>
+                <textarea id="subNoteInput" rows="2" placeholder="เล่าแนวคิดหรือสิ่งที่ตั้งใจนำเสนอในผลงานชิ้นนี้..." class="field-control w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-ink-950">เน้นการจัดวางปุ่มให้กดง่ายด้วยมือเดียวและใช้คู่สีสบายตา</textarea>
+              </div>
+
+              <button type="submit" class="w-full py-4 rounded-xl btn-primary text-sm sm:text-base font-semibold shadow-cta-blue">
+                ส่งงานเพื่อตรวจประเมิน
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- DUAL-TRACK OUTCOME PANEL (UNLOCKED ON SUBMISSION) -->
+        <div id="dualTrackOutcome" class="hidden surface-panel p-6 sm:p-8 border-2 border-emerald-300 space-y-6">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl btn-emerald flex items-center justify-center shrink-0 shadow-md">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </div>
+              <div>
+                <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold">ตรวจประเมินผ่านเกณฑ์แล้ว</span>
+                <h3 class="text-xl font-bold text-ink-950 mt-1">ยินดีด้วย! ผลงานของคุณได้รับการรับรองและบันทึกเข้าพอร์ตแล้ว</h3>
+              </div>
+            </div>
+
+            <!-- Interactive Dual-Track Toggle -->
+            <div class="inline-flex flex-wrap items-center bg-slate-100 p-1.5 rounded-xl gap-1">
+              <button type="button" id="trackBtnHS" onclick="switchOutcomeTrack('hs')" class="px-4 py-2 rounded-lg text-xs font-semibold transition-all">
+                มุมมอง ม.ปลาย
+              </button>
+              <button type="button" id="trackBtnUni" onclick="switchOutcomeTrack('uni')" class="px-4 py-2 rounded-lg text-xs font-semibold transition-all">
+                มุมมอง นักศึกษา / First Jobber
+              </button>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-6 items-start">
+            <!-- Left 7 Cols: Verifiable Digital Certificate with Custom SVG QR -->
+            <div class="lg:col-span-7 cert-frame rounded-2xl p-6 sm:p-7 space-y-5">
+              <div class="flex items-center justify-between border-b border-blue-200 pb-4">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl btn-primary flex items-center justify-center">
+                    <svg class="w-5 h-5" viewBox="0 0 32 32" fill="none">
+                      <path d="M5 23C9 15.5 13 13.5 16 13.5C19 13.5 23 15.5 27 23" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                      <path d="M10 10.5C12.2 8 14.8 8.4 16.4 10.4C18 8.1 20.6 7.4 23 9.2" stroke="#FDE047" stroke-width="2.2" stroke-linecap="round"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="font-en text-xs font-bold text-ink-950">SKILLBRIDGE VERIFIED</p>
+                    <p class="font-en text-[10px] font-semibold text-blue-700 uppercase tracking-wider">Digital Certificate</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#10B981"/><path d="M8 12.2L10.7 14.8L16 9.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  รับรองแล้ว
+                </span>
+              </div>
+
+              <div class="space-y-1">
+                <p class="text-xs text-ink-600">ขอมอบเกียรติบัตรรับรองการผ่านเวิร์กชอปให้แก่</p>
+                <h4 id="outCertName" class="text-2xl font-bold text-ink-950">ต้นกล้า สุวรรณ (Tonkla)</h4>
+                <p class="text-sm text-ink-700 pt-1">ผ่านการฝึกปฏิบัติและส่งผลงานจริงในหลักสูตร</p>
+                <p id="outCertCourse" class="text-lg font-bold text-blue-700"></p>
+              </div>
+
+              <div class="pt-4 border-t border-blue-200 flex items-end justify-between gap-4">
+                <div class="text-xs space-y-0.5">
+                  <p id="outCertMentor" class="font-bold text-ink-950"></p>
+                  <p class="text-ink-600">Lead Mentor • Skillbridge</p>
+                  <p class="font-en text-[11px] font-semibold text-blue-700 pt-1">Verify Code: SB-2026-9482</p>
+                </div>
+                <div class="bg-white p-2 rounded-xl border border-slate-200 shadow-sm text-center shrink-0">
+                  <svg class="w-14 h-14" viewBox="0 0 42 42" fill="none" aria-label="QR Code ยืนยันใบเซอร์">
+                    <rect width="42" height="42" fill="#FFFFFF"/>
+                    <rect x="3" y="3" width="11" height="11" rx="2" stroke="#1E3A8A" stroke-width="2.4"/>
+                    <rect x="6.5" y="6.5" width="4" height="4" fill="#2563EB"/>
+                    <rect x="28" y="3" width="11" height="11" rx="2" stroke="#1E3A8A" stroke-width="2.4"/>
+                    <rect x="31.5" y="6.5" width="4" height="4" fill="#2563EB"/>
+                    <rect x="3" y="28" width="11" height="11" rx="2" stroke="#1E3A8A" stroke-width="2.4"/>
+                    <rect x="6.5" y="31.5" width="4" height="4" fill="#2563EB"/>
+                    <rect x="18" y="5" width="3" height="3" fill="#0F172A"/>
+                    <rect x="22" y="9" width="3" height="5" fill="#2563EB"/>
+                    <rect x="18" y="18" width="6" height="6" rx="1" fill="#0EA5E9"/>
+                    <rect x="4" y="19" width="6" height="3" fill="#0F172A"/>
+                    <rect x="28" y="19" width="4" height="4" fill="#0F172A"/>
+                    <rect x="34" y="22" width="5" height="3" fill="#7C3AED"/>
+                    <rect x="19" y="29" width="4" height="9" fill="#0F172A"/>
+                    <rect x="27" y="28" width="5" height="4" fill="#2563EB"/>
+                    <rect x="34" y="31" width="5" height="8" fill="#1E3A8A"/>
+                  </svg>
+                  <span class="block font-en text-[8px] font-bold text-ink-500 mt-0.5">QR VERIFY</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right 5 Cols: Track Outcome -->
+            <div class="lg:col-span-5">
+              <!-- High School Outcome -->
+              <div id="outCardHS" class="bg-emerald-50 rounded-2xl p-6 border border-emerald-200 space-y-4">
+                <span class="inline-block px-3 py-1 rounded-full bg-white text-emerald-800 border border-emerald-200 text-xs font-semibold">พร้อมใช้ยื่นพอร์ต TCAS</span>
+                <h4 class="text-lg font-bold text-ink-950">ปลดล็อกเกียรติบัตรรับรองทักษะแล้ว</h4>
+                <p class="text-sm text-ink-700 leading-relaxed">
+                  สามารถดาวน์โหลดเกียรติบัตรพร้อมรหัส QR ตรวจสอบผลงานจริงจากเมนเทอร์ เพื่อแนบในแฟ้มสะสมผลงานยื่นเข้ามหาวิทยาลัยได้ทันที
+                </p>
+                <div class="space-y-2.5 pt-2">
+                  <button type="button" onclick="openCertModal(0)" class="w-full py-3.5 rounded-xl btn-emerald text-sm font-semibold shadow-sm">
+                    ดูและดาวน์โหลดเกียรติบัตร
+                  </button>
+                  <button type="button" onclick="navigateTo('portfolio'); setPortfolioRole('hs');" class="w-full py-3 rounded-xl bg-white border-2 border-emerald-600 text-emerald-800 hover:bg-emerald-50 text-sm font-semibold transition-colors">
+                    เปิดดูในหน้าพอร์ตโฟลิโอ
+                  </button>
+                </div>
+              </div>
+
+              <!-- University / First Jobber Outcome -->
+              <div id="outCardUni" class="hidden bg-rose-50 rounded-2xl p-6 border border-rose-200 space-y-4">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-semibold">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2"/><path d="M9 7V5C9 3.9 9.9 3 11 3H13C14.1 3 15 3.9 15 5V7" stroke="#FFFFFF" stroke-width="2"/></svg>
+                  Talent Showcase • บริษัทสนใจผลงานของคุณ
+                </span>
+
+                <div class="bg-white rounded-xl p-4 border border-rose-200 space-y-2.5 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="font-bold text-sm text-ink-950">Northern Pixel Studio</p>
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-800 border border-orange-200">โปรเจกต์ฟรีแลนซ์</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-ink-700 leading-relaxed">
+                    "ทีมของเราได้ดูผลงานที่คุณส่งใน Talent Showcase แล้วประทับใจมาก สนใจเชิญพูดคุยเพื่อร่วมทำโปรเจกต์ออกแบบหน้าเว็บ 2 สัปดาห์ ค่าตอบแทน 14,000 บาท"
+                  </p>
+                  <div class="pt-1 flex gap-2">
+                    <button type="button" id="wsRecruitAcceptBtn" onclick="acceptWorkspaceRecruit()" class="flex-1 py-2.5 rounded-xl btn-coral text-xs sm:text-sm font-semibold shadow-sm">
+                      ตอบรับการติดต่อ
+                    </button>
+                    <button type="button" onclick="navigateTo('portfolio'); setPortfolioRole('uni');" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-ink-800 text-xs font-semibold">
+                      ดูในพอร์ต
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===============================================================
+         VIEW 6: LINKEDIN-STYLE PORTFOLIO & DIGITAL RESUME (view-portfolio)
+         CRITICAL FIX: ZERO TEXT OVER COVER PHOTO, ZERO TEXT ON SKY!
+         =============================================================== -->
+    <section id="view-portfolio" class="spa-view">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+
+        <!-- 1. TOP PROFILE CARD (STRICTLY SEPARATED BANNER + CRISP SOLID WHITE BODY) -->
+        <div class="bg-white rounded-[20px] border border-slate-200 shadow-panel overflow-hidden">
+
+          <!-- Clean 160px Real Cover Banner: STRICTLY NO OVERLAPPING TEXT ON THIS IMAGE -->
+          <div class="h-40 w-full relative bg-sky-200 overflow-hidden">
+            <img
+              src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80"
+              alt="ภาพปกพอร์ตโฟลิโอทิวทัศน์ธรรมชาติ"
+              class="w-full h-full object-cover"
+              onerror="this.style.display='none'"
+            />
+          </div>
+
+          <!-- Solid Pure White Body Below Banner (ALL Profile Text Lives 100% Inside #FFFFFF) -->
+          <div class="bg-white px-6 sm:px-8 pb-7">
+
+            <!-- Row 1: ONLY Avatar overlaps bottom-left of banner; Action Buttons sit cleanly on solid white -->
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <!-- Avatar Overlapping Banner Edge with Thick White Border -->
+              <div id="pfAvatarBox" class="-mt-14 relative z-10 w-28 h-28 rounded-3xl bg-white p-1.5 border-4 border-white shadow-panel flex items-center justify-center shrink-0"></div>
+
+              <!-- Action Buttons Strictly on Solid White Background -->
+              <div class="flex flex-wrap items-center gap-2.5 sm:pt-4">
+                <button type="button" onclick="copyPortfolioUrl()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-300 text-ink-800 hover:bg-slate-50 hover:border-blue-500 hover:text-blue-700 text-xs sm:text-sm font-semibold transition-colors">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  คัดลอกลิงก์พอร์ต
+                </button>
+                <button type="button" onclick="openResumeModal()" class="btn-primary inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shadow-cta-blue">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  ดาวน์โหลดเรซูเม่ PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 2: ALL Profile Identity Text Safely Below Avatar on Pure White #FFFFFF -->
+            <div class="mt-4 space-y-3">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h1 id="pfDisplayName" class="text-2xl sm:text-3xl font-bold text-ink-950">ต้นกล้า สุวรรณ (Tonkla)</h1>
+                <span id="pfArchetypeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-semibold">
+                  นักออกแบบประสบการณ์สายละมุน
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.1 2 5 5.1 5 9C5 14.2 12 22 12 22C12 22 19 14.2 19 9C19 5.1 15.9 2 12 2Z" fill="#0284C7"/><circle cx="12" cy="9" r="2.6" fill="#FFFFFF"/></svg>
+                  เชียงใหม่, ประเทศไทย
+                </span>
+                <span id="pfStatusPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  กำลังเตรียมยื่นพอร์ตเข้ามหาวิทยาลัย (TCAS)
+                </span>
+              </div>
+
+              <p id="pfBioText" class="text-sm sm:text-base text-ink-700 leading-relaxed max-w-3xl">
+                ชื่นชอบการออกแบบ UX/UI และงานสร้างสรรค์ดิจิทัล มุ่งมั่นฝึกฝนทักษะผ่านเวิร์กชอปโจทย์จริงและส่งมอบงานคุณภาพตรงตามกำหนดเวลา
+              </p>
+            </div>
+
+            <!-- Row 3: 3-Role View Switcher (Also Inside Solid White Card) -->
+            <div class="mt-6 pt-5 border-t border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-ink-600 mr-1">สลับมุมมองพอร์ตโฟลิโอ:</span>
+                <div class="inline-flex flex-wrap bg-slate-100 p-1 rounded-xl gap-1">
+                  <button type="button" onclick="setPortfolioRole('hs')" data-pf-role="hs" class="pf-role-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-all">
+                    มุมมอง ม.ปลาย
+                  </button>
+                  <button type="button" onclick="setPortfolioRole('uni')" data-pf-role="uni" class="pf-role-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-all">
+                    มุมมอง นักศึกษา / First Jobber
+                  </button>
+                  <button type="button" onclick="setPortfolioRole('general')" data-pf-role="general" class="pf-role-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-all">
+                    มุมมอง บุคคลทั่วไป
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick High-Contrast Summary Stats -->
+              <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                <span class="px-3 py-1.5 rounded-xl bg-sky-50 text-blue-800 border border-sky-200">
+                  ผลงานผ่านการตรวจ <strong id="pfStatProjects" class="font-en ml-1">3</strong>
+                </span>
+                <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  เกียรติบัตร <strong id="pfStatCerts" class="font-en ml-1">2</strong>
+                </span>
+                <span class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-200">
+                  ข้อเสนองาน <strong id="pfStatOffers" class="font-en ml-1">2</strong>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. TWO-COLUMN CRISP WHITE CONTENT CARDS (EVERY SECTION BOUNDED IN OPAQUE WHITE) -->
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
+
+          <!-- LEFT COLUMN (7 COLS): WORKSHOP PROJECTS + VERIFIED CERTIFICATES -->
+          <div class="lg:col-span-7 space-y-6">
+
+            <!-- Card A: ผลงานจากเวิร์กชอปที่ผ่านการตรวจ -->
+            <div class="surface-solid overflow-hidden">
+              <div class="px-6 py-4 bg-sky-50/90 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl btn-primary flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5" fill="#FEF08A" stroke="none"/><path d="M21 15l-5-5L5 21"/></svg>
+                  </span>
+                  <div>
+                    <h2 class="text-lg font-bold text-ink-950">ผลงานจากเวิร์กชอปที่ผ่านการตรวจ</h2>
+                    <p class="text-xs text-ink-600">ชิ้นงานจริงพร้อมคำประเมินรับรองจากเมนเทอร์</p>
+                  </div>
+                </div>
+                <button type="button" onclick="navigateTo('workshops')" class="text-xs font-semibold text-blue-700 hover:underline">
+                  + เพิ่มผลงานใหม่
+                </button>
+              </div>
+
+              <div id="pfProjectsList" class="p-6 space-y-5 bg-white"></div>
+            </div>
+
+            <!-- Card B: เกียรติบัตรรับรองทักษะ (Verified Certificates) -->
+            <div class="surface-solid overflow-hidden">
+              <div class="px-6 py-4 bg-emerald-50/90 border-b border-slate-200 flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl btn-emerald flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="9" r="5" stroke="#FFFFFF" stroke-width="2"/>
+                    <path d="M9.8 9L11.3 10.5L14.2 7.5" stroke="#FEF08A" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M8.5 13.8L7.5 21L12 18.8L16.5 21L15.5 13.8" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+                <div>
+                  <h2 class="text-lg font-bold text-ink-950">เกียรติบัตรรับรองทักษะ (Verified Certificates)</h2>
+                  <p class="text-xs text-ink-600">คลิกที่การ์ดเพื่อดูเกียรติบัตรฉบับเต็มพร้อมรหัส QR ตรวจสอบ</p>
+                </div>
+              </div>
+
+              <div id="pfCertsList" class="p-6 grid sm:grid-cols-2 gap-4 bg-white"></div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN (5 COLS): SKILLS + RESUME SUMMARY + PARTNER OPPORTUNITIES -->
+          <div class="lg:col-span-5 space-y-6">
+
+            <!-- Card C: ทักษะที่ได้รับการรับรอง -->
+            <div class="surface-solid overflow-hidden">
+              <div class="px-6 py-4 bg-indigo-50/90 border-b border-slate-200 flex items-center gap-2.5">
+                <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M12 2.5L14.6 8.3L20.8 9.1L16.2 13.5L17.4 19.7L12 16.6L6.6 19.7L7.8 13.5L3.2 9.1L9.4 8.3L12 2.5Z" fill="#FEF08A"/></svg>
+                </span>
+                <div>
+                  <h2 class="text-lg font-bold text-ink-950">ทักษะที่ได้รับการรับรอง</h2>
+                  <p class="text-xs text-ink-600">อัปเดตอัตโนมัติจากเวิร์กชอปที่ผ่านการประเมิน</p>
+                </div>
+              </div>
+
+              <div class="p-6 space-y-5 bg-white">
+                <div id="pfSkillPills" class="flex flex-wrap gap-2"></div>
+                <div id="pfSkillBars" class="space-y-3.5 pt-4 border-t border-slate-100"></div>
+              </div>
+            </div>
+
+            <!-- Card D: สรุปเรซูเม่และประสบการณ์ -->
+            <div class="surface-solid overflow-hidden">
+              <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-xl bg-sky-100 text-blue-700 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                  </span>
+                  <div>
+                    <h2 class="text-lg font-bold text-ink-950">สรุปเรซูเม่และประสบการณ์</h2>
+                    <p class="text-xs text-ink-600">ข้อมูลพร้อมพิมพ์หรือส่งต่อให้สถานศึกษาและบริษัท</p>
+                  </div>
+                </div>
+              </div>
+
+              <div id="pfResumeSummary" class="p-6 space-y-4 bg-white"></div>
+            </div>
+
+            <!-- Card E: โอกาสจากบริษัทพาร์ทเนอร์ / ความพร้อมตามมุมมอง -->
+            <div class="surface-solid overflow-hidden">
+              <div id="pfRolePanelHeader" class="px-6 py-4 bg-rose-50/90 border-b border-slate-200 flex items-center gap-2.5"></div>
+              <div id="pfRolePanelBody" class="p-6 space-y-4 bg-white"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =================================================================
+       CLEAN MINIMALIST FOOTER (NO PARTNER LOGO STRIP)
+       ================================================================= -->
+  <footer class="mt-auto px-4 sm:px-6 lg:px-8 pb-6 pt-4">
+    <div class="max-w-7xl mx-auto surface-panel px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-600">
+      <div class="flex items-center gap-2.5">
+        <span class="font-en font-bold text-sm text-ink-950">Skill<span class="text-blue-600">bridge</span></span>
+        <span class="text-slate-300">|</span>
+        <span>ค้นหาสายอาชีพ ฝึกจริงจากเวิร์กชอป และสร้างผลงานที่พิสูจน์ได้</span>
+      </div>
+      <div class="flex items-center gap-4 font-semibold">
+        <button type="button" onclick="navigateTo('landing')" class="hover:text-blue-700 transition-colors">หน้าแรก</button>
+        <button type="button" onclick="navigateTo('quiz')" class="hover:text-blue-700 transition-colors">ค้นหาตัวตน</button>
+        <button type="button" onclick="navigateTo('workshops')" class="hover:text-blue-700 transition-colors">เวิร์กชอป</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =================================================================
+       DUOLINGO-STYLE FLOATING MASCOT WIDGET (STRICTLY LOGGED-IN ONLY)
+       ================================================================= -->
+  <div id="mascotWidget" class="hidden fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
+    <div id="mascotBubble" class="bg-white rounded-2xl border border-sky-200 shadow-panel-lg p-4 w-72 sm:w-80">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-500"></span>
+          เพื่อนคู่คิด Skillbridge
+        </span>
+        <button type="button" onclick="setMascotBubble(false)" class="p-1 rounded-lg text-ink-400 hover:text-ink-800 hover:bg-slate-100" aria-label="ปิดข้อความ">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p id="mascotText" class="text-xs sm:text-sm text-ink-800 leading-relaxed font-medium"></p>
+      <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+        <button type="button" onclick="nextMascotTip()" class="text-xs font-semibold text-ink-500 hover:text-blue-700">ข้อความถัดไป</button>
+        <button type="button" id="mascotActionBtn" class="text-xs font-bold text-blue-700 hover:underline">ไปต่อเลย</button>
+      </div>
+    </div>
+
+    <button type="button" onclick="toggleMascotBubble()" class="w-14 h-14 rounded-2xl bg-white border-2 border-sky-300 shadow-panel-lg hover:scale-105 transition-transform flex items-center justify-center relative" aria-label="เปิดข้อความแจ้งเตือน">
+      <svg class="w-10 h-10" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="21" fill="#E0F2FE"/>
+        <path d="M12 29C12 22 17.5 16 24 16C30.5 16 36 22 36 29C36 33.5 31 36 24 36C17 36 12 33.5 12 29Z" fill="#38BDF8"/>
+        <path d="M14 27C10 24 9 20 12 18C14 19 16 22 16 25" fill="#0284C7"/>
+        <path d="M34 27C38 24 39 20 36 18C34 19 32 22 32 25" fill="#0284C7"/>
+        <circle cx="20" cy="24" r="2.1" fill="#0F172A"/>
+        <circle cx="28" cy="24" r="2.1" fill="#0F172A"/>
+        <polygon points="24,25.5 21.5,28.5 26.5,28.5" fill="#F59E0B"/>
+        <circle cx="17" cy="27.5" r="2" fill="#FDA4AF" opacity="0.65"/>
+        <circle cx="31" cy="27.5" r="2" fill="#FDA4AF" opacity="0.65"/>
+      </svg>
+      <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+    </button>
+  </div>
+
+  <!-- =================================================================
+       MODAL 1: AUTH MODAL (SIGN UP / LOGIN + QUICK DEMO BUTTONS)
+       ================================================================= -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm" onclick="if(event.target===this) closeModal('authModal')">
+    <div class="bg-white rounded-[20px] border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="p-6 sm:p-7 space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h3 id="authHeading" class="text-xl font-bold text-ink-950">เริ่มต้นฟรีกับ Skillbridge</h3>
+            <p class="text-xs text-ink-600 mt-0.5">บันทึกความคืบหน้า สะสมเกียรติบัตร และสร้างพอร์ตโฟลิโอของคุณ</p>
+          </div>
+          <button type="button" onclick="closeModal('authModal')" class="p-2 rounded-xl text-ink-500 hover:bg-slate-100" aria-label="ปิด">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl gap-1">
+          <button type="button" id="authTabSignup" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-sm">สมัครสมาชิก</button>
+          <button type="button" id="authTabLogin" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-xs font-semibold text-ink-600">เข้าสู่ระบบ</button>
+        </div>
+
+        <form onsubmit="handleAuthForm(event)" class="space-y-4">
+          <div id="authSignupFields" class="space-y-3.5">
+            <div>
+              <label for="authNameInput" class="block text-xs font-bold text-ink-700 mb-1">ชื่อ - นามสกุล / ชื่อเล่น</label>
+              <input id="authNameInput" type="text" value="ต้นกล้า สุวรรณ (Tonkla)" class="field-control w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-ink-950" required />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-ink-700 mb-1.5">เลือกกลุ่มของคุณ</label>
+              <div class="space-y-2">
+                <label class="cursor-pointer block">
+                  <input type="radio" name="authRole" value="hs" class="peer sr-only" checked />
+                  <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50/70 transition-all">
+                    <p class="text-xs font-bold text-ink-950">นักเรียน ม.ปลาย / นอกระบบ</p>
+                    <p class="text-[11px] text-ink-600">สะสมเกียรติบัตรรับรองและผลงานจริงสำหรับยื่นพอร์ต</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer block">
+                  <input type="radio" name="authRole" value="uni" class="peer sr-only" />
+                  <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-indigo-500 peer-checked:bg-indigo-50/70 transition-all">
+                    <p class="text-xs font-bold text-ink-950">นักศึกษา / First Jobber</p>
+                    <p class="text-[11px] text-ink-600">โชว์ผลงานจริงเข้าตาบริษัทเพื่อรับงานฟรีแลนซ์หรือเข้าทำงาน</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer block">
+                  <input type="radio" name="authRole" value="general" class="peer sr-only" />
+                  <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-sky-500 peer-checked:bg-sky-50/70 transition-all">
+                    <p class="text-xs font-bold text-ink-950">บุคคลทั่วไปที่กำลังค้นหาเส้นทางใหม่</p>
+                    <p class="text-[11px] text-ink-600">ฝึกทักษะอาชีพจากเวิร์กชอปและสร้างพอร์ตออนไลน์</p>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="authEmailInput" class="block text-xs font-bold text-ink-700 mb-1">อีเมล</label>
+            <input id="authEmailInput" type="email" value="tonkla@skillbridge.th" class="field-control w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm text-ink-950" required />
+          </div>
+
+          <button type="submit" id="authSubmitBtn" class="w-full py-3.5 rounded-xl btn-primary text-sm font-semibold shadow-cta-blue">
+            สมัครสมาชิกและเริ่มต้น
+          </button>
+
+          <!-- Quick Demo Buttons -->
+          <div class="pt-3.5 border-t border-slate-200 space-y-2">
+            <p class="text-[11px] font-semibold text-ink-500 text-center">เข้าสู่ระบบทดลองใช้งานทันที:</p>
+            <div class="grid grid-cols-1 gap-2">
+              <button type="button" onclick="quickDemoLogin('hs')" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold transition-colors">
+                ทดลองใช้งานทันที: ม.ปลาย
+              </button>
+              <button type="button" onclick="quickDemoLogin('uni')" class="py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-semibold transition-colors">
+                ทดลองใช้งานทันที: นักศึกษา / First Jobber
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 2: CERTIFICATE VIEWER MODAL (WITH QR VERIFICATION)
+       ================================================================= -->
+  <div id="certModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm" onclick="if(event.target===this) closeModal('certModal')">
+    <div class="bg-white rounded-[20px] border border-slate-200 shadow-2xl w-full max-w-xl overflow-hidden">
+      <div class="p-6 sm:p-8 space-y-5">
+        <div class="flex items-center justify-between">
+          <span class="font-en text-xs font-bold uppercase tracking-wider text-blue-700">Skillbridge Verified Certificate</span>
+          <button type="button" onclick="closeModal('certModal')" class="p-2 rounded-xl text-ink-500 hover:bg-slate-100" aria-label="ปิด">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="cert-frame rounded-2xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-blue-200 pb-3">
+            <span class="font-en font-bold text-sm text-ink-950">SKILLBRIDGE</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Verified • TCAS &amp; Portfolio</span>
+          </div>
+          <div>
+            <p class="text-xs text-ink-600">ขอมอบเกียรติบัตรรับรองทักษะฉบับนี้ให้แก่</p>
+            <h4 id="cmOwner" class="text-2xl font-bold text-ink-950 mt-1"></h4>
+            <p class="text-xs text-ink-600 mt-2">ผ่านการฝึกปฏิบัติและส่งผลงานในเวิร์กชอป</p>
+            <p id="cmCourse" class="text-base font-bold text-blue-700 mt-0.5"></p>
+          </div>
+          <div class="pt-3 border-t border-blue-200 flex items-end justify-between gap-4">
+            <div class="text-xs space-y-0.5">
+              <p id="cmMentor" class="font-bold text-ink-950"></p>
+              <p id="cmCode" class="font-en font-semibold text-blue-700"></p>
+            </div>
+            <div class="bg-white p-1.5 rounded-lg border border-slate-200">
+              <svg class="w-12 h-12" viewBox="0 0 42 42" fill="none">
+                <rect width="42" height="42" fill="#FFFFFF"/>
+                <rect x="3" y="3" width="11" height="11" rx="2" stroke="#1E3A8A" stroke-width="2.4"/>
+                <rect x="6.5" y="6.5" width="4" height="4" fill="#2563EB"/>
+                <rect x="28" y="3" width="11" height="11" rx="2" stroke="#1E3A8A" stroke-width="2.4"/>
+                <rect x="31.5" y="6.5" width="4" height="4" fill="#2563EB"/>
+                <rect x="3" y="28" width="11" height="11" rx="2" stroke="#1E3A8A" stroke-width="2.4"/>
+                <rect x="6.5" y="31.5" width="4" height="4" fill="#2563EB"/>
+                <rect x="18" y="18" width="6" height="6" rx="1" fill="#0EA5E9"/>
+                <rect x="28" y="28" width="10" height="10" rx="2" fill="#4F46E5" opacity="0.85"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5">
+          <button type="button" onclick="closeModal('certModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-ink-700 text-xs font-semibold">ปิดหน้าต่าง</button>
+          <button type="button" onclick="showToast('ดาวน์โหลดเกียรติบัตร PDF เรียบร้อยแล้ว'); closeModal('certModal');" class="px-5 py-2.5 rounded-xl btn-primary text-xs font-semibold shadow-cta-blue">ดาวน์โหลดไฟล์ PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       MODAL 3: RESUME PDF PREVIEW MODAL
+       ================================================================= -->
+  <div id="resumeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm" onclick="if(event.target===this) closeModal('resumeModal')">
+    <div class="bg-white rounded-[20px] border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div class="p-6 sm:p-8 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-4">
+          <span class="font-en text-xs font-bold uppercase tracking-wider text-blue-700">Skillbridge One-Page Digital Resume</span>
+          <button type="button" onclick="closeModal('resumeModal')" class="p-2 rounded-xl text-ink-500 hover:bg-slate-100" aria-label="ปิด">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 id="rmOwner" class="text-2xl font-bold text-ink-950">ต้นกล้า สุวรรณ (Tonkla)</h3>
+            <p id="rmSubtitle" class="text-sm font-semibold text-blue-700">นักออกแบบประสบการณ์สายละมุน • เชียงใหม่</p>
+            <p class="font-en text-xs text-ink-500 mt-1">tonkla@skillbridge.th • skillbridge.th/u/tonkla-cnx</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold self-start">
+            Skillbridge Verified
+          </span>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="font-en font-bold text-xs uppercase tracking-wider text-ink-950">Verified Projects</p>
+            <ul id="rmProjectList" class="space-y-1.5 text-ink-700"></ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <p class="font-en font-bold text-xs uppercase tracking-wider text-ink-950">Core Skills</p>
+            <ul id="rmSkillList" class="space-y-1.5 text-ink-700"></ul>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5">
+          <button type="button" onclick="closeModal('resumeModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-ink-700 text-xs font-semibold">ปิด</button>
+          <button type="button" onclick="window.print()" class="px-5 py-2.5 rounded-xl btn-primary text-xs font-semibold shadow-cta-blue">พิมพ์ / ดาวน์โหลด PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       CUSTOM TOAST MESSAGE BAR (NO alert() OR confirm())
+       ================================================================= -->
+  <div id="toastBar" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+    <div class="bg-ink-950 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-3 text-sm font-medium max-w-md">
+      <span class="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
+        <svg class="w-3.5 h-3.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+      </span>
+      <span id="toastText">เรียบร้อยแล้ว</span>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       COMPLETE SELF-CONTAINED INTERACTIVE APPLICATION SCRIPT
+       ================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------------------------------------------------------------
+         1. APPLICATION STATE (STRICTLY LOGGED OUT BY DEFAULT)
+         --------------------------------------------------------------- */
+      const state = {
+        view: 'landing',
+        isLoggedIn: false,
+        authMode: 'signup',
+        userRole: 'hs', // 'hs' | 'uni' | 'general'
+        userName: 'ต้นกล้า สุวรรณ (Tonkla)',
+        streak: 5,
+        xp: 340,
+        discoveryMode: 'quiz',
+        quizStep: 0,
+        quizSelected: [null, null, null],
+        quizTexts: ['', '', ''],
+        archetypeKey: 'creator', // 'creator' | 'builder' | 'weaver'
+        wsFilters: { track: 'all', format: 'all', price: 'all', search: '' },
+        activeWorkshopId: 'ws-uxui',
+        uploadedFileName: '',
+        pendingSubmitAfterAuth: false,
+        mascotIndex: 0,
+        countdownSec: (4 * 86400) + (12 * 3600) + 25
+      };
+
+      /* ---------------------------------------------------------------
+         2. 3 CUSTOM SVG CHARACTER ARCHETYPES + REAL CAREER PHOTOGRAPHS
+         --------------------------------------------------------------- */
+      const ARCHETYPES = {
+        creator: {
+          name: 'นักออกแบบประสบการณ์สายละมุน',
+          en: 'The Empathetic Creator',
+          track: 'design',
+          summary: 'คุณมีสายตาที่ละเอียดอ่อน เข้าใจความรู้สึกของผู้คน และเปลี่ยนเรื่องซับซ้อนให้เป็นงานออกแบบที่สะอาด สวยงาม และใช้งานง่าย',
+          strengths: ['จัดองค์ประกอบและคู่สีลงตัว', 'เข้าใจมุมมองผู้ใช้งาน', 'ใส่ใจรายละเอียดทุกจุด'],
+          skills: [
+            { label: 'ความคิดสร้างสรรค์และการออกแบบภาพ', pct: 94, grad: 'linear-gradient(90deg, #2563EB, #7C3AED)' },
+            { label: 'การเข้าใจผู้ใช้งานและจัดลำดับข้อมูล', pct: 90, grad: 'linear-gradient(90deg, #0284C7, #38BDF8)' },
+            { label: 'การวางแผนงานและส่งมอบตรงเวลา', pct: 87, grad: 'linear-gradient(90deg, #059669, #10B981)' }
+          ],
+          careers: [
+            {
+              title: 'UX/UI Designer',
+              track: 'design',
+              badge: 'Remote ได้',
+              img: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/DBEAFE/1E3A8A?text=UX+UI'
+            },
+            {
+              title: 'Brand & Visual Designer',
+              track: 'design',
+              badge: 'งานฟรีแลนซ์เยอะ',
+              img: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31630?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/EDE9FE/4338CA?text=Brand+Design'
+            },
+            {
+              title: 'Web Interface Designer',
+              track: 'tech',
+              badge: 'ต่อยอดสายเทค',
+              img: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/E0F2FE/0369A1?text=Web+UI'
+            }
+          ],
+          svg: `
+            <svg class="w-full h-full" viewBox="0 0 160 160" fill="none">
+              <circle cx="80" cy="80" r="68" fill="#EFF6FF"/>
+              <circle cx="122" cy="38" r="7" fill="#DDD6FE"/>
+              <circle cx="34" cy="48" r="5" fill="#BAE6FD"/>
+              <path d="M36 142C41 114 57 102 80 102C103 102 119 114 124 142" fill="#2563EB"/>
+              <circle cx="80" cy="68" r="34" fill="#1E1B4B"/>
+              <path d="M52 68C52 51 64 40 80 40C96 40 108 51 108 68V78C108 93 96 104 80 104C64 104 52 93 52 78V68Z" fill="#FFEDD5" stroke="#1E293B" stroke-width="2.3"/>
+              <path d="M50 65C56 51 67 45 80 45C93 45 104 51 110 65C100 58 90 56 80 56C70 56 60 58 50 65Z" fill="#1E1B4B"/>
+              <ellipse cx="83" cy="38" rx="26" ry="10" fill="#6366F1" stroke="#312E81" stroke-width="2"/>
+              <rect x="60" y="68" width="16" height="12" rx="5" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+              <rect x="84" y="68" width="16" height="12" rx="5" fill="#FFFFFF" stroke="#2563EB" stroke-width="2"/>
+              <line x1="76" y1="74" x2="84" y2="74" stroke="#2563EB" stroke-width="2"/>
+              <circle cx="68" cy="74" r="2.2" fill="#0F172A"/>
+              <circle cx="92" cy="74" r="2.2" fill="#0F172A"/>
+              <path d="M74 88C77.5 91.5 82.5 91.5 86 88" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M114 96L132 76" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round"/>
+              <circle cx="133" cy="75" r="3.5" fill="#FDE047"/>
+            </svg>`
+        },
+        builder: {
+          name: 'นักพัฒนาและแก้ปัญหาสายลุย',
+          en: 'The Hands-on Builder',
+          track: 'tech',
+          summary: 'คุณสนุกกับการลงมือแก้ปัญหา สร้างเครื่องมือ หรือปั้นชิ้นงานที่ใช้งานได้จริง ทั้งโลกโค้ดดิ้งและงานคราฟต์ที่จับต้องได้',
+          strengths: ['คิดเป็นระบบและแก้โจทย์ไว', 'ลงมือทำจริงไม่กลัวลองผิดลองถูก', 'ต่อยอดผลงานสู่ธุรกิจได้'],
+          skills: [
+            { label: 'การคิดเชิงระบบและการลงมือปฏิบัติ', pct: 95, grad: 'linear-gradient(90deg, #0284C7, #2563EB)' },
+            { label: 'การพัฒนาเครื่องมือและผลงานใช้งานจริง', pct: 91, grad: 'linear-gradient(90deg, #059669, #10B981)' },
+            { label: 'การจัดการต้นทุนและวางแผนขั้นตอน', pct: 86, grad: 'linear-gradient(90deg, #4F46E5, #7C3AED)' }
+          ],
+          careers: [
+            {
+              title: 'Frontend Web Developer',
+              track: 'tech',
+              badge: 'ตลาดต้องการสูง',
+              img: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/E0F2FE/0369A1?text=Web+Dev'
+            },
+            {
+              title: 'Specialty Coffee & Barista',
+              track: 'craft',
+              badge: 'ลงมือทำจริง',
+              img: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/FEF3C7/92400E?text=Barista'
+            },
+            {
+              title: 'No-Code & Digital Builder',
+              track: 'tech',
+              badge: 'รับงาน SME ไว',
+              img: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/DBEAFE/1E3A8A?text=Digital+Builder'
+            }
+          ],
+          svg: `
+            <svg class="w-full h-full" viewBox="0 0 160 160" fill="none">
+              <circle cx="80" cy="80" r="68" fill="#F0F9FF"/>
+              <rect x="20" y="34" width="34" height="22" rx="7" fill="#FFFFFF" stroke="#0EA5E9" stroke-width="2"/>
+              <path d="M32 42L28 45L32 48M42 42L46 45L42 48" stroke="#0284C7" stroke-width="2" stroke-linecap="round"/>
+              <path d="M36 142C41 114 57 102 80 102C103 102 119 114 124 142" fill="#1E3A8A"/>
+              <path d="M68 102L80 120L92 102" fill="#38BDF8"/>
+              <path d="M52 68C52 50 64 38 80 38C96 38 108 50 108 68V78C108 93 96 104 80 104C64 104 52 93 52 78V68Z" fill="#FFEDD5" stroke="#1E293B" stroke-width="2.3"/>
+              <path d="M50 62C52 44 64 34 80 34C96 34 108 44 110 62C102 53 92 49 80 49C68 49 58 53 50 62Z" fill="#0F172A"/>
+              <path d="M46 74V66C46 47 61 32 80 32C99 32 114 47 114 66V74" stroke="#0EA5E9" stroke-width="4.5" stroke-linecap="round"/>
+              <rect x="40" y="66" width="11" height="20" rx="5.5" fill="#0284C7"/>
+              <rect x="109" y="66" width="11" height="20" rx="5.5" fill="#0284C7"/>
+              <circle cx="69" cy="74" r="2.4" fill="#0F172A"/>
+              <circle cx="91" cy="74" r="2.4" fill="#0F172A"/>
+              <path d="M73 88C77 91 83 91 87 88" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>`
+        },
+        weaver: {
+          name: 'นักเล่าเรื่องและสร้างสรรค์แบรนด์',
+          en: 'The Story Weaver',
+          track: 'marketing',
+          summary: 'คุณมีเสน่ห์ในการสื่อสาร มองเห็นมุมเล่าเรื่องที่อบอุ่นน่าติดตาม และสามารถปั้นคอนเทนต์หรือแบรนด์ท้องถิ่นให้คนจดจำได้ดี',
+          strengths: ['เล่าเรื่องผ่านวิดีโอและภาพเก่ง', 'เข้าใจความต้องการของกลุ่มเป้าหมาย', 'สร้างแรงบันดาลใจให้แบรนด์'],
+          skills: [
+            { label: 'การเล่าเรื่องด้วยวิดีโอและคอนเทนต์', pct: 95, grad: 'linear-gradient(90deg, #4F46E5, #7C3AED)' },
+            { label: 'การวางแผนสื่อสารและกลยุทธ์การตลาด', pct: 89, grad: 'linear-gradient(90deg, #E11D48, #F59E0B)' },
+            { label: 'การถ่ายทำและตัดต่อด้วยสมาร์ตโฟน', pct: 88, grad: 'linear-gradient(90deg, #0284C7, #0EA5E9)' }
+          ],
+          careers: [
+            {
+              title: 'Short Video Creator',
+              track: 'marketing',
+              badge: 'เริ่มรับงานไว',
+              img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/EDE9FE/5B21B6?text=Video+Creator'
+            },
+            {
+              title: 'Digital Marketing Planner',
+              track: 'marketing',
+              badge: 'งานประจำเยอะ',
+              img: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/FCE7F3/9D174D?text=Marketing'
+            },
+            {
+              title: 'Craft Brand Storyteller',
+              track: 'craft',
+              badge: 'สร้างแบรนด์เอง',
+              img: 'https://images.unsplash.com/photo-1459411552884-841db9b3cc2a?auto=format&fit=crop&w=900&q=80',
+              fallback: 'https://placehold.co/600x400/ECFDF5/047857?text=Craft+Brand'
+            }
+          ],
+          svg: `
+            <svg class="w-full h-full" viewBox="0 0 160 160" fill="none">
+              <circle cx="80" cy="80" r="68" fill="#EEF2FF"/>
+              <path d="M124 34L126.5 40.5L133 43L126.5 45.5L124 52L121.5 45.5L115 43L121.5 40.5L124 34Z" fill="#6366F1"/>
+              <path d="M36 142C41 114 57 102 80 102C103 102 119 114 124 142" fill="#4F46E5"/>
+              <circle cx="80" cy="64" r="33" fill="#312E81"/>
+              <path d="M52 68C52 51 64 40 80 40C96 40 108 51 108 68V78C108 93 96 104 80 104C64 104 52 93 52 78V68Z" fill="#FFEDD5" stroke="#1E293B" stroke-width="2.3"/>
+              <path d="M51 64C60 60 69 53 76 44C84 53 96 59 110 60C106 44 95 36 80 36C64 36 53 47 51 64Z" fill="#312E81"/>
+              <circle cx="69" cy="75" r="2.4" fill="#0F172A"/>
+              <circle cx="91" cy="75" r="2.4" fill="#0F172A"/>
+              <path d="M72 87C76.5 92 83.5 92 88 87" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M114 94L134 84V104L114 94Z" fill="#F43F5E" stroke="#1E293B" stroke-width="2"/>
+            </svg>`
+        }
+      };
+
+      /* ---------------------------------------------------------------
+         3. DIRECT CAREER TRACKS (REAL PHOTOS)
+         --------------------------------------------------------------- */
+      const DIRECT_TRACKS = [
+        {
+          track: 'design',
+          arch: 'creator',
+          title: 'UX/UI & ดีไซน์',
+          badge: 'Remote & สตูดิโอ',
+          desc: 'ออกแบบแอป เว็บไซต์ โปสเตอร์ และภาพลักษณ์แบรนด์ให้สวยงามใช้งานง่าย',
+          img: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x360/DBEAFE/1E3A8A?text=UX+UI+Design'
+        },
+        {
+          track: 'tech',
+          arch: 'builder',
+          title: 'โค้ดดิ้ง & เว็บไซต์',
+          badge: 'ตลาดต้องการสูง',
+          desc: 'ฝึกสร้างเว็บไซต์ พัฒนาเครื่องมือดิจิทัล และระบบออนไลน์ที่ใช้งานได้จริง',
+          img: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x360/E0F2FE/0369A1?text=Web+Dev'
+        },
+        {
+          track: 'marketing',
+          arch: 'weaver',
+          title: 'คอนเทนต์และการตลาด',
+          badge: 'รับงานฟรีแลนซ์ไว',
+          desc: 'ถ่ายทำและตัดต่อคลิปสั้น วางแผนคอนเทนต์ และเล่าเรื่องแบรนด์ให้น่าจดจำ',
+          img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x360/EDE9FE/5B21B6?text=Content+Marketing'
+        },
+        {
+          track: 'craft',
+          arch: 'builder',
+          title: 'บาริสต้าและงานคราฟต์',
+          badge: 'ออนไซต์ เชียงใหม่',
+          desc: 'เรียนรู้กาแฟพิเศษ ศิลปะการชง งานทำมือ และการวางต้นทุนร้านเล็ก',
+          img: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x360/FEF3C7/92400E?text=Barista+Craft'
+        }
+      ];
+
+      /* ---------------------------------------------------------------
+         4. 3 SANRIO-VIBE SCENARIOS WITH REAL ATMOSPHERIC PHOTOS
+         --------------------------------------------------------------- */
+      const SCENARIOS = [
+        {
+          tag: 'บรรยากาศ: นิทรรศการเล็กๆ ในคาเฟ่วันฝนพรำ',
+          img: 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1000&q=80',
+          fallback: 'https://placehold.co/900x450/DBEAFE/1E3A8A?text=Cafe+Exhibition',
+          question: 'วันหยุดฝนตกปรอยๆ เพื่อนชวนไปจัดนิทรรศการเล็กๆ ในคาเฟ่บรรยากาศอบอุ่น คุณจะอาสาดูแลหน้าที่ไหนเป็นอันดับแรก?',
+          choices: [
+            { label: 'ออกแบบโปสเตอร์ ป้ายนำทาง และคุมโทนสีมุมถ่ายรูปให้ดูละมุน', arch: 'creator' },
+            { label: 'ทำหน้าเว็บลงทะเบียน QR Code และวางระบบคิวหน้างานให้ลื่นไหล', arch: 'builder' },
+            { label: 'ถ่ายคลิปสั้นเล่าเบื้องหลังงานและชวนผู้คนเข้ามาแลกเปลี่ยนเรื่องราว', arch: 'weaver' },
+            { label: 'คิดสูตรเครื่องดื่มพิเศษประจำงานและลงมือชงเสิร์ฟอย่างพิถีพิถัน', arch: 'builder' }
+          ],
+          chips: [
+            'ชอบจัดมุมสวยๆ ให้คนเดินเข้ามาแล้วรู้สึกสบายตา',
+            'อยากวางระบบเช็กอินง่ายๆ ไม่ให้หน้างานวุ่นวาย',
+            'อยากทำคลิปสั้นชวนเพื่อนๆ มาร่วมงาน'
+          ]
+        },
+        {
+          tag: 'บรรยากาศ: บูธงานคราฟต์ในตลาดนัดสร้างสรรค์',
+          img: 'https://images.unsplash.com/photo-1459411552884-841db9b3cc2a?auto=format&fit=crop&w=1000&q=80',
+          fallback: 'https://placehold.co/900x450/ECFDF5/047857?text=Craft+Market',
+          question: 'ร้านงานทำมือเล็กๆ อยากให้คนรุ่นใหม่รู้จักมากขึ้น ถ้าคุณมีเวลาช่วยเต็มๆ 1 วัน คุณอยากลองลงมือทำอะไร?',
+          choices: [
+            { label: 'ออกแบบฉลากสินค้าและจัดองค์ประกอบภาพถ่ายใหม่ให้ดูทันสมัยขึ้น', arch: 'creator' },
+            { label: 'สร้างเว็บแคตตาล็อกสินค้าพร้อมปุ่มสั่งซื้อออนไลน์ใช้งานง่าย', arch: 'builder' },
+            { label: 'สัมภาษณ์เจ้าของร้านแล้วตัดต่อคลิป 60 วินาทีเล่าเรื่องเบื้องหลัง', arch: 'weaver' },
+            { label: 'จัดเวิร์กชอปหน้าร้านให้ลูกค้าได้ลองลงมือปั้นหรือทำชิ้นงานเอง', arch: 'builder' }
+          ],
+          chips: [
+            'อยากช่วยปรับแพ็กเกจจิ้งให้ดูน่าซื้อขึ้น',
+            'อยากช่วยเล่าเรื่องราวความตั้งใจของคนทำ',
+            'อยากทำหน้าเว็บให้ลูกค้ากดดูราคาและสั่งได้สะดวก'
+          ]
+        },
+        {
+          tag: 'บรรยากาศ: โต๊ะทำงานสร้างสรรค์ในสตูดิโอแสงธรรมชาติ',
+          img: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1000&q=80',
+          fallback: 'https://placehold.co/900x450/EEF2FF/4338CA?text=Creative+Studio',
+          question: 'ช่วงเวลาที่คุณจดจ่อกับสิ่งตรงหน้าจนลืมเวลา มักจะเป็นกิจกรรมแบบไหนที่ทำให้คุณรู้สึกภูมิใจที่สุด?',
+          choices: [
+            { label: 'ตอนจัดวางหน้าจอ เลือกฟอนต์และคู่สีจนผลงานออกมาสวยลงตัว', arch: 'creator' },
+            { label: 'ตอนต่อจิ๊กซอว์แก้โจทย์ เขียนโค้ด หรือสร้างชิ้นงานจนใช้ได้จริง', arch: 'builder' },
+            { label: 'ตอนวางโครงเรื่อง ตัดต่อวิดีโอ หรือคิดแคมเปญให้คนแชร์ต่อ', arch: 'weaver' },
+            { label: 'ตอนได้ลงมือชง ทดลองสูตร หรือประดิษฐ์ของทำมือด้วยตัวเอง', arch: 'builder' }
+          ],
+          chips: [
+            'ภูมิใจเวลาเห็นงานที่ออกแบบช่วยให้คนอื่นใช้งานง่ายขึ้น',
+            'สนุกกับการแก้ปัญหาทีละขั้นจนระบบทำงานสำเร็จ',
+            'มีความสุขเวลาเรื่องที่เล่าทำให้คนดูยิ้มหรืออยากลองทำตาม'
+          ]
+        }
+      ];
+
+      /* ---------------------------------------------------------------
+         5. 6 WORKSHOPS (ONLINE/ONSITE, FREE/PAID, TIME-BOUND, REAL PHOTOS)
+         --------------------------------------------------------------- */
+      const WORKSHOPS = [
+        {
+          id: 'ws-uxui',
+          title: 'ออกแบบ UX/UI แอปคาเฟ่และร้านท้องถิ่น',
+          track: 'design',
+          format: 'online',
+          formatLabel: 'ออนไลน์ Online',
+          location: 'เรียนออนไลน์ + เมนเทอร์ตรวจงานรายบุคคล',
+          priceType: 'free',
+          priceLabel: 'เรียนฟรี',
+          days: 7,
+          mentor: 'พี่กานต์ วัฒนากูล (Senior UX Designer)',
+          img: 'https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=900&q=80',
+          refImg: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/DBEAFE/1E3A8A?text=UX+UI',
+          summary: 'ปูพื้นฐาน Figma จนออกแบบหน้าจอแอปสั่งเครื่องดื่ม 3 หน้าจอได้จริง พร้อมทำ Prototype กดโต้ตอบส่งเข้าพอร์ต',
+          briefTitle: 'ออกแบบหน้าจอแอปสั่งกาแฟ "Skyline Brew" จำนวน 3 หน้าจอ',
+          briefDesc: 'ประกอบด้วยหน้าเมนูแนะนำ หน้าปรับระดับความหวานและท็อปปิ้ง และหน้าติดตามสถานะคำสั่งซื้อ เน้นความอ่านง่ายบนมือถือ',
+          lessons: [
+            { title: 'บทที่ 1: ทำความเข้าใจหลัก UX/UI และเครื่องมือ Figma', time: '20 นาที', done: true },
+            { title: 'บทที่ 2: การจัดวาง Layout คู่สี และฟอนต์ภาษาไทยให้อ่านง่าย', time: '25 นาที', done: true },
+            { title: 'บทที่ 3: สร้างปุ่ม การ์ดเมนู และเชื่อม Prototype', time: '30 นาที', done: false },
+            { title: 'บทที่ 4: สรุปแนวคิดการออกแบบและส่งผลงานจบเวิร์กชอป', time: '15 นาที', done: false }
+          ]
+        },
+        {
+          id: 'ws-barista',
+          title: 'Barista & Specialty Coffee เชียงใหม่',
+          track: 'craft',
+          format: 'onsite',
+          formatLabel: 'ออนไซต์ เชียงใหม่',
+          location: 'สตูดิโอกาแฟ ย่านนิมมาน เชียงใหม่',
+          priceType: 'paid',
+          priceLabel: '฿290',
+          days: 7,
+          mentor: 'พี่ต่อ ธีรภัทร (Head Roaster)',
+          img: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=900&q=80',
+          refImg: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/FEF3C7/92400E?text=Barista+CNX',
+          summary: 'เรียนรู้เมล็ดกาแฟดอย เทคนิคการสกัดเอสเปรสโซ สตีมนม คิดเมนูซิกเนเจอร์ และวางต้นทุนต่อแก้วอย่างมืออาชีพ',
+          briefTitle: 'รังสรรค์เมนูเครื่องดื่มซิกเนเจอร์ 1 แก้ว พร้อมตารางคำนวณต้นทุน',
+          briefDesc: 'ถ่ายภาพเมนูเครื่องดื่มที่ออกแบบเอง พร้อมระบุอัตราส่วนวัตถุดิบ ต้นทุนต่อแก้ว และแนวคิดการตั้งราคาขาย',
+          lessons: [
+            { title: 'บทที่ 1: รู้จักเมล็ดกาแฟพิเศษและระดับการคั่ว', time: '30 นาที', done: true },
+            { title: 'บทที่ 2: ฝึกสกัด Espresso และควบคุมรสชาติให้คงที่', time: '45 นาที', done: false },
+            { title: 'บทที่ 3: ออกแบบเมนูซิกเนเจอร์ด้วยวัตถุดิบท้องถิ่น', time: '40 นาที', done: false },
+            { title: 'บทที่ 4: สรุปต้นทุนและส่งผลงานประเมิน', time: '25 นาที', done: false }
+          ]
+        },
+        {
+          id: 'ws-content',
+          title: 'Short Video Storytelling เล่าเรื่องแบรนด์ด้วยมือถือ',
+          track: 'marketing',
+          format: 'onsite',
+          formatLabel: 'ออนไซต์ เชียงใหม่',
+          location: 'ครีเอทีฟสเปซ ย่านช้างม่อย เชียงใหม่',
+          priceType: 'free',
+          priceLabel: 'เรียนฟรี',
+          days: 7,
+          mentor: 'พี่แป้ง นลินี (Creative Director)',
+          img: 'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=900&q=80',
+          refImg: 'https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/EDE9FE/5B21B6?text=Short+Video',
+          summary: 'วางโครงเรื่อง ถ่ายภาพด้วยแสงธรรมชาติ และตัดต่อวิดีโอสั้น 60 วินาทีให้หยุดสายตาคนดูตั้งแต่ 3 วินาทีแรก',
+          briefTitle: 'ผลิตคลิปสั้น 60 วินาที เล่าเรื่องมุมโปรดหรือร้านงานคราฟต์',
+          briefDesc: 'เปิดคลิปด้วย Hook ที่น่าสนใจ ตัดต่อจังหวะกระชับ พร้อมซับไตเติลอ่านง่ายและเสียงประกอบลงตัว',
+          lessons: [
+            { title: 'บทที่ 1: โครงสร้างการเล่าเรื่องและ Hook 3 วินาทีแรก', time: '25 นาที', done: true },
+            { title: 'บทที่ 2: เทคนิคจัดแสงและมุมกล้องด้วยสมาร์ตโฟน', time: '30 นาที', done: false },
+            { title: 'บทที่ 3: ตัดต่อจังหวะภาพและวางซับไตเติล', time: '30 นาที', done: false },
+            { title: 'บทที่ 4: ส่งคลิปผลงานเพื่อรับฟีดแบ็กจากเมนเทอร์', time: '20 นาที', done: false }
+          ]
+        },
+        {
+          id: 'ws-webdev',
+          title: 'Web Dev Starter สร้างเว็บพอร์ตโฟลิโอส่วนตัว',
+          track: 'tech',
+          format: 'online',
+          formatLabel: 'ออนไลน์ Online',
+          location: 'เรียนออนไลน์ + เซสชันตรวจโค้ดกับพี่ Dev',
+          priceType: 'paid',
+          priceLabel: '฿450',
+          days: 14,
+          mentor: 'พี่บอส พงศกร (Lead Frontend Engineer)',
+          img: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=900&q=80',
+          refImg: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/E0F2FE/0369A1?text=Web+Dev',
+          summary: 'ฝึกเขียน HTML, CSS และ JavaScript สร้างหน้าเว็บแนะนำตัวและแสดงผลงานที่รองรับทุกขนาดหน้าจอ',
+          briefTitle: 'พัฒนาเว็บไซต์พอร์ตโฟลิโอส่วนตัว 1 หน้าเต็ม',
+          briefDesc: 'ประกอบด้วยส่วนแนะนำตัว การ์ดแสดงผลงานอย่างน้อย 3 ชิ้น และช่องทางติดต่อที่เปิดดูสวยทั้งมือถือและคอมพิวเตอร์',
+          lessons: [
+            { title: 'บทที่ 1: โครงสร้าง HTML และการจัดวางด้วย Flexbox / Grid', time: '35 นาที', done: true },
+            { title: 'บทที่ 2: ออกแบบสไตล์ให้ทันสมัยและรองรับหน้าจอมือถือ', time: '40 นาที', done: false },
+            { title: 'บทที่ 3: เพิ่มความโต้ตอบด้วย JavaScript เบื้องต้น', time: '35 นาที', done: false },
+            { title: 'บทที่ 4: นำเว็บไซต์ขึ้นออนไลน์เพื่อส่งลิงก์ตรวจงาน', time: '20 นาที', done: false }
+          ]
+        },
+        {
+          id: 'ws-brand',
+          title: 'Brand Visual & โปสเตอร์โปรโมตธุรกิจสร้างสรรค์',
+          track: 'design',
+          format: 'onsite',
+          formatLabel: 'ออนไซต์ เชียงใหม่',
+          location: 'สตูดิโอออกแบบ ย่านวัดเกต เชียงใหม่',
+          priceType: 'free',
+          priceLabel: 'เรียนฟรี',
+          days: 7,
+          mentor: 'พี่แพรว พิมพ์ชนก (Art Director)',
+          img: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31630?auto=format&fit=crop&w=900&q=80',
+          refImg: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/DBEAFE/1E40AF?text=Brand+Visual',
+          summary: 'ฝึกจัดลำดับสายตา เลือกจับคู่ฟอนต์ไทย และออกแบบชุดโปสเตอร์โปรโมตให้แบรนด์เล็กดูน่าเชื่อถือโดดเด่น',
+          briefTitle: 'ออกแบบชุดโปสเตอร์และฉลากสินค้า 1 แคมเปญ',
+          briefDesc: 'นำเสนอคู่สี ฟอนต์ และโปสเตอร์ขนาดโซเชียลมีเดียที่สื่อสารจุดเด่นของสินค้าได้ชัดเจนใน 3 วินาที',
+          lessons: [
+            { title: 'บทที่ 1: การจัดลำดับความสำคัญของข้อความและภาพ', time: '25 นาที', done: true },
+            { title: 'บทที่ 2: เทคนิคเลือกคู่สีและฟอนต์ไทยให้ตรงบุคลิกแบรนด์', time: '25 นาที', done: false },
+            { title: 'บทที่ 3: ลงมือออกแบบโปสเตอร์โปรโมตจริง', time: '40 นาที', done: false },
+            { title: 'บทที่ 4: ส่งออกไฟล์และรับคำแนะนำรายบุคคล', time: '20 นาที', done: false }
+          ]
+        },
+        {
+          id: 'ws-marketing',
+          title: 'Digital Marketing วางแผนคอนเทนต์และปั้นยอดขาย',
+          track: 'marketing',
+          format: 'online',
+          formatLabel: 'ออนไลน์ Online',
+          location: 'เรียนออนไลน์ + เคสจริงจากร้านค้าออนไลน์',
+          priceType: 'paid',
+          priceLabel: '฿290',
+          days: 14,
+          mentor: 'พี่ภูมิ ชัยวัฒน์ (Growth Strategist)',
+          img: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=900&q=80',
+          refImg: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/FCE7F3/9D174D?text=Marketing',
+          summary: 'วิเคราะห์กลุ่มลูกค้า วางปฏิทินคอนเทนต์ 14 วัน และอ่านค่าสถิติเบื้องต้นเพื่อปรับปรุงแคมเปญให้เห็นผลจริง',
+          briefTitle: 'วางแผนแคมเปญสื่อสารและปฏิทินคอนเทนต์ 14 วัน',
+          briefDesc: 'กำหนดกลุ่มเป้าหมาย ข้อความหลัก ช่องทางโพสต์ และตัวชี้วัดผลลัพธ์ของแคมเปญพร้อมตัวอย่างโพสต์ 3 ชิ้น',
+          lessons: [
+            { title: 'บทที่ 1: วิเคราะห์ลูกค้าและจุดขายที่แตกต่างของสินค้า', time: '30 นาที', done: true },
+            { title: 'บทที่ 2: การเขียนแคปชันและการวางปฏิทินคอนเทนต์', time: '30 นาที', done: false },
+            { title: 'บทที่ 3: อ่านตัวเลขสถิติเพื่อพัฒนาคอนเทนต์ให้ดีขึ้น', time: '35 นาที', done: false },
+            { title: 'บทที่ 4: สรุปแผนแคมเปญและส่งผลงานรับรอง', time: '20 นาที', done: false }
+          ]
+        }
+      ];
+
+      /* ---------------------------------------------------------------
+         6. PORTFOLIO DATA (PROJECTS, CERTIFICATES, OFFERS)
+         --------------------------------------------------------------- */
+      const PORTFOLIO_PROJECTS = [
+        {
+          title: 'ออกแบบ UX/UI แอปสั่งกาแฟ Skyline Brew',
+          tag: 'UX/UI Design',
+          score: 'คะแนน 96/100 • ผ่านดีเยี่ยม',
+          img: 'https://images.unsplash.com/photo-1586717791821-3f44a563fa4c?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/DBEAFE/1E3A8A?text=UX+UI',
+          feedback: 'ลำดับหน้าจอชัดเจน อ่านง่ายบนมือถือ และเลือกคู่สีได้สะอาดตามาก เหมาะสำหรับยื่นพอร์ตหรือต่อยอดรับงานจริง'
+        },
+        {
+          title: 'ชุดโปสเตอร์และฉลากผลิตภัณฑ์งานคราฟต์',
+          tag: 'Brand Visual',
+          score: 'คะแนน 92/100 • ออนไซต์ เชียงใหม่',
+          img: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/EDE9FE/4338CA?text=Brand',
+          feedback: 'จัดวางฟอนต์ไทยได้สมดุล สื่อสารจุดเด่นสินค้าได้ชัดเจนและพร้อมนำไปพิมพ์ใช้งานได้ทันที'
+        },
+        {
+          title: 'วิดีโอสั้น 60 วินาที เล่าเรื่องร้านกาแฟชุมชน',
+          tag: 'Short Video',
+          score: 'คะแนน 94/100 • ผลงานแนะนำ',
+          img: 'https://images.unsplash.com/photo-1516321497487-e288fb19713f?auto=format&fit=crop&w=900&q=80',
+          fallback: 'https://placehold.co/600x400/FEF3C7/92400E?text=Video',
+          feedback: 'เปิดคลิปน่าสนใจ จังหวะตัดต่อลื่นไหลและเล่าเรื่องได้อย่างอบอุ่นเป็นธรรมชาติ'
+        }
+      ];
+
+      const PORTFOLIO_CERTS = [
+        {
+          title: 'ออกแบบ UX/UI แอปคาเฟ่และร้านท้องถิ่น',
+          mentor: 'พี่กานต์ วัฒนากูล',
+          code: 'SB-2026-8412',
+          badge: 'Verified • ยื่นพอร์ต TCAS'
+        },
+        {
+          title: 'Brand Visual & โปสเตอร์โปรโมตธุรกิจสร้างสรรค์',
+          mentor: 'พี่แพรว พิมพ์ชนก',
+          code: 'SB-2026-7930',
+          badge: 'Verified • ออนไซต์ เชียงใหม่'
+        }
+      ];
+
+      const RECRUITER_OFFERS = [
+        {
+          id: 'offer-1',
+          company: 'Northern Pixel Studio',
+          type: 'งานฟรีแลนซ์ • ฿14,000',
+          date: 'วันนี้',
+          message: 'ทีมออกแบบประทับใจผลงาน UX/UI แอปกาแฟของคุณมาก สนใจเชิญร่วมออกแบบหน้าเว็บแคมเปญ 2 สัปดาห์ (ทำงานแบบ Remote ได้)',
+          status: 'pending'
+        },
+        {
+          id: 'offer-2',
+          company: 'NorthCraft Digital Co.',
+          type: 'ฝึกงาน / งานประจำ',
+          date: 'เมื่อวาน',
+          message: 'เห็นความสม่ำเสมอในการส่งงานและคุณภาพงานดีไซน์ในพอร์ตโฟลิโอ สนใจนัดสัมภาษณ์ออนไลน์สำหรับตำแหน่ง Junior UI Designer ครับ',
+          status: 'pending'
+        }
+      ];
+
+      const MASCOT_TIPS = [
+        {
+          text: 'เหลือเวลาอีก 4 วัน 12 ชั่วโมง สำหรับการส่งผลงานเวิร์กชอปออกแบบ UX/UI มาลุยต่ออีกนิดเดียวนะ!',
+          label: 'ไปที่ห้องเรียน',
+          action: function () { openWorkshop('ws-uxui'); }
+        },
+        {
+          text: 'แวะติ๊กเช็กลิสต์บทเรียนเพิ่มอีก 1 บทวันนี้ เพื่อรับ +25 XP และรักษาสถิติ 5 วันติดกันเถอะ',
+          label: 'เช็กบทเรียน',
+          action: function () { navigateTo('workspace'); }
+        },
+        {
+          text: 'Northern Pixel Studio เข้าชมผลงานในพอร์ตโฟลิโอของคุณและส่งคำเชิญพูดคุยไว้แล้ว!',
+          label: 'เปิดพอร์ตโฟลิโอ',
+          action: function () { navigateTo('portfolio'); setPortfolioRole('uni'); }
+        }
+      ];
+
+      /* ---------------------------------------------------------------
+         7. NAVIGATION & AUTH STATE SYNCHRONIZATION
+         --------------------------------------------------------------- */
+      function navigateTo(viewId) {
+        state.view = viewId;
+        document.querySelectorAll('.spa-view').forEach(function (el) {
+          el.classList.remove('active');
+        });
+        const activeEl = document.getElementById('view-' + viewId);
+        if (activeEl) activeEl.classList.add('active');
+
+        document.querySelectorAll('.nav-link').forEach(function (btn) {
+          const isCurrent =
+            btn.dataset.nav === viewId ||
+            (btn.dataset.nav === 'quiz' && viewId === 'result');
+          btn.className = isCurrent
+            ? 'nav-link px-4 py-2 rounded-xl text-sm font-bold bg-sky-100 text-blue-800 transition-colors'
+            : 'nav-link px-4 py-2 rounded-xl text-sm font-semibold text-ink-700 hover:text-ink-950 hover:bg-slate-100 transition-colors';
+        });
+
+        if (viewId === 'landing') renderLandingWorkshops();
+        if (viewId === 'quiz') renderDiscoveryView();
+        if (viewId === 'result') renderResultView();
+        if (viewId === 'workshops') renderWorkshopMarketplace();
+        if (viewId === 'workspace') renderWorkspaceView();
+        if (viewId === 'portfolio') renderPortfolioView();
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      window.navigateTo = navigateTo;
+
+      function syncAuthUI() {
+        const guest = document.getElementById('guestControls');
+        const member = document.getElementById('memberControls');
+        const navWs = document.getElementById('navWorkspace');
+        const navPf = document.getElementById('navPortfolio');
+        const mobWs = document.getElementById('mobWorkspace');
+        const mobPf = document.getElementById('mobPortfolio');
+        const mobOut = document.getElementById('mobLogout');
+        const mascot = document.getElementById('mascotWidget');
+
+        const arch = ARCHETYPES[state.archetypeKey] || ARCHETYPES.creator;
+        const shortName = (state.userName || 'ต้นกล้า').split(' ')[0];
+
+        if (state.isLoggedIn) {
+          guest.classList.add('hidden');
+          member.classList.remove('hidden');
+          member.classList.add('flex');
+
+          navWs.classList.remove('hidden');
+          navPf.classList.remove('hidden');
+          mobWs.classList.remove('hidden');
+          mobPf.classList.remove('hidden');
+          mobOut.classList.remove('hidden');
+          mascot.classList.remove('hidden');
+
+          document.getElementById('navStreakText').textContent = state.streak + ' วันติด';
+          document.getElementById('navXpText').textContent = state.xp + ' XP';
+          document.getElementById('navUserName').textContent = shortName;
+          document.getElementById('navAvatarMini').innerHTML = arch.svg;
+          renderMascotTip();
+        } else {
+          guest.classList.remove('hidden');
+          member.classList.add('hidden');
+          member.classList.remove('flex');
+
+          navWs.classList.add('hidden');
+          navPf.classList.add('hidden');
+          mobWs.classList.add('hidden');
+          mobPf.classList.add('hidden');
+          mobOut.classList.add('hidden');
+          mascot.classList.add('hidden');
+          closeNotifications();
+        }
+      }
+
+      function toggleMobileMenu() {
+        document.getElementById('mobileMenu').classList.toggle('hidden');
+      }
+      window.toggleMobileMenu = toggleMobileMenu;
+
+      /* ---------------------------------------------------------------
+         8. AUTH MODAL & QUICK DEMO LOGINS
+         --------------------------------------------------------------- */
+      function openAuthModal(mode) {
+        switchAuthMode(mode || 'signup');
+        document.getElementById('authModal').classList.remove('hidden');
+      }
+      window.openAuthModal = openAuthModal;
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      }
+      window.closeModal = closeModal;
+
+      function switchAuthMode(mode) {
+        state.authMode = mode;
+        const tSign = document.getElementById('authTabSignup');
+        const tLog = document.getElementById('authTabLogin');
+        const fields = document.getElementById('authSignupFields');
+        const heading = document.getElementById('authHeading');
+        const btn = document.getElementById('authSubmitBtn');
+
+        if (mode === 'signup') {
+          tSign.className = 'py-2 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-sm';
+          tLog.className = 'py-2 rounded-lg text-xs font-semibold text-ink-600';
+          fields.classList.remove('hidden');
+          heading.textContent = 'เริ่มต้นฟรีกับ Skillbridge';
+          btn.textContent = 'สมัครสมาชิกและเริ่มต้น';
+        } else {
+          tLog.className = 'py-2 rounded-lg text-xs font-semibold bg-white text-blue-700 shadow-sm';
+          tSign.className = 'py-2 rounded-lg text-xs font-semibold text-ink-600';
+          fields.classList.add('hidden');
+          heading.textContent = 'เข้าสู่ระบบ Skillbridge';
+          btn.textContent = 'เข้าสู่ระบบ';
+        }
+      }
+      window.switchAuthMode = switchAuthMode;
+
+      function completeLogin(role, name) {
+        state.isLoggedIn = true;
+        state.userRole = role || 'hs';
+        if (name) state.userName = name;
+
+        closeModal('authModal');
+        syncAuthUI();
+
+        if (state.pendingSubmitAfterAuth) {
+          state.pendingSubmitAfterAuth = false;
+          finalizeProjectSubmission();
+          return;
+        }
+
+        const roleLabel =
+          state.userRole === 'hs' ? 'มุมมอง ม.ปลาย' :
+          state.userRole === 'uni' ? 'มุมมอง นักศึกษา / First Jobber' : 'มุมมอง บุคคลทั่วไป';
+
+        showToast('เข้าสู่ระบบสำเร็จ (' + roleLabel + ')');
+        if (state.view === 'portfolio') renderPortfolioView();
+      }
+
+      function handleAuthForm(e) {
+        e.preventDefault();
+        let role = state.userRole;
+        let name = state.userName;
+        if (state.authMode === 'signup') {
+          const val = document.getElementById('authNameInput').value.trim();
+          if (val) name = val;
+          const radio = document.querySelector('input[name="authRole"]:checked');
+          if (radio) role = radio.value;
+        }
+        completeLogin(role, name);
+      }
+      window.handleAuthForm = handleAuthForm;
+
+      function quickDemoLogin(role) {
+        const demoName = role === 'hs' ? 'ต้นกล้า สุวรรณ (Tonkla)' : 'ต้นกล้า สุวรรณ (Tonkla)';
+        completeLogin(role, demoName);
+      }
+      window.quickDemoLogin = quickDemoLogin;
+
+      function logoutUser() {
+        state.isLoggedIn = false;
+        syncAuthUI();
+        if (state.view === 'workspace' || state.view === 'portfolio') {
+          navigateTo('landing');
+        }
+        showToast('ออกจากระบบเรียบร้อยแล้ว');
+      }
+      window.logoutUser = logoutUser;
+
+      /* ---------------------------------------------------------------
+         9. VIEW 2: SELF-DISCOVERY QUIZ & DIRECT PICKER
+         --------------------------------------------------------------- */
+      function openDiscovery(mode) {
+        state.discoveryMode = mode || 'quiz';
+        if (mode === 'quiz') {
+          state.quizStep = 0;
+          document.getElementById('quizActiveCard').classList.remove('hidden');
+          document.getElementById('quizAnalyzingBox').classList.add('hidden');
+        }
+        navigateTo('quiz');
+      }
+      window.openDiscovery = openDiscovery;
+
+      function setDiscoveryMode(mode) {
+        state.discoveryMode = mode;
+        renderDiscoveryView();
+      }
+      window.setDiscoveryMode = setDiscoveryMode;
+
+      function renderDiscoveryView() {
+        const bQuiz = document.getElementById('quizTabScenario');
+        const bDirect = document.getElementById('quizTabDirect');
+        const wQuiz = document.getElementById('quizScenarioWrapper');
+        const wDirect = document.getElementById('quizDirectWrapper');
+
+        if (state.discoveryMode === 'quiz') {
+          bQuiz.className = 'px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all btn-primary shadow-sm';
+          bDirect.className = 'px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-ink-600 hover:text-ink-950';
+          wQuiz.classList.remove('hidden');
+          wDirect.classList.add('hidden');
+          renderQuizStep();
+        } else {
+          bDirect.className = 'px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all btn-primary shadow-sm';
+          bQuiz.className = 'px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-ink-600 hover:text-ink-950';
+          wDirect.classList.remove('hidden');
+          wQuiz.classList.add('hidden');
+          renderDirectTracks();
+        }
+      }
+
+      function renderQuizStep() {
+        const step = state.quizStep;
+        const sc = SCENARIOS[step];
+        const pct = Math.round(((step + 1) / SCENARIOS.length) * 100);
+
+        document.getElementById('quizStepLabel').textContent = 'สถานการณ์ที่ ' + (step + 1) + ' จาก ' + SCENARIOS.length;
+        document.getElementById('quizStepPct').textContent = pct + '%';
+        document.getElementById('quizStepBar').style.width = pct + '%';
+
+        const img = document.getElementById('quizScenePhoto');
+        img.src = sc.img;
+        img.onerror = function () { img.src = sc.fallback; };
+        document.getElementById('quizSceneTag').textContent = sc.tag;
+        document.getElementById('quizQuestionTitle').textContent = sc.question;
+
+        const chosen = state.quizSelected[step];
+        document.getElementById('quizChoicesBox').innerHTML = sc.choices.map(function (c, i) {
+          const active = chosen === i;
+          const cardCls = active
+            ? 'border-blue-600 bg-sky-50 ring-2 ring-blue-200'
+            : 'border-slate-200 bg-white hover:border-blue-400 hover:bg-sky-50/40';
+          const circleCls = active
+            ? 'bg-blue-600 border-blue-600 text-white'
+            : 'bg-white border-slate-300 text-transparent';
+
+          return '<button type="button" onclick="pickQuizChoice(' + i + ')" class="text-left p-4 rounded-xl border-2 transition-all flex items-start gap-3 ' + cardCls + '">' +
+            '<span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ' + circleCls + '">' +
+              '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' +
+            '</span>' +
+            '<span class="text-xs sm:text-sm font-medium text-ink-900 leading-relaxed">' + escapeHtml(c.label) + '</span>' +
+          '</button>';
+        }).join('');
+
+        document.getElementById('quizFreeText').value = state.quizTexts[step] || '';
+        document.getElementById('quizChipsBox').innerHTML = sc.chips.map(function (chip, cIdx) {
+          return '<button type="button" onclick="appendPromptChip(' + cIdx + ')" class="px-3 py-1.5 rounded-full bg-white border border-indigo-200 hover:border-indigo-500 hover:bg-indigo-50 text-xs font-medium text-indigo-800 transition-colors">+ ' + escapeHtml(chip) + '</button>';
+        }).join('');
+
+        document.getElementById('quizPrevBtn').disabled = step === 0;
+        document.getElementById('quizNextBtnLabel').textContent =
+          step === SCENARIOS.length - 1 ? 'วิเคราะห์ตัวตนของฉัน' : 'สถานการณ์ถัดไป';
+      }
+
+      function pickQuizChoice(idx) {
+        state.quizSelected[state.quizStep] = idx;
+        renderQuizStep();
+      }
+      window.pickQuizChoice = pickQuizChoice;
+
+      function handleFreeTextInput() {
+        state.quizTexts[state.quizStep] = document.getElementById('quizFreeText').value;
+      }
+      window.handleFreeTextInput = handleFreeTextInput;
+
+      function appendPromptChip(idx) {
+        const chip = SCENARIOS[state.quizStep].chips[idx];
+        const ta = document.getElementById('quizFreeText');
+        const cur = ta.value.trim();
+        if (!cur) ta.value = chip;
+        else if (cur.indexOf(chip) === -1) ta.value = cur + ' และ' + chip;
+        state.quizTexts[state.quizStep] = ta.value;
+        ta.focus();
+      }
+      window.appendPromptChip = appendPromptChip;
+
+      function prevQuizStep() {
+        if (state.quizStep > 0) {
+          state.quizStep--;
+          renderQuizStep();
+        }
+      }
+      window.prevQuizStep = prevQuizStep;
+
+      function nextQuizStep() {
+        state.quizTexts[state.quizStep] = document.getElementById('quizFreeText').value.trim();
+        if (state.quizStep < SCENARIOS.length - 1) {
+          state.quizStep++;
+          renderQuizStep();
+        } else {
+          analyzeQuizAnswers();
+        }
+      }
+      window.nextQuizStep = nextQuizStep;
+
+      function analyzeQuizAnswers() {
+        document.getElementById('quizActiveCard').classList.add('hidden');
+        document.getElementById('quizAnalyzingBox').classList.remove('hidden');
+
+        setTimeout(function () {
+          const tally = { creator: 1, builder: 0, weaver: 0 };
+          state.quizSelected.forEach(function (cIdx, sIdx) {
+            if (cIdx !== null && SCENARIOS[sIdx].choices[cIdx]) {
+              const a = SCENARIOS[sIdx].choices[cIdx].arch;
+              tally[a] = (tally[a] || 0) + 2;
+            }
+          });
+
+          const textAll = state.quizTexts.join(' ').toLowerCase();
+          if (/ออกแบบ|โปสเตอร์|สี|ภาพ|ฉลาก|แพ็กเกจ|หน้าจอ|สวย|ui|ux|figma/i.test(textAll)) tally.creator += 3;
+          if (/เว็บ|โค้ด|ระบบ|คิว|qr|กาแฟ|ชง|ปั้น|ทำมือ|สูตร|แก้ปัญหา|code|web/i.test(textAll)) tally.builder += 3;
+          if (/คลิป|วิดีโอ|เล่าเรื่อง|ตัดต่อ|แคมเปญ|แชร์|สัมภาษณ์|การตลาด|video|content/i.test(textAll)) tally.weaver += 3;
+
+          let best = 'creator';
+          Object.keys(tally).forEach(function (k) {
+            if (tally[k] > tally[best]) best = k;
+          });
+          state.archetypeKey = best;
+
+          if (state.isLoggedIn) awardXp(50, 'วิเคราะห์ตัวตนสำเร็จ! ได้รับ +50 XP');
+          else showToast('วิเคราะห์ผลลัพธ์ตัวตนเรียบร้อยแล้ว');
+
+          document.getElementById('quizActiveCard').classList.remove('hidden');
+          document.getElementById('quizAnalyzingBox').classList.add('hidden');
+          syncAuthUI();
+          navigateTo('result');
+        }, 1100);
+      }
+
+      function renderDirectTracks() {
+        document.getElementById('directTracksGrid').innerHTML = DIRECT_TRACKS.map(function (t) {
+          return '<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-panel hover:-translate-y-1 transition-all flex flex-col">' +
+            '<div class="h-40 relative bg-slate-100">' +
+              '<img src="' + t.img + '" alt="' + escapeHtml(t.title) + '" class="w-full h-full object-cover" onerror="this.src=\'' + t.fallback + '\'" />' +
+              '<span class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-white text-blue-800 text-xs font-semibold shadow-sm">' + t.badge + '</span>' +
+            '</div>' +
+            '<div class="p-5 flex-1 flex flex-col justify-between gap-4">' +
+              '<div>' +
+                '<h3 class="text-lg font-bold text-ink-950">' + t.title + '</h3>' +
+                '<p class="text-xs sm:text-sm text-ink-600 mt-1 leading-relaxed">' + t.desc + '</p>' +
+              '</div>' +
+              '<button type="button" onclick="selectCareerTrack(\'' + t.track + '\', \'' + t.arch + '\', \'' + escapeHtml(t.title) + '\')" class="w-full py-2.5 rounded-xl btn-primary text-xs sm:text-sm font-semibold shadow-sm">เลือกสายอาชีพนี้</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function selectCareerTrack(track, arch, label) {
+        state.archetypeKey = arch;
+        state.wsFilters.track = track;
+        syncAuthUI();
+        showToast('คัดเวิร์กชอปสาย "' + label + '" ให้คุณแล้ว');
+        navigateTo('workshops');
+      }
+      window.selectCareerTrack = selectCareerTrack;
+
+      /* ---------------------------------------------------------------
+         10. VIEW 3: RESULT & CHARACTER REVEAL
+         --------------------------------------------------------------- */
+      function renderResultView() {
+        const arch = ARCHETYPES[state.archetypeKey] || ARCHETYPES.creator;
+        document.getElementById('resArchEn').textContent = arch.en;
+        document.getElementById('resArchName').textContent = arch.name;
+        document.getElementById('resArchSummary').textContent = arch.summary;
+        document.getElementById('resArchSvg').innerHTML = arch.svg;
+
+        const typed = state.quizTexts.filter(function (s) { return s && s.trim().length > 0; });
+        const quote = typed.length > 0
+          ? typed[0].slice(0, 110) + (typed[0].length > 110 ? '...' : '')
+          : 'ชอบเรียนรู้จากการลงมือทำจริงและอยากสร้างผลงานที่ต่อยอดสู่สายอาชีพได้';
+
+        document.getElementById('resReflectionQuote').innerHTML =
+          'จากแนวคิดที่คุณเล่าว่า <strong class="text-indigo-950">"' + escapeHtml(quote) + '"</strong> สะท้อนพลังของ <strong>' + arch.name + '</strong> ที่เหมาะกับการฝึกผ่านเวิร์กชอปจริง';
+
+        document.getElementById('resStrengthTags').innerHTML = arch.strengths.map(function (st) {
+          return '<span class="px-3 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200 text-xs font-semibold">' + st + '</span>';
+        }).join('');
+
+        document.getElementById('resSkillBars').innerHTML = arch.skills.map(function (sk) {
+          return '<div>' +
+            '<div class="flex justify-between text-xs sm:text-sm font-semibold mb-1.5">' +
+              '<span class="text-ink-900">' + sk.label + '</span>' +
+              '<span class="font-en font-bold text-blue-700">' + sk.pct + '%</span>' +
+            '</div>' +
+            '<div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">' +
+              '<div class="h-full rounded-full" style="width:' + sk.pct + '%; background:' + sk.grad + ';"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        document.getElementById('resCareersGrid').innerHTML = arch.careers.map(function (c) {
+          return '<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">' +
+            '<div class="h-28 relative bg-slate-100">' +
+              '<img src="' + c.img + '" alt="' + escapeHtml(c.title) + '" class="w-full h-full object-cover" onerror="this.src=\'' + c.fallback + '\'" />' +
+              '<span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-lg bg-white text-indigo-800 text-[10px] font-semibold shadow-sm">' + c.badge + '</span>' +
+            '</div>' +
+            '<div class="p-3.5 flex-1 flex flex-col justify-between gap-3">' +
+              '<h5 class="font-en font-bold text-sm text-ink-950">' + c.title + '</h5>' +
+              '<button type="button" onclick="openTrackWorkshops(\'' + c.track + '\')" class="w-full py-2 rounded-xl bg-sky-50 hover:bg-blue-600 text-blue-700 hover:text-white border border-sky-200 text-xs font-semibold transition-colors">ดูเวิร์กชอปสายนี้</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        document.getElementById('manualCareerGrid').innerHTML = DIRECT_TRACKS.map(function (t) {
+          return '<button type="button" onclick="selectCareerTrack(\'' + t.track + '\', \'' + t.arch + '\', \'' + escapeHtml(t.title) + '\')" class="text-left p-3.5 rounded-xl bg-white border border-slate-200 hover:border-blue-500 hover:bg-sky-50/50 transition-all flex items-center gap-3">' +
+            '<img src="' + t.img + '" alt="" class="w-12 h-12 rounded-lg object-cover shrink-0" onerror="this.src=\'' + t.fallback + '\'" />' +
+            '<div><p class="text-sm font-bold text-ink-950">' + t.title + '</p><p class="text-[11px] text-ink-500">' + t.badge + '</p></div>' +
+          '</button>';
+        }).join('');
+      }
+
+      function toggleManualCareerPicker() {
+        document.getElementById('manualCareerPicker').classList.toggle('hidden');
+      }
+      window.toggleManualCareerPicker = toggleManualCareerPicker;
+
+      function openTrackWorkshops(track) {
+        state.wsFilters.track = track || 'all';
+        navigateTo('workshops');
+      }
+      window.openTrackWorkshops = openTrackWorkshops;
+
+      function openRecommendedWorkshops() {
+        const arch = ARCHETYPES[state.archetypeKey] || ARCHETYPES.creator;
+        state.wsFilters.track = arch.track;
+        navigateTo('workshops');
+      }
+      window.openRecommendedWorkshops = openRecommendedWorkshops;
+
+      /* ---------------------------------------------------------------
+         11. VIEW 4: WORKSHOP MARKETPLACE
+         --------------------------------------------------------------- */
+      function buildWorkshopCard(w) {
+        const fmtCls = w.format === 'onsite'
+          ? 'bg-sky-50 text-sky-900 border-sky-200'
+          : 'bg-white text-indigo-800 border-indigo-200';
+        const priceCls = w.priceType === 'free'
+          ? 'bg-emerald-600 text-white border-emerald-600'
+          : 'bg-indigo-600 text-white border-indigo-600';
+
+        return '<article class="surface-solid overflow-hidden hover:shadow-panel-lg hover:-translate-y-1 transition-all flex flex-col">' +
+          '<div class="h-44 relative bg-slate-100 overflow-hidden">' +
+            '<img src="' + w.img + '" alt="' + escapeHtml(w.title) + '" class="w-full h-full object-cover" onerror="this.src=\'' + w.fallback + '\'" />' +
+            '<div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">' +
+              '<span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border shadow-sm ' + fmtCls + '">' + w.formatLabel + '</span>' +
+              '<span class="px-2.5 py-1 rounded-lg font-en text-[11px] font-bold border shadow-sm ' + priceCls + '">' + w.priceLabel + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="p-5 flex-1 flex flex-col justify-between space-y-4 bg-white">' +
+            '<div class="space-y-2.5">' +
+              '<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-200 text-xs font-semibold">' +
+                '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#EA580C" stroke-width="2.2"/><path d="M12 7.5V12L15 14" stroke="#C2410C" stroke-width="2.2" stroke-linecap="round"/></svg>' +
+                'ต้องเรียนและส่งงานภายใน ' + w.days + ' วัน' +
+              '</div>' +
+              '<h3 class="text-lg font-bold text-ink-950">' + w.title + '</h3>' +
+              '<p class="text-xs text-ink-600 flex items-center gap-1.5">' +
+                '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none"><path d="M12 2C8.1 2 5 5.1 5 9C5 14.2 12 22 12 22C12 22 19 14.2 19 9C19 5.1 15.9 2 12 2Z" fill="#0284C7"/><circle cx="12" cy="9" r="2.6" fill="#FFFFFF"/></svg>' +
+                w.location +
+              '</p>' +
+              '<p class="text-xs sm:text-sm text-ink-700 leading-relaxed">' + w.summary + '</p>' +
+            '</div>' +
+            '<div class="space-y-3 pt-3 border-t border-slate-100">' +
+              '<div class="flex flex-wrap gap-2 text-[11px] font-semibold">' +
+                '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">' +
+                  '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#10B981"/><path d="M8.5 12.2L10.8 14.5L15.5 9.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/></svg>' +
+                  'รับ Certificate' +
+                '</span>' +
+                '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200">' +
+                  '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="12" rx="2.5" fill="#F43F5E"/><path d="M9 7V5C9 3.9 9.9 3 11 3H13C14.1 3 15 3.9 15 5V7" stroke="#9F1239" stroke-width="2"/></svg>' +
+                  'บริษัทพาร์ทเนอร์เปิดรับสมัคร' +
+                '</span>' +
+              '</div>' +
+              '<button type="button" onclick="openWorkshop(\'' + w.id + '\')" class="w-full py-3 rounded-xl btn-primary text-sm font-semibold shadow-cta-blue">เริ่มเรียนเวิร์กชอป</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }
+
+      function renderLandingWorkshops() {
+        const el = document.getElementById('landingWorkshopGrid');
+        if (el) el.innerHTML = WORKSHOPS.slice(0, 3).map(buildWorkshopCard).join('');
+      }
+
+      function setWsFilter(type, value) {
+        state.wsFilters[type] = value;
+        renderWorkshopMarketplace();
+      }
+      window.setWsFilter = setWsFilter;
+
+      function onWsSearch(val) {
+        state.wsFilters.search = (val || '').trim().toLowerCase();
+        renderWorkshopMarketplace();
+      }
+      window.onWsSearch = onWsSearch;
+
+      function resetWsFilters() {
+        state.wsFilters = { track: 'all', format: 'all', price: 'all', search: '' };
+        const inp = document.getElementById('wsSearchInput');
+        if (inp) inp.value = '';
+        renderWorkshopMarketplace();
+      }
+      window.resetWsFilters = resetWsFilters;
+
+      function renderWorkshopMarketplace() {
+        document.querySelectorAll('.ws-track-btn').forEach(function (btn) {
+          const on = btn.dataset.wsTrack === state.wsFilters.track;
+          btn.className = on
+            ? 'ws-track-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all btn-primary shadow-sm'
+            : 'ws-track-btn px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all bg-slate-100 text-ink-700 hover:bg-slate-200';
+        });
+
+        document.querySelectorAll('.ws-format-btn').forEach(function (btn) {
+          const on = btn.dataset.wsFormat === state.wsFilters.format;
+          btn.className = on
+            ? 'ws-format-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-blue-700 shadow-sm'
+            : 'ws-format-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-950';
+        });
+
+        document.querySelectorAll('.ws-price-btn').forEach(function (btn) {
+          const on = btn.dataset.wsPrice === state.wsFilters.price;
+          btn.className = on
+            ? 'ws-price-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-emerald-700 shadow-sm'
+            : 'ws-price-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-950';
+        });
+
+        const list = WORKSHOPS.filter(function (w) {
+          const okT = state.wsFilters.track === 'all' || w.track === state.wsFilters.track;
+          const okF = state.wsFilters.format === 'all' || w.format === state.wsFilters.format;
+          const okP = state.wsFilters.price === 'all' || w.priceType === state.wsFilters.price;
+          const okS = !state.wsFilters.search ||
+            w.title.toLowerCase().indexOf(state.wsFilters.search) !== -1 ||
+            w.summary.toLowerCase().indexOf(state.wsFilters.search) !== -1;
+          return okT && okF && okP && okS;
+        });
+
+        document.getElementById('wsCountLabel').textContent = 'พบ ' + list.length + ' เวิร์กชอป';
+        const grid = document.getElementById('workshopGrid');
+
+        if (list.length === 0) {
+          grid.innerHTML = '<div class="col-span-full surface-panel p-10 text-center space-y-3">' +
+            '<p class="font-bold text-ink-950">ไม่พบเวิร์กชอปที่ตรงกับตัวกรองที่เลือก</p>' +
+            '<button type="button" onclick="resetWsFilters()" class="px-5 py-2.5 rounded-xl btn-primary text-xs font-semibold">แสดงเวิร์กชอปทั้งหมด</button>' +
+          '</div>';
+          return;
+        }
+        grid.innerHTML = list.map(buildWorkshopCard).join('');
+      }
+
+      /* ---------------------------------------------------------------
+         12. VIEW 5: LEARNING WORKSPACE & DUAL-TRACK SUBMISSION
+         --------------------------------------------------------------- */
+      function openWorkshop(id) {
+        state.activeWorkshopId = id;
+        state.uploadedFileName = '';
+        document.getElementById('dualTrackOutcome').classList.add('hidden');
+        navigateTo('workspace');
+      }
+      window.openWorkshop = openWorkshop;
+
+      function getCurrentWorkshop() {
+        return WORKSHOPS.find(function (w) { return w.id === state.activeWorkshopId; }) || WORKSHOPS[0];
+      }
+
+      function renderWorkspaceView() {
+        const w = getCurrentWorkshop();
+
+        const coverImg = document.getElementById('wsCoverPhoto');
+        coverImg.src = w.img;
+        coverImg.onerror = function () { coverImg.src = w.fallback; };
+
+        const briefImg = document.getElementById('wsBriefPhoto');
+        briefImg.src = w.refImg;
+        briefImg.onerror = function () { briefImg.src = w.fallback; };
+
+        const fmtCls = w.format === 'onsite' ? 'bg-sky-50 text-sky-900 border-sky-200' : 'bg-indigo-50 text-indigo-800 border-indigo-200';
+        const prcCls = w.priceType === 'free' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-indigo-50 text-indigo-800 border-indigo-200';
+
+        document.getElementById('wsMetaBadges').innerHTML =
+          '<span class="px-3 py-1 rounded-full text-xs font-semibold border ' + fmtCls + '">' + w.formatLabel + '</span>' +
+          '<span class="px-3 py-1 rounded-full font-en text-xs font-bold border ' + prcCls + '">' + w.priceLabel + '</span>' +
+          '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200">ส่งงานภายใน ' + w.days + ' วัน</span>';
+
+        document.getElementById('wsTitleHeading').textContent = w.title;
+        document.getElementById('wsDescText').textContent = w.summary;
+        document.getElementById('wsMentorName').textContent = w.mentor;
+        document.getElementById('wsLocationTag').textContent = w.location;
+
+        document.getElementById('wsBriefTitle').textContent = w.briefTitle;
+        document.getElementById('wsBriefDesc').textContent = w.briefDesc;
+        document.getElementById('subTitleInput').value = 'ผลงาน: ' + w.title;
+        document.getElementById('uploadFileLabel').textContent = state.uploadedFileName
+          ? 'แนบไฟล์แล้ว: ' + state.uploadedFileName
+          : 'คลิกเพื่อเลือกไฟล์จริง หรือลากไฟล์มาวางที่นี่';
+
+        renderLessonChecklist(w);
+      }
+
+      function renderLessonChecklist(w) {
+        const doneCount = w.lessons.filter(function (l) { return l.done; }).length;
+        const pct = Math.round((doneCount / w.lessons.length) * 100);
+        document.getElementById('wsProgressPct').textContent = pct + '%';
+        document.getElementById('wsProgressBar').style.width = pct + '%';
+
+        document.getElementById('wsLessonList').innerHTML = w.lessons.map(function (ls, i) {
+          const cls = ls.done
+            ? 'border-emerald-300 bg-emerald-50/60'
+            : 'border-slate-200 bg-white hover:border-blue-400';
+          return '<label class="flex items-center justify-between gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ' + cls + '">' +
+            '<div class="flex items-center gap-3">' +
+              '<input type="checkbox" ' + (ls.done ? 'checked' : '') + ' onchange="toggleLesson(' + i + ')" class="w-4 h-4 accent-blue-600 cursor-pointer shrink-0" />' +
+              '<span class="text-sm ' + (ls.done ? 'text-ink-950 font-semibold' : 'text-ink-700 font-medium') + '">' + ls.title + '</span>' +
+            '</div>' +
+            '<span class="text-xs font-semibold text-ink-500 shrink-0">' + ls.time + '</span>' +
+          '</label>';
+        }).join('');
+      }
+
+      function toggleLesson(i) {
+        const w = getCurrentWorkshop();
+        w.lessons[i].done = !w.lessons[i].done;
+        renderLessonChecklist(w);
+        if (w.lessons[i].done) {
+          if (state.isLoggedIn) awardXp(25, 'เรียนจบบทเรียน! ได้รับ +25 XP');
+          else showToast('บันทึกความคืบหน้าบทเรียนเรียบร้อยแล้ว');
+        }
+      }
+      window.toggleLesson = toggleLesson;
+
+      function attachSampleFile() {
+        state.uploadedFileName = 'Skillbridge_Final_Project.pdf (2.8 MB)';
+        document.getElementById('uploadFileLabel').textContent = 'แนบไฟล์แล้ว: ' + state.uploadedFileName;
+        showToast('จำลองแนบไฟล์ผลงานเรียบร้อยแล้ว');
+      }
+      window.attachSampleFile = attachSampleFile;
+
+      function onRealFileSelected(e) {
+        const file = e.target && e.target.files && e.target.files[0];
+        if (!file) return;
+        state.uploadedFileName = file.name;
+        document.getElementById('uploadFileLabel').textContent = 'แนบไฟล์แล้ว: ' + state.uploadedFileName;
+        showToast('แนบไฟล์ "' + file.name + '" เรียบร้อยแล้ว');
+      }
+      window.onRealFileSelected = onRealFileSelected;
+
+      function onDragOverZone(e) {
+        e.preventDefault();
+        document.getElementById('uploadDropzone').classList.add('border-blue-600', 'bg-sky-100/80');
+      }
+      window.onDragOverZone = onDragOverZone;
+
+      function onDragLeaveZone(e) {
+        e.preventDefault();
+        document.getElementById('uploadDropzone').classList.remove('border-blue-600', 'bg-sky-100/80');
+      }
+      window.onDragLeaveZone = onDragLeaveZone;
+
+      function onDropZoneFile(e) {
+        e.preventDefault();
+        document.getElementById('uploadDropzone').classList.remove('border-blue-600', 'bg-sky-100/80');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        state.uploadedFileName = file ? file.name : 'Skillbridge_Final_Project.pdf (2.8 MB)';
+        document.getElementById('uploadFileLabel').textContent = 'แนบไฟล์แล้ว: ' + state.uploadedFileName;
+        showToast('อัปโหลดไฟล์ "' + state.uploadedFileName + '" เรียบร้อยแล้ว');
+      }
+      window.onDropZoneFile = onDropZoneFile;
+
+      function submitWorkshopProject(e) {
+        e.preventDefault();
+        if (!state.isLoggedIn) {
+          state.pendingSubmitAfterAuth = true;
+          showToast('กรุณาเข้าสู่ระบบหรือกดปุ่มทดลองใช้งานทันที เพื่อบันทึกผลงานและออกเกียรติบัตร');
+          openAuthModal('signup');
+          return;
+        }
+        finalizeProjectSubmission();
+      }
+      window.submitWorkshopProject = submitWorkshopProject;
+
+      function finalizeProjectSubmission() {
+        const w = getCurrentWorkshop();
+        const title = document.getElementById('subTitleInput').value.trim() || w.title;
+
+        const exists = PORTFOLIO_PROJECTS.some(function (p) { return p.title === title; });
+        if (!exists) {
+          PORTFOLIO_PROJECTS.unshift({
+            title: title,
+            tag: w.formatLabel,
+            score: 'คะแนน 95/100 • เพิ่งผ่านการตรวจ',
+            img: w.refImg,
+            fallback: w.fallback,
+            feedback: 'ส่งผลงานครบถ้วนตรงตามกำหนดเวลา แนวคิดชัดเจนและนำไปใช้จริงในพอร์ตโฟลิโอได้อย่างยอดเยี่ยม'
+          });
+          PORTFOLIO_CERTS.unshift({
+            title: w.title,
+            mentor: w.mentor.split('(')[0].trim(),
+            code: 'SB-2026-9482',
+            badge: 'Verified • เพิ่งได้รับล่าสุด'
+          });
+        }
+
+        document.getElementById('outCertName').textContent = state.userName;
+        document.getElementById('outCertCourse').textContent = w.title;
+        document.getElementById('outCertMentor').textContent = w.mentor.split('(')[0].trim();
+
+        const panel = document.getElementById('dualTrackOutcome');
+        panel.classList.remove('hidden');
+        switchOutcomeTrack(state.userRole === 'uni' ? 'uni' : 'hs');
+        awardXp(100, 'ส่งงานผ่านการตรวจรับรอง! บันทึกเข้าพอร์ตและได้รับ +100 XP');
+        panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function switchOutcomeTrack(mode) {
+        const bHS = document.getElementById('trackBtnHS');
+        const bUni = document.getElementById('trackBtnUni');
+        const cHS = document.getElementById('outCardHS');
+        const cUni = document.getElementById('outCardUni');
+
+        if (mode === 'hs') {
+          bHS.className = 'px-4 py-2 rounded-lg text-xs font-semibold transition-all btn-emerald shadow-sm';
+          bUni.className = 'px-4 py-2 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-950';
+          cHS.classList.remove('hidden');
+          cUni.classList.add('hidden');
+        } else {
+          bUni.className = 'px-4 py-2 rounded-lg text-xs font-semibold transition-all btn-coral shadow-sm';
+          bHS.className = 'px-4 py-2 rounded-lg text-xs font-semibold transition-all text-ink-600 hover:text-ink-950';
+          cUni.classList.remove('hidden');
+          cHS.classList.add('hidden');
+        }
+      }
+      window.switchOutcomeTrack = switchOutcomeTrack;
+
+      function acceptWorkspaceRecruit() {
+        const btn = document.getElementById('wsRecruitAcceptBtn');
+        btn.textContent = 'ตอบรับการติดต่อเรียบร้อยแล้ว';
+        btn.disabled = true;
+        btn.className = 'flex-1 py-2.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-semibold';
+        if (RECRUITER_OFFERS[0]) RECRUITER_OFFERS[0].status = 'accepted';
+        showToast('ส่งคำตอบรับการติดต่อกับ Northern Pixel Studio เรียบร้อยแล้ว');
+      }
+      window.acceptWorkspaceRecruit = acceptWorkspaceRecruit;
+
+      /* ---------------------------------------------------------------
+         13. VIEW 6: PORTFOLIO & DIGITAL RESUME (ULTRA-HIGH CONTRAST)
+         --------------------------------------------------------------- */
+      function setPortfolioRole(role) {
+        state.userRole = role;
+        renderPortfolioView();
+      }
+      window.setPortfolioRole = setPortfolioRole;
+
+      function renderPortfolioView() {
+        const arch = ARCHETYPES[state.archetypeKey] || ARCHETYPES.creator;
+
+        // Profile Identity (Strictly inside solid #FFFFFF)
+        document.getElementById('pfAvatarBox').innerHTML = arch.svg;
+        document.getElementById('pfDisplayName').textContent = state.userName;
+        document.getElementById('pfArchetypeBadge').textContent = arch.name;
+
+        const statusMap = {
+          hs: 'กำลังเตรียมยื่นพอร์ตเข้ามหาวิทยาลัย (TCAS)',
+          uni: 'เปิดรับงานฟรีแลนซ์และโอกาสฝึกงาน / งานประจำ',
+          general: 'กำลังพัฒนาทักษะสายอาชีพและสร้างผลงานจริง'
+        };
+        document.getElementById('pfStatusPill').innerHTML =
+          '<span class="w-2 h-2 rounded-full bg-emerald-500"></span>' + statusMap[state.userRole];
+
+        document.getElementById('pfStatProjects').textContent = String(PORTFOLIO_PROJECTS.length);
+        document.getElementById('pfStatCerts').textContent = String(PORTFOLIO_CERTS.length);
+        document.getElementById('pfStatOffers').textContent = String(RECRUITER_OFFERS.length);
+
+        // Role Switcher Styling
+        document.querySelectorAll('.pf-role-btn').forEach(function (btn) {
+          const on = btn.dataset.pfRole === state.userRole;
+          btn.className = on
+            ? 'pf-role-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-all btn-primary shadow-sm'
+            : 'pf-role-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition-all text-ink-700 hover:text-ink-950';
+        });
+
+        // Left Card A: Workshop Projects Gallery (High-Contrast White Items)
+        document.getElementById('pfProjectsList').innerHTML = PORTFOLIO_PROJECTS.map(function (p) {
+          return '<article class="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden grid sm:grid-cols-12 hover:border-blue-300 transition-colors">' +
+            '<div class="sm:col-span-5 h-44 sm:h-auto relative bg-slate-200">' +
+              '<img src="' + p.img + '" alt="' + escapeHtml(p.title) + '" class="w-full h-full object-cover" onerror="this.src=\'' + p.fallback + '\'" />' +
+            '</div>' +
+            '<div class="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-3 bg-white">' +
+              '<div class="space-y-2">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-900 border border-sky-200 text-[11px] font-semibold">' + escapeHtml(p.tag) + '</span>' +
+                  '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold">' + escapeHtml(p.score) + '</span>' +
+                '</div>' +
+                '<h3 class="text-base font-bold text-ink-950">' + escapeHtml(p.title) + '</h3>' +
+              '</div>' +
+              '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-ink-700 leading-relaxed">' +
+                '<strong class="text-ink-950">ความเห็นเมนเทอร์:</strong> "' + escapeHtml(p.feedback) + '"' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+
+        // Left Card B: Verified Certificates
+        document.getElementById('pfCertsList').innerHTML = PORTFOLIO_CERTS.map(function (c, idx) {
+          return '<button type="button" onclick="openCertModal(' + idx + ')" class="text-left cert-frame rounded-2xl p-4 hover:shadow-panel transition-all flex flex-col justify-between gap-3">' +
+            '<div class="space-y-1.5">' +
+              '<span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[11px] font-semibold">' + escapeHtml(c.badge) + '</span>' +
+              '<h3 class="font-bold text-sm sm:text-base text-ink-950">' + escapeHtml(c.title) + '</h3>' +
+              '<p class="text-xs text-ink-600">ผู้รับรอง: ' + escapeHtml(c.mentor) + '</p>' +
+            '</div>' +
+            '<div class="pt-2.5 border-t border-blue-200 flex items-center justify-between text-xs">' +
+              '<span class="font-en font-bold text-blue-700">' + escapeHtml(c.code) + '</span>' +
+              '<span class="font-semibold text-blue-700">เปิดดูเกียรติบัตร</span>' +
+            '</div>' +
+          '</button>';
+        }).join('');
+
+        // Right Card C: Verified Skills + Progress Bars
+        const pills = ['UX/UI Design', 'Figma Prototyping', 'Brand Visual Layout', 'Short Video Storytelling', 'Responsive Web', 'ส่งงานตรงเวลา 100%'];
+        document.getElementById('pfSkillPills').innerHTML = pills.map(function (s) {
+          return '<span class="px-3 py-1.5 rounded-full bg-sky-50 text-blue-900 border border-sky-200 text-xs font-semibold">' + s + '</span>';
+        }).join('');
+
+        document.getElementById('pfSkillBars').innerHTML = arch.skills.map(function (sk) {
+          return '<div>' +
+            '<div class="flex justify-between text-xs font-semibold mb-1.5">' +
+              '<span class="text-ink-900">' + sk.label + '</span>' +
+              '<span class="font-en font-bold text-blue-700">' + sk.pct + '%</span>' +
+            '</div>' +
+            '<div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">' +
+              '<div class="h-full rounded-full" style="width:' + sk.pct + '%; background:' + sk.grad + ';"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        // Right Card D: Resume & Experience Summary
+        document.getElementById('pfResumeSummary').innerHTML =
+          '<div class="space-y-3 text-xs sm:text-sm">' +
+            '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">' +
+              '<p class="font-bold text-ink-950">สายอาชีพที่ถนัด</p>' +
+              '<p class="text-ink-700 mt-0.5">' + escapeHtml(arch.name) + ' (' + escapeHtml(arch.en) + ')</p>' +
+            '</div>' +
+            '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">' +
+              '<p class="font-bold text-ink-950">ประวัติการฝึกเวิร์กชอปจริง</p>' +
+              '<p class="text-ink-700 mt-0.5">ผ่านการตรวจผลงานจริงครบกำหนดเวลา ' + PORTFOLIO_PROJECTS.length + ' โปรเจกต์ พร้อมเกียรติบัตรรับรอง ' + PORTFOLIO_CERTS.length + ' ฉบับ</p>' +
+            '</div>' +
+            '<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">' +
+              '<p class="font-bold text-ink-950">ช่องทางติดต่อและพอร์ตออนไลน์</p>' +
+              '<p class="font-en text-blue-700 font-semibold mt-0.5">skillbridge.th/u/tonkla-cnx</p>' +
+            '</div>' +
+          '</div>';
+
+        // Right Card E: Adaptive Panel per Selected Role Mode
+        renderPortfolioRoleCard();
+      }
+
+      function renderPortfolioRoleCard() {
+        const head = document.getElementById('pfRolePanelHeader');
+        const body = document.getElementById('pfRolePanelBody');
+
+        if (state.userRole === 'hs') {
+          head.className = 'px-6 py-4 bg-emerald-50 border-b border-slate-200 flex items-center gap-2.5';
+          head.innerHTML =
+            '<span class="w-9 h-9 rounded-xl btn-emerald flex items-center justify-center shrink-0">' +
+              '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.1"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>' +
+            '</span>' +
+            '<div>' +
+              '<h2 class="text-lg font-bold text-ink-950">ความพร้อมยื่นพอร์ต TCAS (มุมมอง ม.ปลาย)</h2>' +
+              '<p class="text-xs text-ink-600">ตรวจสอบความครบถ้วนของเอกสารและผลงานก่อนยื่นสมัคร</p>' +
+            '</div>';
+
+          body.innerHTML =
+            '<div class="space-y-3">' +
+              '<div class="flex items-center justify-between p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs sm:text-sm">' +
+                '<span class="font-semibold text-ink-950">เกียรติบัตรรับรองพร้อม QR Code</span>' +
+                '<span class="font-bold text-emerald-700">พร้อมแล้ว (' + PORTFOLIO_CERTS.length + ' ใบ)</span>' +
+              '</div>' +
+              '<div class="flex items-center justify-between p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs sm:text-sm">' +
+                '<span class="font-semibold text-ink-950">ชิ้นงานจริงพร้อมความเห็นเมนเทอร์</span>' +
+                '<span class="font-bold text-emerald-700">ครบถ้วน (' + PORTFOLIO_PROJECTS.length + ' ชิ้น)</span>' +
+              '</div>' +
+              '<div class="flex items-center justify-between p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm">' +
+                '<span class="font-semibold text-ink-950">สรุปเรซูเม่หน้าเดียวสำหรับพิมพ์ PDF</span>' +
+                '<button type="button" onclick="openResumeModal()" class="font-bold text-blue-700 hover:underline">เปิดตัวอย่าง</button>' +
+              '</div>' +
+            '</div>';
+        } else if (state.userRole === 'uni') {
+          head.className = 'px-6 py-4 bg-rose-50 border-b border-slate-200 flex items-center gap-2.5';
+          head.innerHTML =
+            '<span class="w-9 h-9 rounded-xl btn-coral flex items-center justify-center shrink-0">' +
+              '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><rect x="3" y="7" width="18" height="12" rx="2.5" stroke="#FFFFFF" stroke-width="2"/><path d="M9 7V5C9 3.9 9.9 3 11 3H13C14.1 3 15 3.9 15 5V7" stroke="#FFFFFF" stroke-width="2"/></svg>' +
+            '</span>' +
+            '<div>' +
+              '<h2 class="text-lg font-bold text-ink-950">โอกาสจากบริษัทพาร์ทเนอร์ / ข้อเสนองาน</h2>' +
+              '<p class="text-xs text-ink-600">บริษัทที่เข้าชมผลงานและสนใจติดต่อร่วมงานกับคุณ</p>' +
+            '</div>';
+
+          body.innerHTML = RECRUITER_OFFERS.map(function (o) {
+            let controls = '';
+            if (o.status === 'accepted') {
+              controls = '<div class="py-2.5 px-4 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold text-center">ตอบรับสัมภาษณ์ / สนใจรับงานแล้ว</div>';
+            } else if (o.status === 'declined') {
+              controls = '<div class="py-2.5 px-4 rounded-xl bg-slate-100 text-ink-600 text-xs font-semibold text-center">ยังไม่สะดวกในรอบนี้</div>';
+            } else {
+              controls = '<div class="flex gap-2">' +
+                '<button type="button" onclick="respondRecruiterOffer(\'' + o.id + '\',\'accepted\')" class="flex-1 py-2.5 rounded-xl btn-coral text-xs font-semibold shadow-sm">ตอบรับสัมภาษณ์ / สนใจรับงาน</button>' +
+                '<button type="button" onclick="respondRecruiterOffer(\'' + o.id + '\',\'declined\')" class="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-ink-700 hover:bg-slate-50 text-xs font-semibold">ข้ามไปก่อน</button>' +
+              '</div>';
+            }
+
+            return '<div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-semibold">' + o.type + '</span>' +
+                '<span class="text-xs text-ink-500">' + o.date + '</span>' +
+              '</div>' +
+              '<h3 class="text-base font-bold text-ink-950">' + o.company + '</h3>' +
+              '<p class="text-xs sm:text-sm text-ink-700 leading-relaxed">"' + o.message + '"</p>' +
+              controls +
+            '</div>';
+          }).join('');
+        } else {
+          head.className = 'px-6 py-4 bg-sky-50 border-b border-slate-200 flex items-center gap-2.5';
+          head.innerHTML =
+            '<span class="w-9 h-9 rounded-xl btn-primary flex items-center justify-center shrink-0">' +
+              '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>' +
+            '</span>' +
+            '<div>' +
+              '<h2 class="text-lg font-bold text-ink-950">ความพร้อมสู่เส้นทางอาชีพ (มุมมอง บุคคลทั่วไป)</h2>' +
+              '<p class="text-xs text-ink-600">ติดตามความก้าวหน้าเพื่อเตรียมรับงานอิสระหรือสมัครงาน</p>' +
+            '</div>';
+
+          body.innerHTML =
+            '<div class="space-y-4">' +
+              '<div>' +
+                '<div class="flex justify-between text-xs font-semibold mb-1.5">' +
+                  '<span class="text-ink-900">ระดับความพร้อมพอร์ตโฟลิโอ</span>' +
+                  '<span class="font-en font-bold text-blue-700">85%</span>' +
+                '</div>' +
+                '<div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">' +
+                  '<div class="h-full rounded-full" style="width:85%; background:linear-gradient(90deg,#2563EB,#10B981);"></div>' +
+                '</div>' +
+              '</div>' +
+              '<p class="text-xs sm:text-sm text-ink-700 leading-relaxed">ทำเวิร์กชอปเพิ่มอีกเพียง 1 คอร์ส เพื่อปลดล็อกป้ายรับรองทักษะระดับพร้อมทำงานและเปิดการมองเห็นต่อบริษัทพาร์ทเนอร์</p>' +
+              '<button type="button" onclick="navigateTo(\'workshops\')" class="w-full py-3 rounded-xl btn-primary text-xs sm:text-sm font-semibold shadow-cta-blue">เลือกเวิร์กชอปถัดไป</button>' +
+            '</div>';
+        }
+      }
+
+      function respondRecruiterOffer(id, status) {
+        const item = RECRUITER_OFFERS.find(function (o) { return o.id === id; });
+        if (!item) return;
+        item.status = status;
+        renderPortfolioRoleCard();
+        if (status === 'accepted') showToast('ส่งคำตอบรับกับ ' + item.company + ' เรียบร้อยแล้ว');
+        else showToast('บันทึกสถานะข้อเสนอจาก ' + item.company + ' แล้ว');
+      }
+      window.respondRecruiterOffer = respondRecruiterOffer;
+
+      function openCertModal(idx) {
+        const c = PORTFOLIO_CERTS[idx];
+        if (!c) return;
+        document.getElementById('cmOwner').textContent = state.userName;
+        document.getElementById('cmCourse').textContent = c.title;
+        document.getElementById('cmMentor').textContent = 'ผู้รับรอง: ' + c.mentor;
+        document.getElementById('cmCode').textContent = 'Verify Code: ' + c.code;
+        document.getElementById('certModal').classList.remove('hidden');
+      }
+      window.openCertModal = openCertModal;
+
+      function openResumeModal() {
+        const arch = ARCHETYPES[state.archetypeKey] || ARCHETYPES.creator;
+        document.getElementById('rmOwner').textContent = state.userName;
+        document.getElementById('rmSubtitle').textContent = arch.name + ' • เชียงใหม่';
+        document.getElementById('rmProjectList').innerHTML = PORTFOLIO_PROJECTS.map(function (p) {
+          return '<li>• ' + escapeHtml(p.title) + '</li>';
+        }).join('');
+        document.getElementById('rmSkillList').innerHTML = arch.skills.map(function (s) {
+          return '<li>• ' + escapeHtml(s.label) + ' (' + s.pct + '%)</li>';
+        }).join('');
+        document.getElementById('resumeModal').classList.remove('hidden');
+      }
+      window.openResumeModal = openResumeModal;
+
+      function copyPortfolioUrl() {
+        const ta = document.createElement('textarea');
+        ta.value = 'https://skillbridge.th/u/tonkla-cnx';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('คัดลอกลิงก์พอร์ตโฟลิโอเรียบร้อยแล้ว');
+        } catch (err) {
+          showToast('ลิงก์พอร์ต: skillbridge.th/u/tonkla-cnx');
+        }
+        document.body.removeChild(ta);
+      }
+      window.copyPortfolioUrl = copyPortfolioUrl;
+
+      /* ---------------------------------------------------------------
+         14. NOTIFICATIONS, MASCOT WIDGET, XP, COUNTDOWN & TOAST
+         --------------------------------------------------------------- */
+      function toggleNotifications(e) {
+        e.stopPropagation();
+        document.getElementById('notifDropdown').classList.toggle('hidden');
+      }
+      window.toggleNotifications = toggleNotifications;
+
+      function closeNotifications() {
+        const d = document.getElementById('notifDropdown');
+        if (d) d.classList.add('hidden');
+      }
+      window.closeNotifications = closeNotifications;
+
+      function markAllNotifsRead() {
+        const b = document.getElementById('notifBadge');
+        if (b) b.classList.add('hidden');
+        showToast('อ่านการแจ้งเตือนทั้งหมดแล้ว');
+      }
+      window.markAllNotifsRead = markAllNotifsRead;
+
+      document.addEventListener('click', function (e) {
+        const dd = document.getElementById('notifDropdown');
+        const btn = document.getElementById('notifBtn');
+        if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && btn && !btn.contains(e.target)) {
+          dd.classList.add('hidden');
+        }
+      });
+
+      function renderMascotTip() {
+        const tip = MASCOT_TIPS[state.mascotIndex];
+        document.getElementById('mascotText').textContent = tip.text;
+        const btn = document.getElementById('mascotActionBtn');
+        btn.textContent = tip.label;
+        btn.onclick = function () { tip.action(); };
+      }
+
+      function nextMascotTip() {
+        state.mascotIndex = (state.mascotIndex + 1) % MASCOT_TIPS.length;
+        renderMascotTip();
+      }
+      window.nextMascotTip = nextMascotTip;
+
+      function setMascotBubble(show) {
+        const b = document.getElementById('mascotBubble');
+        if (show) b.classList.remove('hidden');
+        else b.classList.add('hidden');
+      }
+      window.setMascotBubble = setMascotBubble;
+
+      function toggleMascotBubble() {
+        document.getElementById('mascotBubble').classList.toggle('hidden');
+      }
+      window.toggleMascotBubble = toggleMascotBubble;
+
+      function awardXp(points, msg) {
+        state.xp += points;
+        syncAuthUI();
+        showToast(msg || ('ได้รับ +' + points + ' XP'));
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const bar = document.getElementById('toastBar');
+        document.getElementById('toastText').textContent = msg;
+        bar.classList.remove('opacity-0', 'translate-y-4');
+        bar.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          bar.classList.add('opacity-0', 'translate-y-4');
+          bar.classList.remove('opacity-100', 'translate-y-0');
+        }, 3200);
+      }
+      window.showToast = showToast;
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function tickCountdown() {
+        if (state.countdownSec > 0) state.countdownSec--;
+        const t = state.countdownSec;
+        const d = Math.floor(t / 86400);
+        const h = Math.floor((t % 86400) / 3600);
+        const m = Math.floor((t % 3600) / 60);
+        const s = t % 60;
+        const pad = function (n) { return String(n).padStart(2, '0'); };
+
+        const dEl = document.getElementById('cdDays');
+        if (dEl) {
+          dEl.textContent = pad(d);
+          document.getElementById('cdHours').textContent = pad(h);
+          document.getElementById('cdMins').textContent = pad(m);
+          document.getElementById('cdSecs').textContent = pad(s);
+          document.getElementById('cdHeadline').textContent = d + ' วัน ' + h + ' ชั่วโมง';
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         15. INITIALIZE APP
+         --------------------------------------------------------------- */
+      function initApp() {
+        syncAuthUI();
+        navigateTo('landing');
+        tickCountdown();
+        setInterval(tickCountdown, 1000);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>

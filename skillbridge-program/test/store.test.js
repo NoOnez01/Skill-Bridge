@@ -153,3 +153,107 @@ test('unknown or prototype-named actions and ids are rejected', () => {
   assert.deepEqual(store.dispatch({ type: 'toString' }), { ok: false, error: 'unknown_action' });
   assert.deepEqual(store.dispatch({ type: 'login', personId: 'constructor' }), { ok: false, error: 'not_found' });
 });
+
+// ---------- skill assessment drafts and results ----------
+import { mockAssess, quota } from '../src/domain/assessment.js';
+
+const runFullAssessment = (store, uid, { target = null, pickField = 'software' } = {}) => {
+  as(store, uid);
+  assert.equal(store.dispatch({ type: 'draftStart', targetFieldId: target }).ok, true);
+  for (const itemId of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']) assert.equal(store.dispatch({ type: 'draftPart1', itemId, choice: 0 }).ok, true);
+  if (!target) {
+    assert.equal(store.getState().drafts[uid].stage, 'pick');
+    assert.equal(store.dispatch({ type: 'draftPick', fieldId: pickField }).ok, true);
+  }
+  const d0 = store.getState().drafts[uid];
+  assert.equal(d0.stage, 'part2');
+  while (store.getState().drafts[uid].current) {
+    const { current } = store.getState().drafts[uid];
+    assert.equal(store.dispatch({ type: 'draftPart2', problemId: current, choice: 2, reason: 'ทดสอบ git' }).ok, true);
+  }
+  const d = store.getState().drafts[uid];
+  return store.dispatch({ type: 'saveAssessment', result: mockAssess({ fieldId: d.fieldId, part1: d.part1, part2: d.part2 }) });
+};
+
+test('full assessment path without a target saves one assessment and clears the draft', () => {
+  const store = make();
+  const r = runFullAssessment(store, 'u2');
+  assert.equal(r.ok, true);
+  const s = store.getState();
+  assert.equal(s.assessments.length, 1);
+  assert.equal(s.assessments[0].fieldId, 'software');
+  assert.equal(s.assessments[0].kind, 'full');
+  assert.equal(s.assessments[0].userId, 'u2');
+  assert.equal(s.drafts.u2, undefined);
+  assert.equal(s.skillPrefs.u2.targetFieldId, 'software');
+});
+
+test('with a target the pick step is skipped', () => {
+  const store = make();
+  assert.equal(runFullAssessment(store, 'u1', { target: 'design' }).ok, true);
+  assert.equal(store.getState().assessments[0].fieldId, 'design');
+});
+
+test('draft survives reload and cancel spends no quota', () => {
+  const storage = memoryStorage();
+  const store = make(storage);
+  as(store, 'u2');
+  store.dispatch({ type: 'draftStart', targetFieldId: 'software' });
+  store.dispatch({ type: 'draftPart1', itemId: 'p1', choice: 1 });
+  const again = make(storage);
+  assert.equal(again.getState().drafts.u2.part1.length, 1);
+  assert.equal(again.dispatch({ type: 'draftCancel' }).ok, true);
+  assert.equal(again.getState().drafts.u2, undefined);
+  assert.equal(quota(again.getState().assessments, 'u2', NOW).fullLeft, 3);
+});
+
+test('answering a problem that is not current is stale; saving early or without a draft fails', () => {
+  const store = make();
+  as(store, 'u2');
+  assert.deepEqual(store.dispatch({ type: 'saveAssessment', result: mockAssess({ fieldId: 'software', part1: [], part2: [] }) }), { ok: false, error: 'no_draft' });
+  store.dispatch({ type: 'draftStart', targetFieldId: 'software' });
+  for (const itemId of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']) store.dispatch({ type: 'draftPart1', itemId, choice: 0 });
+  assert.deepEqual(store.dispatch({ type: 'draftPart2', problemId: 'software.s3.hard', choice: 0, reason: '' }), { ok: false, error: 'stale' });
+  assert.deepEqual(store.dispatch({ type: 'saveAssessment', result: mockAssess({ fieldId: 'software', part1: [], part2: [] }) }), { ok: false, error: 'draft_not_finished' });
+});
+
+test('fourth full assessment in the month is refused', () => {
+  const store = make();
+  for (let i = 0; i < 3; i += 1) assert.equal(runFullAssessment(store, 'u5', { target: 'marketing' }).ok, true);
+  assert.deepEqual(store.dispatch({ type: 'draftStart', targetFieldId: 'marketing' }), { ok: false, error: 'quota_full' });
+});
+
+test('axis re-check skips part 1 and saves a single-axis assessment', () => {
+  const store = make();
+  runFullAssessment(store, 'u2', { target: 'software' });
+  assert.equal(store.dispatch({ type: 'draftStart', targetFieldId: 'software', kind: 'axis', axisId: 'software.web' }).ok, true);
+  const d = store.getState().drafts.u2;
+  assert.equal(d.stage, 'part2');
+  assert.equal(d.kind, 'axis');
+  while (store.getState().drafts.u2.current) {
+    store.dispatch({ type: 'draftPart2', problemId: store.getState().drafts.u2.current, choice: 1, reason: '' });
+  }
+  const dd = store.getState().drafts.u2;
+  assert.ok(dd.part2.length >= 1 && dd.part2.length <= 2);
+  const full = mockAssess({ fieldId: 'software', part1: [], part2: dd.part2 });
+  assert.equal(store.dispatch({ type: 'saveAssessment', result: full }).ok, true);
+  const saved = store.getState().assessments.at(-1);
+  assert.equal(saved.kind, 'axis');
+  assert.deepEqual(saved.result.axes.map((a) => a.axisId), ['software.web']);
+});
+
+test('preferences: target field and hide graph persist', () => {
+  const storage = memoryStorage();
+  const store = make(storage);
+  as(store, 'u1');
+  assert.equal(store.dispatch({ type: 'setTargetField', fieldId: 'data' }).ok, true);
+  assert.deepEqual(store.dispatch({ type: 'setTargetField', fieldId: 'nope' }), { ok: false, error: 'not_found' });
+  assert.equal(store.dispatch({ type: 'setHideGraph', hide: 'true' }).ok, true);
+  const again = make(storage);
+  assert.deepEqual(again.getState().skillPrefs.u1, { targetFieldId: 'data', hideGraph: true });
+});
+
+test('saved state from schema version 2 falls back to the seed', () => {
+  const old = JSON.stringify({ ...seed(NOW), version: 2 });
+  assert.deepEqual(make(memoryStorage({ [STORAGE_KEY]: old })).getState().assessments, []);
+});

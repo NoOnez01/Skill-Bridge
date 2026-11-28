@@ -4,6 +4,11 @@ import { eligibility, localDate } from './domain/age.js';
 import { createJob, applyAction, tick } from './domain/hire.js';
 import { addVersion, gradeLatest } from './domain/workshop.js';
 import { seed, SCHEMA_VERSION } from './data/seed.js';
+import { nextProblem, quota } from './domain/assessment.js';
+import { isAssessmentResult } from './domain/assessor.js';
+import { fieldById } from './data/skills/fields.js';
+import { PART1_ITEMS } from './data/skills/part1.js';
+import { problemsFor, problemById } from './data/skills/problems.js';
 import { personOf, eligibilityOf, isBlocked, isVerified } from './selectors.js';
 
 export const STORAGE_KEY = 'skillbridge-proto-v1';
@@ -17,9 +22,10 @@ const text = (v) => String(v ?? '').trim();
 const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays', 'externalLogin']);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports'];
+const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports', 'assessments'];
 const isValidState = (s) => isObj(s) && s.version === SCHEMA_VERSION && isObj(s.people)
-  && (s.session === null || Object.hasOwn(s.people, s.session)) && LISTS.every((k) => Array.isArray(s[k]));
+  && (s.session === null || Object.hasOwn(s.people, s.session)) && LISTS.every((k) => Array.isArray(s[k]))
+  && isObj(s.drafts) && isObj(s.skillPrefs);
 
 const newId = (s, prefix) => `${prefix}${s.nextId++}-${Date.now().toString(36)}`;
 const notify = (s, to, msg, now, href = '') => s.notifications.push({ to, text: msg, href, at: now, read: false });
@@ -222,6 +228,90 @@ const HANDLERS = {
     return OK;
   },
 
+  // ---------- skill assessment ----------
+  draftStart(s, { targetFieldId = null, kind = 'full', axisId = null }, now) {
+    const uid = s.session;
+    const target = targetFieldId || null;
+    if (target && !fieldById(target)) return fail('not_found');
+    const left = quota(s.assessments, uid, now);
+    if (kind === 'axis') {
+      if (!target || !fieldById(target).axes.some((a) => a.id === axisId)) return fail('not_found');
+      if (left.axisLeft === 0) return fail('quota_full');
+      const draft = { stage: 'part2', targetFieldId: target, part1: [], fieldId: target, part2: [], current: null, kind: 'axis', axisId };
+      draft.current = nextDraftProblem(draft);
+      s.drafts[uid] = draft;
+      return OK;
+    }
+    if (left.fullLeft === 0) return fail('quota_full');
+    s.drafts[uid] = { stage: 'part1', targetFieldId: target, part1: [], fieldId: null, part2: [], current: null, kind: 'full', axisId: null };
+    return OK;
+  },
+
+  draftPart1(s, { itemId, choice }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'part1' || PART1_ITEMS[d.part1.length]?.id !== itemId) return fail('stale');
+    const c = Number(choice);
+    if (c !== 0 && c !== 1) return fail('empty');
+    d.part1.push({ itemId, choice: c });
+    if (d.part1.length === PART1_ITEMS.length) {
+      if (d.targetFieldId) { d.fieldId = d.targetFieldId; d.stage = 'part2'; d.current = nextDraftProblem(d); } else d.stage = 'pick';
+    }
+    return OK;
+  },
+
+  draftPick(s, { fieldId }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'pick') return fail('stale');
+    if (!fieldById(fieldId)) return fail('not_found');
+    Object.assign(d, { fieldId, stage: 'part2' });
+    d.current = nextDraftProblem(d);
+    return OK;
+  },
+
+  draftPart2(s, { problemId, choice, reason = '' }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'part2' || !d.current || d.current !== problemId) return fail('stale');
+    const c = Number(choice);
+    if (!Number.isInteger(c) || !problemById(problemId).options[c]) return fail('empty');
+    d.part2.push({ problemId, choice: c, reason: String(reason).trim().slice(0, 200) });
+    d.current = nextDraftProblem(d);
+    return OK;
+  },
+
+  draftCancel(s) {
+    if (!s.drafts[s.session]) return fail('no_draft');
+    delete s.drafts[s.session];
+    return OK;
+  },
+
+  saveAssessment(s, { result }, now) {
+    const uid = s.session;
+    const d = s.drafts[uid];
+    if (!d) return fail('no_draft');
+    if (d.stage !== 'part2' || d.current !== null) return fail('draft_not_finished');
+    if (!isAssessmentResult(result) || result.fieldId !== d.fieldId) return fail('invalid_result');
+    const kept = d.kind === 'axis' ? { ...result, axes: result.axes.filter((a) => a.axisId === d.axisId) } : result;
+    s.assessments.push({ id: newId(s, 'as'), userId: uid, fieldId: d.fieldId, kind: d.kind, at: now, result: kept });
+    delete s.drafts[uid];
+    s.skillPrefs[uid] ??= { targetFieldId: null, hideGraph: false };
+    if (d.kind === 'full' && !s.skillPrefs[uid].targetFieldId) s.skillPrefs[uid].targetFieldId = d.fieldId;
+    return OK;
+  },
+
+  setTargetField(s, { fieldId }) {
+    if (!fieldById(fieldId)) return fail('not_found');
+    s.skillPrefs[s.session] = { hideGraph: false, ...s.skillPrefs[s.session], targetFieldId: fieldId };
+    return OK;
+  },
+
+  setHideGraph(s, { hide }) {
+    s.skillPrefs[s.session] = { targetFieldId: null, ...s.skillPrefs[s.session], hideGraph: hide === true || hide === 'true' };
+    return OK;
+  },
+
   readNotifications(s) {
     for (const n of s.notifications) if (n.to === s.session) n.read = true;
     return OK;
@@ -236,6 +326,18 @@ const HANDLERS = {
     return OK;
   },
 };
+
+// Next problem for a draft: the adaptive path for a full assessment; for an axis re-check, the base problem of the
+// first slot covering that axis, then its hard variant only if the base answer showed Working (2) or above.
+function nextDraftProblem(d) {
+  if (d.kind !== 'axis') return nextProblem(d.fieldId, d.part2)?.problemId ?? null;
+  const slot = problemsFor(d.fieldId).filter((p) => p.axes.includes(d.axisId)).map((p) => p.slot).sort()[0];
+  const base = problemsFor(d.fieldId).find((p) => p.slot === slot && p.variant === 'base');
+  if (!d.part2.length) return base.id;
+  if (d.part2.length >= 2) return null;
+  const prev = d.part2[0];
+  return problemById(prev.problemId).options[prev.choice].levels[d.axisId] >= 2 ? `${d.fieldId}.s${slot}.hard` : null;
+}
 
 const shift = (iso, days) => new Date(Date.parse(iso) + days * DAY).toISOString();
 

@@ -47,9 +47,17 @@ export function nextProblem(fieldId, part2) {
   return p ? { problemId: p.id } : null;
 }
 
+// A keyword counts only when it isn't negated just before it ("ไม่เคยใช้ git", "never used git").
+const NEGATION = /(ไม่|never|not |no |don't|didn't)[^.!?\n]{0,12}$/;
 const hasKeyword = (reason, words) => {
   const r = reason.toLowerCase();
-  return words.some((w) => r.includes(w.toLowerCase()));
+  return words.some((w) => {
+    const k = w.toLowerCase();
+    for (let i = r.indexOf(k); i !== -1; i = r.indexOf(k, i + 1)) {
+      if (!NEGATION.test(r.slice(Math.max(0, i - 16), i))) return true;
+    }
+    return false;
+  });
 };
 
 export function mockAssess({ fieldId, part1 = [], part2 = [] }) {
@@ -92,12 +100,12 @@ export function axisRecord(fieldId, assessments, workshopEvidence = []) {
   const latestFull = mine.filter((a) => a.kind === 'full').at(-1);
   const rec = Object.fromEntries(field.axes.map((ax) => [ax.id, { level: null, confidence: 'low', evidence: [], sources: [], rechecks: [] }]));
   for (const a of latestFull?.result.axes ?? []) {
-    if (!rec[a.axisId] || a.level === null) continue;
+    if (!Object.hasOwn(rec, a.axisId) || a.level === null) continue;
     Object.assign(rec[a.axisId], { level: a.level, confidence: a.confidence === 'mid' ? 'mid' : 'low', evidence: [...a.evidence], sources: ['assessment'] });
   }
   for (const chk of mine.filter((a) => a.kind === 'axis' && (!latestFull || Date.parse(a.at) > Date.parse(latestFull.at)))) {
     for (const a of chk.result.axes) {
-      const r = rec[a.axisId];
+      const r = Object.hasOwn(rec, a.axisId) ? rec[a.axisId] : null;
       if (!r || a.level === null) continue;
       r.level = a.level;
       r.evidence.push(...a.evidence);
@@ -108,7 +116,7 @@ export function axisRecord(fieldId, assessments, workshopEvidence = []) {
     }
   }
   for (const { axisId, bestGrade: grade, targetLevel } of workshopEvidence) {
-    const r = rec[axisId];
+    const r = Object.hasOwn(rec, axisId) ? rec[axisId] : null;
     if (!r || r.level === null || grade < 60) continue;
     r.confidence = 'high';
     if (grade >= 80 && r.level < targetLevel) r.level += 1;

@@ -293,7 +293,21 @@ const HANDLERS = {
     if (!d) return fail('no_draft');
     if (d.stage !== 'part2' || d.current !== null) return fail('draft_not_finished');
     if (!isAssessmentResult(result) || result.fieldId !== d.fieldId) return fail('invalid_result');
-    const kept = d.kind === 'axis' ? { ...result, axes: result.axes.filter((a) => a.axisId === d.axisId) } : result;
+    // Results may come from a real (remote) assessor: only this field's axes, and every level must carry quoted evidence.
+    const axisIds = new Set(fieldById(d.fieldId).axes.map((a) => a.id));
+    const sound = result.axes.every((a) => axisIds.has(a.axisId)
+      && (a.level === null || (a.evidence.length > 0 && a.evidence.every((e) => e && typeof e.quote === 'string' && e.quote.trim()))));
+    if (!sound) return fail('invalid_result');
+    const clean = {
+      fieldId: result.fieldId,
+      axes: result.axes.map(({ axisId, level, confidence, evidence, descriptorRef }) => ({
+        axisId, level, confidence, descriptorRef: descriptorRef ?? null,
+        evidence: evidence.map((e) => ({ problemId: String(e.problemId ?? ''), quote: e.quote.slice(0, 200) })),
+      })),
+      riasec: result.riasec && typeof result.riasec === 'object' ? result.riasec : {},
+      fieldFit: Array.isArray(result.fieldFit) ? result.fieldFit.filter((f) => f && fieldById(f.fieldId)) : [],
+    };
+    const kept = d.kind === 'axis' ? { ...clean, axes: clean.axes.filter((a) => a.axisId === d.axisId) } : clean;
     s.assessments.push({ id: newId(s, 'as'), userId: uid, fieldId: d.fieldId, kind: d.kind, at: now, result: kept });
     delete s.drafts[uid];
     s.skillPrefs[uid] ??= { targetFieldId: null, hideGraph: false };

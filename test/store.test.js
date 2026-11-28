@@ -257,3 +257,26 @@ test('saved state from schema version 2 falls back to the seed', () => {
   const old = JSON.stringify({ ...seed(NOW), version: 2 });
   assert.deepEqual(make(memoryStorage({ [STORAGE_KEY]: old })).getState().assessments, []);
 });
+
+test('saveAssessment rejects foreign axes and levels without evidence; fills missing fieldFit', () => {
+  const store = make();
+  const startFinished = () => {
+    as(store, 'u1');
+    store.dispatch({ type: 'draftStart', targetFieldId: 'software' });
+    for (const itemId of ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8']) store.dispatch({ type: 'draftPart1', itemId, choice: 0 });
+    while (store.getState().drafts.u1.current) store.dispatch({ type: 'draftPart2', problemId: store.getState().drafts.u1.current, choice: 0, reason: '' });
+  };
+  startFinished();
+  const base = mockAssess({ fieldId: 'software', part1: [], part2: store.getState().drafts.u1.part2 });
+  const proto = { ...base, axes: [...base.axes, { axisId: '__proto__', level: 2, confidence: 'low', evidence: [{ problemId: 'p', quote: 'q' }] }] };
+  assert.deepEqual(store.dispatch({ type: 'saveAssessment', result: proto }), { ok: false, error: 'invalid_result' });
+  const noEvidence = { ...base, axes: base.axes.map((a) => ({ ...a, evidence: [] })) };
+  assert.deepEqual(store.dispatch({ type: 'saveAssessment', result: noEvidence }), { ok: false, error: 'invalid_result' });
+  const badQuote = { ...base, axes: base.axes.map((a) => ({ ...a, evidence: [{ problemId: 'p', quote: 5 }] })) };
+  assert.deepEqual(store.dispatch({ type: 'saveAssessment', result: badQuote }), { ok: false, error: 'invalid_result' });
+  const { fieldFit, riasec, ...bare } = base;
+  assert.equal(store.dispatch({ type: 'saveAssessment', result: bare }).ok, true);
+  const saved = store.getState().assessments.at(-1).result;
+  assert.deepEqual(saved.fieldFit, []);
+  assert.deepEqual(saved.riasec, {});
+});

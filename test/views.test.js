@@ -230,3 +230,17 @@ test('skills page: radar, preliminary label, evidence, references, recommendatio
   assert.ok(renderDashboard(as('u2'), {}, NOW).includes('href="#/assessment"'));
   assert.ok(renderDashboard(st, {}, NOW).includes('href="#/skills"'));
 });
+
+test('profile lets viewers switch between assessed fields', async () => {
+  const { mockAssess } = await import('../src/domain/assessment.js');
+  const add = (s, fieldId, at) => s.assessments.push({ id: `a-${fieldId}`, userId: 'u1', fieldId, kind: 'full', at, result: mockAssess({ fieldId, part1: [], part2: [] }) });
+  const st = as('e1', (s) => { add(s, 'data', '2026-11-01T00:00:00Z'); add(s, 'design', '2026-11-02T00:00:00Z'); s.skillPrefs.u1 = { targetFieldId: 'data', hideGraph: false }; return s; });
+  const def = renderProfile(st, 'u1', NOW);
+  assert.ok(def.includes('ทักษะสายข้อมูลและวิเคราะห์'));
+  assert.ok(def.includes('href="#/profile/u1?field=design"'));
+  const other = renderProfile(st, 'u1', NOW, 'design');
+  assert.ok(other.includes('ทักษะสายออกแบบและครีเอทีฟ'));
+  assert.ok(!renderProfile(st, 'u1', NOW, 'nope').includes('ทักษะสายnope'));
+  const hidden = { ...st, skillPrefs: { u1: { targetFieldId: 'data', hideGraph: true } } };
+  assert.ok(!renderProfile(hidden, 'u1', NOW, 'design').includes('class="radar"'));
+});

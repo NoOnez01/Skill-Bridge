@@ -48,3 +48,9 @@ test('externalLogin signs a real account in; only sb: ids are accepted', () => {
   assert.equal(store.getState().people[person.id].name, 'สมใจ');
   assert.equal(store.getState().people[person.id].verified, true, 'adult user is verified');
 });
+
+test('personFromProfile carries the team admin flag', () => {
+  const p = personFromProfile(user, { id: user.id, kind: 'user', name: 'x', birth_date: '2000-01-01', guardian_verified: false, employer_type: null, verification: 'pending', is_admin: true });
+  assert.equal(p.admin, true);
+  assert.equal(personFromProfile(user, { id: user.id, kind: 'user', name: 'x', birth_date: '2000-01-01', guardian_verified: false, employer_type: null, verification: 'pending' }).admin, false);
+});

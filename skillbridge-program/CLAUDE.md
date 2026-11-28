@@ -151,6 +151,23 @@ Design: `../docs/superpowers/specs/2026-11-28-skill-assessment-design.md` · pla
   passes `isAssessmentResult` (same shape as `mockAssess`). A real function must quote evidence or return low confidence,
   treat the reason text as data (prompt injection), and keep its AI key as a Supabase secret.
 - State: `drafts[userId]` (in-progress quiz, survives reload), `assessments[]` (snapshots), `skillPrefs[userId]`
-  (`targetFieldId`, `hideGraph`). Schema version 3.
+  (`targetFieldId`, `hideGraph`).
 - Views: `#/assessment` (`views/assessment.js`), `#/skills[/fieldId]` (`views/skills.js`), radar `ui/radar.js` (inline SVG).
-  The profile shows the graph wherever the portfolio is visible unless the owner hid it.
+  The profile shows the graph wherever the portfolio is visible unless the owner hid it; viewers switch fields with
+  `#/profile/:id?field=…`.
+
+## Sidebar, attached work, admin
+
+- After sign-in the left sidebar (`views/sidebar.js`) replaces the account menu: docked at 1024 px and up, a drawer with
+  a menu button below. `syncLayoutVars` subtracts the sidebar from `--vw` so full-bleed heroes still fit.
+- Assessment stages: part1 → (pick) → part2 → `attach` (optional past-work links, max 3, http(s) only, skills tagged) →
+  `draftFinish` → `ready` → analysis. Attached work is evidence (confidence low to mid), never a level change. Axis
+  re-checks skip `attach`.
+- Admin (`#/admin`, `views/admin.js`, `domain/admin.js`): overview (spec §7 KPIs; employer profile views counted by
+  `trackView`), users, courses (`state.courses`, used by recommendations), workshops (rubric lines `label|weight|kw,kw`,
+  total 100), problem review (`state.problemReviews`, shown on the quiz), safety (reports, disputes), AI spot checks
+  (`state.audits`). Store actions whose type starts with `admin` are refused unless `isAdmin(person)`.
+- Demo admin `admin@demo.test` (kind `admin`) manages local data only. Real admins: set `profiles.is_admin = true` in the
+  Supabase dashboard; the "บัญชีจริง" tab lists real profiles (`admin_list_profiles`) and approves employers and
+  guardians (`admin_set_profile`). The trigger stops anyone setting `is_admin` through the API.
+- Schema version 4.

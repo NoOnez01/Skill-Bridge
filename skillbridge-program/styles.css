@@ -750,3 +750,11 @@ a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible, .port-car
   .has-sidebar.nav-open .side-scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(8, 20, 50, .45); }
 }
 .nav-toggle .count { margin-inline-start: 4px; }
+
+/* ---------- Admin ---------- */
+.admin-tabs { margin-top: 18px; background: rgba(8, 45, 110, .28); }
+.admin-tabs a { display: inline-flex; align-items: center; min-height: 40px; padding: 6px 14px; border-radius: 999px; color: #fff; text-decoration: none; font: 400 14px var(--display); }
+.admin-tabs a[aria-current] { background: #fff; color: var(--blue); }
+.admin-field summary { cursor: pointer; display: flex; justify-content: space-between; gap: 10px; list-style: none; min-height: 40px; align-items: center; }
+.admin-field summary::-webkit-details-marker { display: none; }
+.admin-field[open] summary { margin-bottom: 10px; }

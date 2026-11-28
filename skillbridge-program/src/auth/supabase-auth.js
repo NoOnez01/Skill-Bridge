@@ -86,3 +86,12 @@ export async function acceptGuardianInvite(token, f, consentVersion) {
     p_birth_date: f.birthDate, p_signed_name: f.signedName, p_consent_version: consentVersion,
   });
 }
+
+// ---------- Team (admin) RPCs; the database refuses them unless profiles.is_admin is true ----------
+export async function adminListProfiles() {
+  return (await rpc('admin_list_profiles')) ?? [];
+}
+
+export async function adminSetProfile(id, field, value) {
+  return rpc('admin_set_profile', { p_id: id, p_field: field, p_value: String(value) });
+}

@@ -4,8 +4,9 @@
 
 import { gradeText } from '../domain/workshop.js';
 import { localDate } from '../domain/age.js';
+import { COURSES } from './skills/courses.js';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const DEMO_NOW = '2026-11-28T09:00:00Z';
 
 const DAY = 86_400_000;
@@ -155,5 +156,6 @@ export function seed(now = DEMO_NOW) {
     people, workshops, submissions, jobs, reviews, chats,
     notifications: [], blocks: [], reports: [],
     assessments: [], drafts: {}, skillPrefs: {},
+    courses: COURSES, problemReviews: {}, audits: [], views: [],
   });
 }

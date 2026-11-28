@@ -48,11 +48,11 @@ function pick(d) {
     <p style="margin-top:16px">${cancel()}</p>`;
 }
 
-function part2(d) {
+function part2(d, reviews = {}) {
   const p = problemById(d.current);
   const k = d.part2.length;
   const total = d.kind === 'axis' ? 2 : 3;
-  return html`${hero(`โจทย์ ${k + 1}/${total}`, fieldById(d.fieldId).name, html`<span class="chip">ร่าง ยังไม่ผ่านผู้เชี่ยวชาญ</span>`)}
+  return html`${hero(`โจทย์ ${k + 1}/${total}`, fieldById(d.fieldId).name, reviews[d.current] ? html`<span class="chip done">ผ่านการตรวจจากทีมงานแล้ว</span>` : html`<span class="chip">ร่าง ยังไม่ผ่านผู้เชี่ยวชาญ</span>`)}
     <form class="panel stack-form" data-action="draftPart2" data-problem-id="${p.id}">
       ${progress(PART1_ITEMS.length + k, PART1_ITEMS.length + 3)}
       <h2>${p.text}</h2>
@@ -102,6 +102,6 @@ export function renderAssessment(state, now) {
   if (d.stage === 'part1') return String(part1(d));
   if (d.stage === 'pick') return String(pick(d));
   if (d.stage === 'attach') return String(attach(d));
-  if (d.current) return String(part2(d));
+  if (d.current) return String(part2(d, state.problemReviews));
   return String(analysing());
 }

@@ -60,3 +60,29 @@ export async function onAuthChange(callback) {
   const sb = await client();
   sb.auth.onAuthStateChange((event, session) => callback(event, session?.user ?? null));
 }
+
+// ---------- Guardian consent (RPCs defined in the guardian_consent migration) ----------
+const rpc = async (fn, args) => {
+  const sb = await client();
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+};
+
+export async function createGuardianInvite() {
+  const rows = await rpc('create_guardian_invite');
+  return rows?.[0] ?? null; // { token, expires_at }
+}
+
+export async function guardianInviteInfo(token) {
+  const rows = await rpc('guardian_invite_info', { p_token: token });
+  return rows?.[0] ?? null; // { child_name, expires_at } or null when invalid
+}
+
+// The ID number travels over HTTPS to the database function, which stores only a peppered hash and the last 4 digits.
+export async function acceptGuardianInvite(token, f, consentVersion) {
+  return rpc('accept_guardian_invite', {
+    p_token: token, p_guardian_name: f.guardianName, p_relationship: f.relationship, p_id_number: f.idNumber,
+    p_birth_date: f.birthDate, p_signed_name: f.signedName, p_consent_version: consentVersion,
+  });
+}

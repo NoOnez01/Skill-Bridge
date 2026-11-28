@@ -28,6 +28,18 @@ UI copy is Thai.
 - `src/config.js` holds only the public URL and anon key. Never put the service_role key or LINE secrets in the repo.
 - Workshops, jobs, chats and reviews are still stored per browser (localStorage); moving them to Supabase is phase 2.
 
+## Guardian consent (real accounts aged 15–19)
+
+- Child: first login → profile → `#/guardian-invite` calls `create_guardian_invite()` (single-use token, 7 days)
+  and shows the link + "ส่งทาง LINE" share. Guardian: opens `#/guardian?t=…` on a phone, no account; the form calls
+  `accept_guardian_invite(...)`, which sets `profiles.guardian_verified = true` immediately (team can revoke).
+- Check level "basic": Thai ID checksum + guardian 20+. It does not prove the card belongs to the signer — a real
+  e-KYC provider is phase 2. Stored: name, relationship, birth date, consent version, signed name, a peppered
+  SHA-256 of the ID number (pepper in `private.settings`, not exposed) and its last 4 digits. Never the full number or a card image.
+- The verification trigger trusts `current_user` (anon/authenticated are blocked); SECURITY DEFINER functions may set the fields.
+- Consent text/version: `src/auth/guardian.js` (`CONSENT_VERSION`). Change the version whenever the text changes.
+  Spec §8 flags that this consent may not be legally sufficient — have a lawyer review the text before real use.
+
 ## Architecture
 
 ```

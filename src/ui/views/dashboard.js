@@ -5,6 +5,7 @@ import { avatar, aiLabel, arrow, fmtDate } from '../format.js';
 import { me, canSearch, creditOf, chatsOf, unreadCount, eligibilityOf } from '../../selectors.js';
 import { searchTalent } from '../../domain/search.js';
 import { nextActions } from '../../domain/hire.js';
+import { guardianInviteButton } from './guardian.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
 
 const cohortOf = (state, s) => state.workshops.find((w) => w.id === s.workshopId)?.cohorts.find((c) => c.id === s.cohortId);
@@ -37,7 +38,7 @@ function locked(state, p, reason, now) {
   const demo = p.kind === 'employer'
     ? html`<button class="btn small" type="button" data-action="approveEmployer" data-employer-id="${p.id}">อนุมัติเอกสาร (สาธิต)</button>`
     : (eligibilityOf(state, p.id, now).needsGuardian && !p.guardianVerified
-      ? html`<button class="btn small" type="button" data-action="approveGuardian" data-user-id="${p.id}">ผู้ปกครองยืนยัน (สาธิต)</button>` : '');
+      ? (p.real ? guardianInviteButton() : html`<button class="btn small" type="button" data-action="approveGuardian" data-user-id="${p.id}">ผู้ปกครองยืนยัน (สาธิต)</button>`) : '');
   return html`<div class="locked"><span class="lock" aria-hidden="true">🔒</span>
     <div class="grow"><strong>ค้นหาคนเก่งได้เฉพาะบัญชีที่ยืนยันแล้ว</strong><p class="muted">${reason}</p></div>${demo}</div>`;
 }

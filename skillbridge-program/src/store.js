@@ -1,0 +1,280 @@
+// App state: mock sign-in, gated actions over the pure domain modules, auto-close tick, localStorage persistence.
+
+import { eligibility, localDate } from './domain/age.js';
+import { createJob, applyAction, tick } from './domain/hire.js';
+import { addVersion, gradeLatest } from './domain/workshop.js';
+import { seed, SCHEMA_VERSION } from './data/seed.js';
+import { personOf, eligibilityOf, isBlocked, isVerified } from './selectors.js';
+
+export const STORAGE_KEY = 'skillbridge-proto-v1';
+const DAY = 86_400_000;
+
+const fail = (error) => ({ ok: false, error });
+const OK = { ok: true };
+const text = (v) => String(v ?? '').trim();
+
+// Actions a signed-out visitor may run.
+const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays']);
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports'];
+const isValidState = (s) => isObj(s) && s.version === SCHEMA_VERSION && isObj(s.people)
+  && (s.session === null || Object.hasOwn(s.people, s.session)) && LISTS.every((k) => Array.isArray(s[k]));
+
+const newId = (s, prefix) => `${prefix}${s.nextId++}-${Date.now().toString(36)}`;
+const notify = (s, to, msg, now, href = '') => s.notifications.push({ to, text: msg, href, at: now, read: false });
+
+const HANDLERS = {
+  login(s, { personId }) {
+    if (!personOf(s, personId)) return fail('not_found');
+    s.session = personId;
+    return OK;
+  },
+
+  loginEmail(s, { email }) {
+    const e = text(email).toLowerCase();
+    const p = Object.values(s.people).find((x) => x.email.toLowerCase() === e);
+    if (!p) return fail('unknown_email');
+    s.session = p.id;
+    return OK;
+  },
+
+  logout(s) {
+    s.session = null;
+    return OK;
+  },
+
+  signup(s, { kind, name, email, birthDate, employerType }, now) {
+    const n = text(name);
+    const e = text(email).toLowerCase();
+    if (!n || !e) return fail('empty');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return fail('bad_email');
+    if (Object.values(s.people).some((p) => p.email.toLowerCase() === e)) return fail('email_taken');
+    const id = newId(s, kind === 'employer' ? 'e' : 'u');
+    if (kind === 'employer') {
+      const type = employerType === 'juristic' ? 'juristic' : 'individual';
+      s.people[id] = { id, kind: 'employer', name: n, email: e, verification: 'pending', requestedType: type, about: 'สมัครใหม่ รอทีมงานตรวจเอกสาร', verified: false };
+    } else {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(birthDate ?? ''))) return fail('bad_birthdate');
+      const elig = eligibility({ birthDate, guardianVerified: false }, localDate(now));
+      if (elig.tier === 'blocked') return fail('too_young');
+      s.people[id] = { id, kind: 'user', name: n, email: e, birthDate, guardianVerified: !elig.needsGuardian, bio: 'ผู้ใช้ใหม่', verified: false };
+    }
+    s.session = id;
+    return { ok: true, personId: id };
+  },
+
+  // Demo only: stands in for the guardian's mobile confirmation link.
+  approveGuardian(s, { userId }) {
+    const p = personOf(s, userId);
+    if (p?.kind !== 'user') return fail('not_found');
+    p.guardianVerified = true;
+    return OK;
+  },
+
+  // Demo only: stands in for the team checking an employer's documents.
+  approveEmployer(s, { employerId }) {
+    const p = personOf(s, employerId);
+    if (p?.kind !== 'employer') return fail('not_found');
+    p.verification = p.requestedType ?? 'individual';
+    return OK;
+  },
+
+  submitVersion(s, { workshopId, cohortId, text: body }, now) {
+    const uid = s.session;
+    if (s.people[uid].kind !== 'user') return fail('wrong_role');
+    if (!eligibilityOf(s, uid, now).canWorkshop) return fail('not_eligible');
+    const cohort = s.workshops.find((w) => w.id === workshopId)?.cohorts.find((c) => c.id === cohortId);
+    if (!cohort) return fail('not_found');
+    if (Date.parse(now) > Date.parse(cohort.deadline)) return fail('deadline_passed');
+    if (!text(body)) return fail('empty');
+    let sub = s.submissions.find((x) => x.userId === uid && x.workshopId === workshopId && x.cohortId === cohortId);
+    if (!sub) {
+      sub = { id: newId(s, 's'), workshopId, cohortId, userId: uid, versions: [], grades: [] };
+      s.submissions.push(sub);
+    }
+    Object.assign(sub, addVersion(sub, String(body), now));
+    return OK;
+  },
+
+  requestGrade(s, { submissionId }, now) {
+    const sub = s.submissions.find((x) => x.id === submissionId);
+    if (!sub) return fail('not_found');
+    if (sub.userId !== s.session) return fail('wrong_role');
+    const r = gradeLatest(sub, s.workshops.find((w) => w.id === sub.workshopId), now);
+    if (!r.ok) return r;
+    Object.assign(sub, r.sub);
+    return OK;
+  },
+
+  hire(s, { userId, title }, now) {
+    const eid = s.session;
+    if (s.people[eid].kind !== 'employer') return fail('wrong_role');
+    if (!isVerified(s, eid, now)) return fail('employer_unverified');
+    if (personOf(s, userId)?.kind !== 'user') return fail('not_found');
+    if (!eligibilityOf(s, userId, now).canAcceptJobs) return fail('not_eligible');
+    if (isBlocked(s, eid, userId)) return fail('blocked');
+    if (!text(title)) return fail('empty');
+    const job = createJob({ id: newId(s, 'j'), employerId: eid, userId, title: text(title) }, now);
+    s.jobs.push(job);
+    notify(s, userId, `${s.people[eid].name} ยืนยันจ้างงาน "${job.title}" รอคุณกดรับงาน`, now);
+    return { ok: true, jobId: job.id };
+  },
+
+  // `from` is the status the button was rendered for: a stale click can't fire the next step.
+  jobAction(s, { jobId, action, from }, now) {
+    const i = s.jobs.findIndex((j) => j.id === jobId);
+    if (i < 0) return fail('not_found');
+    const job = s.jobs[i];
+    if (from !== undefined && from !== job.status) return fail('stale');
+    const r = applyAction(job, action, s.session, now);
+    if (!r.ok) return r;
+    s.jobs[i] = r.job;
+    const other = s.session === job.employerId ? job.userId : job.employerId;
+    const who = s.people[s.session].name;
+    const MSG = {
+      accept: `${who} รับงาน "${job.title}" แล้ว`,
+      decline: `${who} ปฏิเสธงาน "${job.title}"`,
+      submit: `${who} ส่งงาน "${job.title}" แล้ว กรุณาตรวจและปิดงานภายใน 14 วัน`,
+      close: `${who} ปิดงาน "${job.title}" แล้ว กรุณายืนยันปิดงาน`,
+      confirmClose: `ปิดงาน "${job.title}" เรียบร้อย รีวิวอีกฝ่ายได้แล้ว`,
+      dispute: `${who} โต้แย้งงาน "${job.title}" ทีมงานจะตรวจสอบ`,
+    };
+    notify(s, other, MSG[action], now);
+    if (action === 'accept' && eligibilityOf(s, s.session, now).needsGuardian) {
+      notify(s, `guardian:${s.session}`, `ผู้ใช้ตกลงรับงาน: ${job.title}`, now);
+    }
+    return OK;
+  },
+
+  startChat(s, { userId }, now) {
+    const eid = s.session;
+    if (s.people[eid].kind !== 'employer') return fail('wrong_role');
+    if (!isVerified(s, eid, now)) return fail('employer_unverified');
+    if (personOf(s, userId)?.kind !== 'user') return fail('not_found');
+    if (!eligibilityOf(s, userId, now).canChat) return fail('not_eligible');
+    if (isBlocked(s, eid, userId)) return fail('blocked');
+    let chat = s.chats.find((c) => c.employerId === eid && c.userId === userId);
+    if (!chat) {
+      chat = { id: newId(s, 'ch'), employerId: eid, userId, messages: [] };
+      s.chats.push(chat);
+    }
+    return { ok: true, chatId: chat.id };
+  },
+
+  sendMessage(s, { chatId, text: body }, now) {
+    const chat = s.chats.find((c) => c.id === chatId);
+    if (!chat) return fail('not_found');
+    if (s.session !== chat.employerId && s.session !== chat.userId) return fail('wrong_role');
+    if (isBlocked(s, chat.employerId, chat.userId)) return fail('blocked');
+    if (!text(body)) return fail('empty');
+    chat.messages.push({ fromId: s.session, text: String(body), at: now });
+    return OK;
+  },
+
+  review(s, { jobId, answers }, now) {
+    const job = s.jobs.find((j) => j.id === jobId);
+    if (!job) return fail('not_found');
+    const uid = s.session;
+    if (uid !== job.employerId && uid !== job.userId) return fail('wrong_role');
+    if (s.reviews.some((r) => r.jobId === jobId && r.fromId === uid)) return fail('already_reviewed');
+    if (job.status !== 'completed') return fail('not_completed');
+    const toId = uid === job.employerId ? job.userId : job.employerId;
+    const clean = { rehire: Boolean(answers?.rehire), onTime: Boolean(answers?.onTime), asAgreed: Boolean(answers?.asAgreed) };
+    s.reviews.push({ id: newId(s, 'r'), jobId, fromId: uid, toId, answers: clean, status: 'active', at: now });
+    notify(s, toId, `${s.people[uid].name} รีวิวงาน "${job.title}" แล้ว`, now);
+    return OK;
+  },
+
+  disputeReview(s, { reviewId }) {
+    const r = s.reviews.find((x) => x.id === reviewId);
+    if (!r) return fail('not_found');
+    if (s.session !== r.fromId && s.session !== r.toId) return fail('wrong_role');
+    r.status = 'disputed';
+    return OK;
+  },
+
+  report(s, { targetId, chatId, messageIndexes = [] }, now) {
+    if (!personOf(s, targetId)) return fail('not_found');
+    let messages = [];
+    if (chatId) {
+      const chat = s.chats.find((c) => c.id === chatId);
+      if (!chat) return fail('not_found');
+      if (s.session !== chat.employerId && s.session !== chat.userId) return fail('wrong_role');
+      messages = [].concat(messageIndexes).map((i) => chat.messages[Number(i)]).filter(Boolean).map((m) => ({ ...m }));
+    }
+    s.reports.push({ byId: s.session, targetId, chatId: chatId ?? null, messages, at: now });
+    return OK;
+  },
+
+  block(s, { otherId }) {
+    if (!personOf(s, otherId) || otherId === s.session) return fail('not_found');
+    if (!isBlocked(s, s.session, otherId)) s.blocks.push([s.session, otherId]);
+    return OK;
+  },
+
+  readNotifications(s) {
+    for (const n of s.notifications) if (n.to === s.session) n.read = true;
+    return OK;
+  },
+
+  // Demo only: lets an interview show the 14-day auto-close without waiting.
+  advanceDays(s, { days, fromOffset }) {
+    if (fromOffset !== undefined && Number(fromOffset) !== (s.clockOffsetDays ?? 0)) return fail('stale');
+    const n = Number(days);
+    if (!Number.isInteger(n) || n < 1 || n > 365) return fail('invalid_days');
+    s.clockOffsetDays = (s.clockOffsetDays ?? 0) + n;
+    return OK;
+  },
+};
+
+const shift = (iso, days) => new Date(Date.parse(iso) + days * DAY).toISOString();
+
+// Keeps derived state true for the current clock: auto-close and each person's verified flag.
+function settle(s, now) {
+  s.jobs = s.jobs.map((j) => tick(j, now));
+  for (const id of Object.keys(s.people)) s.people[id].verified = isVerified(s, id, now);
+}
+
+function load(storage, initial, realNow) {
+  try {
+    const raw = storage.getItem(STORAGE_KEY);
+    const s = raw ? JSON.parse(raw) : null;
+    if (!isValidState(s)) return initial(realNow);
+    settle(s, shift(realNow, s.clockOffsetDays ?? 0)); // throws on malformed data → seed
+    return s;
+  } catch {
+    return initial(realNow);
+  }
+}
+
+function save(storage, s) {
+  try { storage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* storage blocked: keep working in memory */ }
+}
+
+export function createStore({ storage, now: realNow = () => new Date().toISOString(), initial = seed }) {
+  let state = load(storage, initial, realNow());
+  const now = () => shift(realNow(), state.clockOffsetDays ?? 0);
+  settle(state, now());
+  save(storage, state);
+  const listeners = new Set();
+
+  return {
+    getState: () => state,
+    now,
+    subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    dispatch(action) {
+      const type = action?.type;
+      if (typeof type !== 'string' || !Object.hasOwn(HANDLERS, type)) return fail('unknown_action');
+      if (state.session === null && !PUBLIC.has(type)) return fail('signed_out');
+      const draft = structuredClone(state);
+      const result = HANDLERS[type](draft, action, now());
+      if (!result.ok) return result;
+      settle(draft, shift(realNow(), draft.clockOffsetDays ?? 0));
+      state = draft;
+      save(storage, state);
+      for (const fn of listeners) fn(state);
+      return result;
+    },
+  };
+}

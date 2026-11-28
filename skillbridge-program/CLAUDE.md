@@ -1,0 +1,107 @@
+# SkillBridge prototype — guide for Claude Code
+
+A clickable prototype for user interviews: workshops with mock AI grading, portfolios, a transparent
+credit score, verified-only talent search, and a mock chat with a two-sided hire confirmation flow.
+Everything is mocked (no real ID checks, e-KYC, AI, encryption, payments or passwords) and the UI says so.
+UI copy is Thai.
+
+## Commands
+
+- `npm test` — all unit/view tests (`node --test`, Node 18+; developed on Node 22). Must stay green.
+- `npm start` — static dev server at http://localhost:5173 (`scripts/serve.js`, no dependencies).
+- Optional browser check: `python test/e2e/e2e.py` with the dev server running (needs Playwright; see the file header).
+- There is **no build step and no npm dependency**. Don't add frameworks, bundlers or packages.
+
+## Architecture
+
+```
+index.html, styles.css          shell + all styles (single stylesheet, design tokens at the top)
+src/domain/*.js                 pure business rules, no DOM: age, hire, credit, workshop, search
+src/data/seed.js                demo personas, workshops, jobs, reviews, chats (fictional names only)
+src/selectors.js                read-only helpers shared by store and views (actorId, eligibilityOf, isBlocked…)
+src/store.js                    state + gated actions + auto-close tick + localStorage persistence
+src/ui/html.js                  escapeHtml, html`` (returns SafeHtml; nested html`` is not re-escaped), raw()
+src/ui/router.js                parseRoute('#/a/b?x=1') → { path, query }
+src/ui/click-guard.js           ignores action clicks for 500ms after a successful action (double-click guard)
+src/ui/format.js                Thai date formatting, badges, avatar, Thai error messages (ERROR_TEXT)
+src/ui/views/*.js               pure renderers: (state, …) → HTML string. Testable in Node.
+src/app.js                      hash router, auth gating, account menu, one delegated event listener → store.dispatch
+test/*.test.js                  node:test suites (domain, store, views)
+docs/plan.md                    the original implementation plan (the code has moved on — see "Changes since the plan")
+```
+
+Data flow: a click/submit on an element with `data-action` → `CLICK[...]` / `SUBMIT[...]` in `app.js` →
+`run({type, ...})` → `store.dispatch` → handler mutates a cloned draft → `tick` auto-close → persist → subscribers re-render.
+A **failed** action only updates the banner (the page is not re-rendered, so typed form input survives).
+
+## Rules that must not break (each has tests)
+
+- **Escaping:** every interpolation in `html``` is escaped unless it is itself `html``` output. Helpers inside a view
+  return `html``` (SafeHtml) so they nest; only the exported `renderX` functions return `String(...)`. If you ever nest
+  a `renderX` string, wrap it with `raw()`. Never use `raw()` on user text.
+- **Double-click / stale clicks:** hire buttons carry `data-from` (the status they were rendered for) and the time skip
+  carries `data-from-offset`; the store answers `stale` if the state moved on. `app.js` also ignores action clicks for
+  500ms after a success, because the synchronous re-render puts the next step's button under the second click.
+- **Dates:** "today" for age tiers is the Asia/Bangkok calendar date (`localDate` in `domain/age.js`). Seed dates,
+  ages and cohort deadlines are all counted from the clock, so the demo stays valid whenever it runs; late
+  submissions get `deadline_passed`.
+- **Age tiers** (`domain/age.js`, compare Y/M/D parts, not milliseconds): <15 blocked · 15–17 workshops + portfolio
+  only, guardian required, no jobs/chat · 18–19 everything, guardian required · 20+ everything. Guardian pending → all `can*` false.
+  Birthdays and 29 Feb are edge-tested.
+- **Hire state machine** (`domain/hire.js`, table-driven; `nextActions` filters the same table):
+  offered → accepted|declined → submitted → closed → completed; submitted auto-closes after 14 days → `auto_closed`
+  (label `ส่งงานแล้ว นายจ้างไม่ยืนยัน`) → either party can dispute. Role check before transition check.
+- **Credit** (`domain/credit.js`): unique reviewers, not jobs; verified reviewer weight 1, unverified 0.5;
+  auto-closed jobs count 0 against the employer; explanation lines are shown to everyone; no reviews → `ผู้ใช้ใหม่`, never a 0.
+- **Privacy:** store only birth date + verification result. No card image, no ID number, no password — ever (a test scans the seed).
+- **Gating:** employers can't chat/hire until verified; guardian notified when an under-20 user accepts a job;
+  signed-out users can only run `login`, `loginEmail`, `logout`, `signup`, `setRole`, `advanceDays`.
+- **Talent search** is shown only to verified accounts (users with identity + age/guardian OK; employers whose
+  documents passed). Others see a locked panel with the reason.
+- **Storage:** key `skillbridge-proto-v1`; corrupt/blocked/missing storage falls back to seed without crashing.
+
+## Routes
+
+`#/home` landing (signed out) · `#/login` · `#/signup` · `#/dashboard` main page after sign-in
+(shortcuts → talent search → workshops) · `#/search` (alias of dashboard, scrolls to search) · `#/workshops`,
+`#/workshops/:id` · `#/profile/:id` · `#/chats`, `#/chat/:id` · `#/notifications`.
+Signed out, protected routes redirect to `#/login` and return afterwards.
+
+## Demo accounts (any password)
+
+Users: `mintra@demo.test` (22) · `phum@demo.test` (18, guardian OK) · `namfon@demo.test` (16) · `tonkla@demo.test`
+(17, guardian pending) · `thana@demo.test` (25). Employers: `fahsai@demo.test` (juristic, sponsors a cohort) ·
+`wipa@demo.test` (individual; has an auto-closed job) · `chaodee@demo.test` (pending documents).
+The account menu can switch accounts; chat has a "switch to the other party (demo)" button; profiles and the
+locked search panel have demo buttons to approve a guardian / employer documents. Footer link resets the sample data.
+
+## Design system (keep it consistent)
+
+- **Colour 60-30-10:** white/light slate surfaces 60% · sky and royal blue 30% · lime `--accent: #d4f85b` 10%
+  (CTA buttons, icons, the "current step" marker, standout numbers on royal-blue boxes only).
+- **No black and no yellow anywhere.** Strong boxes use `--navy: #1e40af` (royal blue); body text `--ink: #13294b`.
+  Text on lime uses `--accent-ink` (dark blue). Lime text on light backgrounds is unreadable — use `--blue` there.
+- **Hero:** framed sky gradient with soft, low clouds; the floating header (logo left, account right, no nav bar)
+  sits on it. Every page must start with a `<header class="hero">` or the header has nothing behind it.
+- **Type:** Kanit (headings, labels, buttons) + Noto Sans Thai (body) — both loopless Thai. No letter-spacing on Thai.
+- **Hover:** only inside `@media (hover: hover) and (pointer: fine)`; lift 2–4px + soft blue shadow; arrows nudge;
+  keyboard focus gets the same lift; `prefers-reduced-motion` removes movement.
+- Mobile-first; nothing may scroll sideways at 360px.
+
+## Changes since docs/plan.md
+
+The user asked for these after the plan was written; don't revert them:
+- The `ผู้ใช้ / นายจ้าง` role toggle was **removed**; the signed-in account decides the role.
+- Mock sign-in / sign-up pages, a landing page and a signed-in dashboard were added; the header nav bar was removed.
+- Talent search lives on the dashboard and is verified-only.
+- A notifications page, reset link, profile report button and demo-only approval buttons were added.
+
+## Working conventions
+
+- Add or update a test for every rule or view change; run `npm test` before finishing.
+- Keep views pure (no DOM access, no `Date.now()` — views receive `now` from `store.now()`, which includes the demo
+  time skip). Put new business rules in `src/domain/`.
+- New store actions: add the handler in `HANDLERS`, return `fail('code')` for gate failures, add the Thai message to
+  `ERROR_TEXT`, and decide whether it belongs in `PUBLIC` (allowed while signed out).
+- Saved state carries `version: SCHEMA_VERSION` (seed.js). Bump it when the state shape changes; older saves fall back to seed.
+- Keep user-facing copy in Thai and mark anything mocked as mocked.

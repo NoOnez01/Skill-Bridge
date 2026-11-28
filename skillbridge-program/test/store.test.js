@@ -1,0 +1,155 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createStore, STORAGE_KEY } from '../src/store.js';
+import { seed } from '../src/data/seed.js';
+import { canSearch, eligibilityOf, unreadCount } from '../src/selectors.js';
+
+const NOW = '2026-11-28T09:00:00Z';
+const memoryStorage = (initial = {}) => {
+  const data = { ...initial };
+  return { data, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); } };
+};
+const make = (storage = memoryStorage(), now = NOW) => createStore({ storage, now: () => now });
+const as = (store, id) => assert.equal(store.dispatch({ type: 'login', personId: id }).ok, true);
+
+test('seed: fictional personas with emails, no ID data, ages from the clock', () => {
+  const s = seed(NOW);
+  assert.equal(Object.keys(s.people).length, 8);
+  for (const p of Object.values(s.people)) {
+    assert.match(p.email, /@demo\.test$/);
+    for (const k of ['idNumber', 'idCardImage', 'password']) assert.ok(!(k in p), `${p.id} has ${k}`);
+  }
+  const ages = Object.fromEntries(['u1', 'u2', 'u3', 'u4', 'u5'].map((id) => [id, eligibilityOf(s, id, NOW).tier]));
+  assert.deepEqual(ages, { u1: 'adult', u2: 'young', u3: 'minor', u4: 'minor', u5: 'adult' });
+});
+
+test('signed out: only public actions run', () => {
+  const store = make();
+  assert.equal(store.getState().session, null);
+  assert.deepEqual(store.dispatch({ type: 'sendMessage', chatId: 'ch1', text: 'x' }), { ok: false, error: 'signed_out' });
+  assert.equal(store.dispatch({ type: 'advanceDays', days: 1 }).ok, true);
+});
+
+test('loginEmail signs in a known email case-insensitively and rejects unknown ones', () => {
+  const store = make();
+  assert.deepEqual(store.dispatch({ type: 'loginEmail', email: 'nobody@demo.test' }), { ok: false, error: 'unknown_email' });
+  assert.equal(store.dispatch({ type: 'loginEmail', email: '  MINTRA@demo.test ' }).ok, true);
+  assert.equal(store.getState().session, 'u1');
+  store.dispatch({ type: 'logout' });
+  assert.equal(store.getState().session, null);
+});
+
+test('signup creates a user or an employer and signs in', () => {
+  const store = make();
+  assert.deepEqual(store.dispatch({ type: 'signup', kind: 'user', name: 'เด็ก', email: 'kid@x.test', birthDate: '2013-01-01' }), { ok: false, error: 'too_young' });
+  assert.deepEqual(store.dispatch({ type: 'signup', kind: 'user', name: 'ซ้ำ', email: 'mintra@demo.test', birthDate: '2000-01-01' }), { ok: false, error: 'email_taken' });
+  assert.deepEqual(store.dispatch({ type: 'signup', kind: 'user', name: ' ', email: 'a@x.test', birthDate: '2000-01-01' }), { ok: false, error: 'empty' });
+  const r = store.dispatch({ type: 'signup', kind: 'user', name: 'ใหม่', email: 'new@x.test', birthDate: '2008-01-01' });
+  assert.equal(r.ok, true);
+  const me = store.getState().people[store.getState().session];
+  assert.equal(me.guardianVerified, false);
+  assert.ok(!('password' in me));
+  store.dispatch({ type: 'logout' });
+  assert.equal(store.dispatch({ type: 'signup', kind: 'employer', name: 'ร้าน', email: 'shop@x.test', employerType: 'juristic' }).ok, true);
+  const emp = store.getState().people[store.getState().session];
+  assert.equal(emp.verification, 'pending');
+  assert.equal(emp.requestedType, 'juristic');
+});
+
+test('the seeded e2/u5 job auto-closes on load', () => {
+  assert.equal(make().getState().jobs.find((j) => j.id === 'j3').status, 'auto_closed');
+});
+
+test('gates: pending employer, under-18 user, blocks', () => {
+  const store = make();
+  as(store, 'e3');
+  assert.deepEqual(store.dispatch({ type: 'hire', userId: 'u1', title: 'x' }), { ok: false, error: 'employer_unverified' });
+  as(store, 'e1');
+  assert.deepEqual(store.dispatch({ type: 'startChat', userId: 'u3' }), { ok: false, error: 'not_eligible' });
+  assert.deepEqual(store.dispatch({ type: 'hire', userId: 'u3', title: 'x' }), { ok: false, error: 'not_eligible' });
+  as(store, 'u1');
+  assert.deepEqual(store.dispatch({ type: 'hire', userId: 'u1', title: 'x' }), { ok: false, error: 'wrong_role' });
+  store.dispatch({ type: 'block', otherId: 'e1' });
+  assert.deepEqual(store.dispatch({ type: 'sendMessage', chatId: 'ch1', text: 'x' }), { ok: false, error: 'blocked' });
+});
+
+test('hire flow notifies the other side and the guardian of an under-20 user', () => {
+  const store = make();
+  as(store, 'e1');
+  const { jobId } = store.dispatch({ type: 'hire', userId: 'u2', title: 'โปสเตอร์' });
+  as(store, 'u2');
+  assert.equal(unreadCount(store.getState(), 'u2'), 1);
+  assert.equal(store.dispatch({ type: 'jobAction', jobId, action: 'accept', from: 'offered' }).ok, true);
+  const texts = store.getState().notifications.map((n) => [n.to, n.text]);
+  assert.ok(texts.some(([to, text]) => to === 'guardian:u2' && text === 'ผู้ใช้ตกลงรับงาน: โปสเตอร์'));
+  assert.ok(texts.some(([to]) => to === 'e1'));
+  assert.deepEqual(store.dispatch({ type: 'jobAction', jobId, action: 'submit', from: 'offered' }), { ok: false, error: 'stale' });
+  store.dispatch({ type: 'readNotifications' });
+  assert.equal(unreadCount(store.getState(), 'u2'), 0);
+});
+
+test('reviews only on completed jobs, once per party; disputes by the parties only', () => {
+  const store = make();
+  as(store, 'u1');
+  assert.deepEqual(store.dispatch({ type: 'review', jobId: 'j1', answers: {} }), { ok: false, error: 'already_reviewed' });
+  as(store, 'e1');
+  const { jobId } = store.dispatch({ type: 'hire', userId: 'u1', title: 'x' });
+  assert.deepEqual(store.dispatch({ type: 'review', jobId, answers: {} }), { ok: false, error: 'not_completed' });
+  as(store, 'e3');
+  assert.deepEqual(store.dispatch({ type: 'disputeReview', reviewId: 'r1' }), { ok: false, error: 'wrong_role' });
+  as(store, 'u1');
+  assert.equal(store.dispatch({ type: 'disputeReview', reviewId: 'r1' }).ok, true);
+});
+
+test('workshops: submit, grade once per version, deadline', () => {
+  const store = make();
+  as(store, 'u2');
+  assert.equal(store.dispatch({ type: 'submitVersion', workshopId: 'w1', cohortId: 'c1', text: 'ใช้สีและฟอนต์' }).ok, true);
+  const sub = store.getState().submissions.find((s) => s.userId === 'u2' && s.workshopId === 'w1');
+  assert.equal(store.dispatch({ type: 'requestGrade', submissionId: sub.id }).ok, true);
+  assert.deepEqual(store.dispatch({ type: 'requestGrade', submissionId: sub.id }), { ok: false, error: 'already_graded' });
+  as(store, 'u4');
+  assert.deepEqual(store.dispatch({ type: 'submitVersion', workshopId: 'w1', cohortId: 'c1', text: 'x' }), { ok: false, error: 'not_eligible' });
+  as(store, 'u2');
+  store.dispatch({ type: 'advanceDays', days: 60 });
+  assert.deepEqual(store.dispatch({ type: 'submitVersion', workshopId: 'w1', cohortId: 'c1', text: 'x' }), { ok: false, error: 'deadline_passed' });
+});
+
+test('talent search is verified-only; demo approvals unlock it', () => {
+  const store = make();
+  const s = () => store.getState();
+  assert.equal(canSearch(s(), 'e1', NOW).ok, true);
+  assert.equal(canSearch(s(), 'e3', NOW).ok, false);
+  assert.equal(canSearch(s(), 'u4', NOW).ok, false);
+  as(store, 'e3');
+  assert.equal(store.dispatch({ type: 'approveEmployer', employerId: 'e3' }).ok, true);
+  assert.equal(s().people.e3.verification, 'individual');
+  assert.equal(canSearch(s(), 'e3', NOW).ok, true);
+  assert.equal(store.dispatch({ type: 'approveGuardian', userId: 'u4' }).ok, true);
+  assert.equal(canSearch(s(), 'u4', NOW).ok, true);
+});
+
+test('advanceDays: stale double-click guard and bounds', () => {
+  const store = make();
+  assert.equal(store.dispatch({ type: 'advanceDays', days: 14, fromOffset: '0' }).ok, true);
+  assert.deepEqual(store.dispatch({ type: 'advanceDays', days: 14, fromOffset: '0' }), { ok: false, error: 'stale' });
+  assert.deepEqual(store.dispatch({ type: 'advanceDays', days: 0 }), { ok: false, error: 'invalid_days' });
+  assert.equal(store.now(), '2026-12-12T09:00:00.000Z');
+});
+
+test('storage: corrupt, wrong-shape, throwing storage fall back to seed; state survives reload', () => {
+  for (const raw of ['{not json', '{"people":1,"jobs":1}', '[]', 'null', '{"version":1}']) {
+    assert.equal(make(memoryStorage({ [STORAGE_KEY]: raw })).getState().people.u1.email, 'mintra@demo.test', raw);
+  }
+  const throwing = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  assert.equal(make(throwing).dispatch({ type: 'login', personId: 'u1' }).ok, true);
+  const storage = memoryStorage();
+  as(make(storage), 'u5');
+  assert.equal(make(storage).getState().session, 'u5');
+});
+
+test('unknown or prototype-named actions and ids are rejected', () => {
+  const store = make();
+  assert.deepEqual(store.dispatch({ type: 'toString' }), { ok: false, error: 'unknown_action' });
+  assert.deepEqual(store.dispatch({ type: 'login', personId: 'constructor' }), { ok: false, error: 'not_found' });
+});

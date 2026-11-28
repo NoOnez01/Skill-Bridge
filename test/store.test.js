@@ -195,3 +195,23 @@ test('state survives a reload and subscribers hear changes', () => {
 test('unknown actions are rejected', () => {
   assert.deepEqual(make().dispatch({ type: 'nope' }), { ok: false, error: 'unknown_action' });
 });
+
+test('advanceDays shifts the clock so submitted jobs auto-close', () => {
+  const store = make();
+  const jobId = hireAndGet(store, 'u1');
+  as(store, 'user', 'u1');
+  store.dispatch({ type: 'jobAction', jobId, action: 'accept' });
+  store.dispatch({ type: 'jobAction', jobId, action: 'submit' });
+  assert.equal(store.dispatch({ type: 'advanceDays', days: '13' }).ok, true);
+  assert.equal(store.getState().jobs.find((j) => j.id === jobId).status, 'submitted');
+  assert.equal(store.now(), '2026-12-11T09:00:00.000Z');
+  store.dispatch({ type: 'advanceDays', days: 1 });
+  assert.equal(store.getState().jobs.find((j) => j.id === jobId).status, 'auto_closed');
+});
+
+test('advanceDays rejects non-positive or huge values', () => {
+  const store = make();
+  for (const days of [0, -1, 'x', 400]) {
+    assert.deepEqual(store.dispatch({ type: 'advanceDays', days }), { ok: false, error: 'invalid_days' });
+  }
+});

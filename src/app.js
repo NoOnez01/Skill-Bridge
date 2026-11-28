@@ -15,9 +15,10 @@ const $ = (sel) => document.querySelector(sel);
 import { routes as workshopRoutes } from './ui/views/workshops.js';
 import { routes as profileRoutes } from './ui/views/profile.js';
 import { routes as searchRoutes } from './ui/views/search.js';
+import { routes as chatRoutes } from './ui/views/chat.js';
 
 // First path segment → (state, params, query, now) → string.
-const routes = { ...workshopRoutes, ...profileRoutes, ...searchRoutes };
+const routes = { ...workshopRoutes, ...profileRoutes, ...searchRoutes, ...chatRoutes };
 
 const NAV = {
   user: [['workshops', 'Workshop'], ['profile', 'พอร์ตของฉัน'], ['chats', 'แชท'], ['notifications', 'การแจ้งเตือน']],
@@ -46,7 +47,7 @@ function render() {
   renderChrome(state, path[0]);
   const view = routes[path[0]];
   $('#app').innerHTML = view
-    ? String(view(state, path.slice(1), query, new Date().toISOString()))
+    ? String(view(state, path.slice(1), query, store.now()))
     : String(html`<h1>ไม่พบหน้านี้</h1><p><a href="${defaultRoute(state.role)}">กลับหน้าแรก</a></p>`);
 }
 
@@ -59,6 +60,7 @@ function showBanner(text, isError) {
 function payloadFrom(el, form) {
   const { action, ...data } = el.dataset;
   const payload = { type: action, ...data };
+  if (data.step) payload.action = data.step; // data-action is taken by the type
   if (form) {
     const fd = new FormData(form);
     for (const [k, v] of fd) if (k !== 'messageIndexes') payload[k] = v;

@@ -15,6 +15,7 @@ export const ERROR_TEXT = {
   invalid_transition: 'ทำขั้นตอนนี้ตอนนี้ไม่ได้ สถานะงานเปลี่ยนไปแล้ว',
   not_completed: 'รีวิวได้หลังทั้งสองฝ่ายยืนยันปิดงานแล้ว',
   already_reviewed: 'คุณรีวิวงานนี้ไปแล้ว',
+  invalid_days: 'จำนวนวันต้องเป็นเลขจำนวนเต็ม 1–365',
 };
 
 export const SUCCESS_TEXT = {
@@ -25,4 +26,6 @@ export const SUCCESS_TEXT = {
   disputeReview: 'ส่งเรื่องโต้แย้งแล้ว ทีมงานจะตรวจสอบ',
   report: 'ส่งรายงานถึงทีมงานแล้ว',
   block: 'บล็อกแล้ว',
+  advanceDays: 'ข้ามเวลาแล้ว (โหมดสาธิต)',
+  jobAction: 'อัปเดตสถานะงานแล้ว',
 };

@@ -73,6 +73,12 @@ export function nextActions(job, actorId) {
     .map(([action]) => action);
 }
 
+export function daysLeft(job, now) {
+  if (job.status !== 'submitted') return null;
+  const remaining = AUTO_CLOSE_DAYS * DAY_MS - (Date.parse(now) - Date.parse(job.submittedAt));
+  return Math.max(0, Math.ceil(remaining / DAY_MS));
+}
+
 export function tick(job, now) {
   if (job.status !== 'submitted') return job;
   if (Date.parse(now) - Date.parse(job.submittedAt) < AUTO_CLOSE_DAYS * DAY_MS) return job;

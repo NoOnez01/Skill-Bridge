@@ -174,6 +174,14 @@ const handlers = {
     return OK;
   },
 
+  // Demo only: lets an interview show the 14-day auto-close without waiting.
+  advanceDays(s, { days }) {
+    const n = Number(days);
+    if (!Number.isInteger(n) || n < 1 || n > 365) return fail('invalid_days');
+    s.clockOffsetDays = (s.clockOffsetDays ?? 0) + n;
+    return OK;
+  },
+
   block(s, { otherId }) {
     const me = actorId(s);
     if (!s.people[otherId] || otherId === me) return fail('not_found');
@@ -186,14 +194,18 @@ const tickAll = (state, now) => {
   state.jobs = state.jobs.map((j) => tick(j, now));
 };
 
-export function createStore({ storage, now = () => new Date().toISOString(), initial = seed }) {
+const shiftDays = (iso, days) => new Date(Date.parse(iso) + days * 86_400_000).toISOString();
+
+export function createStore({ storage, now: realNow = () => new Date().toISOString(), initial = seed }) {
   let state = load(storage, initial);
+  const now = () => shiftDays(realNow(), state.clockOffsetDays ?? 0);
   tickAll(state, now());
   save(storage, state);
   const listeners = new Set();
 
   return {
     getState: () => state,
+    now,
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
@@ -205,7 +217,7 @@ export function createStore({ storage, now = () => new Date().toISOString(), ini
       const draft = structuredClone(state);
       const result = handler(draft, action, t);
       if (!result.ok) return result;
-      tickAll(draft, t);
+      tickAll(draft, shiftDays(realNow(), draft.clockOffsetDays ?? 0));
       state = draft;
       save(storage, state);
       for (const fn of listeners) fn(state);

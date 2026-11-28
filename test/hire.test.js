@@ -89,3 +89,12 @@ test('Thai labels match the spec', () => {
     accept: 'รับงาน', decline: 'ปฏิเสธ', submit: 'ส่งงานแล้ว', close: 'ปิดงาน', confirmClose: 'ยืนยันปิดงาน', dispute: 'โต้แย้ง',
   });
 });
+
+test('daysLeft counts down the 14-day window and is null otherwise', async () => {
+  const { daysLeft } = await import('../src/domain/hire.js');
+  const submitted = run(base(), [['accept', 'u1'], ['submit', 'u1']]);
+  assert.equal(daysLeft(submitted, '2026-11-02T00:00:00Z'), 13);
+  assert.equal(daysLeft(submitted, '2026-11-14T12:00:00Z'), 1);
+  assert.equal(daysLeft(submitted, '2026-11-20T00:00:00Z'), 0);
+  assert.equal(daysLeft(base(), '2026-11-02T00:00:00Z'), null);
+});

@@ -496,10 +496,12 @@ const HANDLERS = {
     return OK;
   },
 
-  draftFinish(s) {
+  // `skip` = go to the analysis without past work (drops anything attached in this step).
+  draftFinish(s, { skip = false } = {}) {
     const d = s.drafts[s.session];
     if (!d) return fail('no_draft');
     if (d.stage !== 'attach') return fail('stale');
+    if (skip === true || skip === 'true' || skip === '1') d.attachments = [];
     d.stage = 'ready';
     return OK;
   },

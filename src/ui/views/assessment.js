@@ -8,7 +8,7 @@ import { problemById } from '../../data/skills/problems.js';
 import { fieldFit, riasecScores, quota } from '../../domain/assessment.js';
 
 const hero = (title, lede, extra = '') => html`<header class="hero"><p class="eyebrow">ประเมินทักษะ</p><h1>${title}</h1><p class="lede">${lede}</p>${extra}</header>`;
-const cancel = () => html`<button class="linkish" type="button" data-action="draftCancel">ยกเลิกแบบประเมิน</button>`;
+const cancel = () => html`<button class="linkish cancel" type="button" data-action="draftCancel">ยกเลิกแบบประเมิน</button>`;
 const progress = (k, n) => html`<div class="bar" aria-hidden="true"><span style="width:${Math.round((k / n) * 100)}%"></span></div>`;
 
 function start(state, now) {
@@ -35,7 +35,7 @@ function part1(d) {
   return html`${hero(`ข้อ ${k + 1}/${PART1_ITEMS.length}`, item.text)}
     <div class="panel stack-form">${progress(k, PART1_ITEMS.length + 3)}
       <div class="pick-cols">${item.options.map((o, i) => html`<button type="button" class="persona-pick" data-action="draftPart1" data-item-id="${item.id}" data-choice="${i}"><span class="grow"><strong>${o.label}</strong></span></button>`)}</div>
-      <div class="row wrap between"><button class="btn ghost small" type="button" data-action="draftSkip" data-item-id="${item.id}">ข้ามข้อนี้ ${arrow()}</button>${cancel()}</div></div>`;
+      <div class="actions"><button class="btn ghost" type="button" data-action="draftSkip" data-item-id="${item.id}">ข้ามข้อนี้</button>${cancel()}</div></div>`;
 }
 
 function pick(d) {
@@ -45,7 +45,7 @@ function pick(d) {
       <h3>${fieldById(f.fieldId).name}</h3><p class="muted small">${f.reason}</p>
       <p class="small">ตรงกับคุณ ${Math.round(f.score * 100)}%</p>
       <button type="button" class="btn primary" data-action="draftPick" data-field-id="${f.fieldId}">เลือกสายนี้ ${arrow()}</button></div>`)}</div>
-    <p style="margin-top:16px">${cancel()}</p>`;
+    <div class="actions">${cancel()}</div>`;
 }
 
 function part2(d, reviews = {}) {
@@ -62,8 +62,8 @@ function part2(d, reviews = {}) {
       </fieldset>
       <label for="reason">${p.reasonPrompt}</label>
       <input id="reason" name="reason" maxlength="200" autocomplete="off" placeholder="เช่น เพราะ…">
-      <div class="row wrap"><button class="btn primary" type="submit">ถัดไป ${arrow()}</button>
-        ${canSkip ? html`<button class="btn ghost" type="button" data-action="draftSkip" data-problem-id="${p.id}">ข้ามโจทย์นี้</button>` : ''}${cancel()}</div>
+      <div class="actions">${canSkip ? html`<button class="btn ghost" type="button" data-action="draftSkip" data-problem-id="${p.id}">ข้ามโจทย์นี้</button>` : ''}
+        <button class="btn primary" type="submit">ถัดไป ${arrow()}</button>${cancel()}</div>
       ${canSkip ? html`<p class="muted small">ข้ามได้ ทักษะที่โจทย์นี้วัดจะขึ้นว่า "ยังไม่ได้วัด" จนกว่าจะวัดเพิ่มทีละแกน</p>` : html`<p class="muted small">ต้องตอบอย่างน้อย 1 โจทย์ จึงข้ามข้อสุดท้ายไม่ได้</p>`}
     </form>`;
 }
@@ -94,7 +94,9 @@ function attach(d) {
             <span class="muted small">${w.axes.map((id) => field.axes.find((a) => a.id === id)?.name).join(', ')}</span>
             <button class="linkish" type="button" data-action="draftDetach" data-index="${i}">เอาออก</button></li>`)}</ul>`
           : html`<p class="muted">ยังไม่ได้แนบงาน</p>`}
-        <div class="row wrap"><button class="btn primary" type="button" data-action="draftFinish">วิเคราะห์ผล ${arrow()}</button>${cancel()}</div>
+        <p class="muted small">${list.length ? 'พร้อมแล้วกดวิเคราะห์ผล หรือข้ามขั้นนี้ถ้าไม่อยากใช้งานที่แนบ' : 'ไม่มีงานเดิมก็ข้ามขั้นนี้ได้เลย'}</p>
+        <div class="actions"><button class="btn ghost" type="button" data-action="draftFinish" data-skip="true">ข้ามขั้นนี้</button>
+          ${list.length ? html`<button class="btn primary" type="button" data-action="draftFinish">วิเคราะห์ผล ${arrow()}</button>` : ''}${cancel()}</div>
       </div>
     </div>`;
 }

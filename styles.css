@@ -1065,3 +1065,11 @@ body { line-height: 1.65; }
 input[type=file] { padding: 8px; font: inherit; color: var(--muted); }
 input[type=file]::file-selector-button { margin-inline-end: 12px; padding: 8px 14px; border: 1px solid #bfdbfe; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font: 600 14px var(--display); cursor: pointer; transition: background-color .2s ease, border-color .2s ease; }
 @media (hover: hover) and (pointer: fine) { input[type=file]::file-selector-button:hover { background: #dbeafe; border-color: var(--blue); } }
+
+/* Step action bar: skip (ghost) → main action (primary) → cancel as a quiet link at the far end */
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+.actions .cancel { margin-inline-start: auto; color: var(--muted); font-size: 14px; text-decoration-color: #cbd5e1; padding: 8px 4px; }
+@media (hover: hover) and (pointer: fine) { .actions .cancel:hover { color: var(--coral); text-decoration-color: currentColor; } }
+@media (max-width: 520px) { .actions .btn { flex: 1 1 auto; } .actions .cancel { margin-inline: auto; } }
+.stack-form { align-content: start; }
+.two-col > .panel.stack-form:last-child { align-self: start; }

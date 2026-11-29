@@ -545,3 +545,31 @@ test('assessment: interest items and problems can be skipped; at least one probl
   assert.ok(result.axes.some((a) => a.level === null), 'skipped problems leave axes unmeasured');
   assert.ok(result.axes.some((a) => a.level !== null));
 });
+
+test('assessment attach step: skip button drops attached work and goes to the analysis', async () => {
+  const { renderAssessment } = await import('../src/ui/views/assessment.js');
+  const { FIELDS } = await import('../src/data/skills/fields.js');
+  const store = make();
+  as(store, 'u1');
+  store.dispatch({ type: 'draftStart', targetFieldId: FIELDS[0].id, kind: 'axis', axisId: FIELDS[0].axes[0].id });
+  const d = () => store.getState().drafts.u1;
+  while (d().current) store.dispatch({ type: 'draftPart2', problemId: d().current, choice: 0 });
+  if (d().stage === 'ready') {
+    // re-checks skip the attach step; use a full assessment for this test
+    store.dispatch({ type: 'draftCancel' });
+    store.dispatch({ type: 'draftStart', targetFieldId: FIELDS[0].id });
+    const { PART1_ITEMS } = await import('../src/data/skills/part1.js');
+    for (const it of PART1_ITEMS) store.dispatch({ type: 'draftSkip', itemId: it.id });
+    while (d().current) store.dispatch({ type: 'draftPart2', problemId: d().current, choice: 0 });
+  }
+  assert.equal(d().stage, 'attach');
+  let page = renderAssessment(store.getState(), NOW);
+  assert.ok(page.includes('data-action="draftFinish" data-skip="true"') && page.includes('ข้ามขั้นนี้'));
+  assert.ok(!page.includes('วิเคราะห์ผล <'), 'nothing attached → only the skip button');
+  store.dispatch({ type: 'draftAttach', title: 'เว็บ', url: 'https://ex.com', axes: FIELDS[0].axes[0].id });
+  page = renderAssessment(store.getState(), NOW);
+  assert.ok(page.includes('data-action="draftFinish">วิเคราะห์ผล'));
+  assert.equal(store.dispatch({ type: 'draftFinish', skip: 'true' }).ok, true);
+  assert.equal(d().stage, 'ready');
+  assert.deepEqual(d().attachments, []);
+});

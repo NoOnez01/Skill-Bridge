@@ -196,7 +196,7 @@ function growthRest(growth, people, session, jobs) {
   const { ageVerifiedIds, myConsent, myNotify, jobPayments, images, ...lists } = growthToState(growth);
   for (const im of images) {
     const p = people[toAppId(im.userId)];
-    if (p) Object.assign(p, { coverUrl: im.cover ? publicImageUrl(SUPABASE_URL, im.cover) : '', backgroundUrl: im.background ? publicImageUrl(SUPABASE_URL, im.background) : '' });
+    if (p) Object.assign(p, { avatarUrl: im.avatar ? publicImageUrl(SUPABASE_URL, im.avatar) : '', coverUrl: im.cover ? publicImageUrl(SUPABASE_URL, im.cover) : '' });
   }
   for (const id of ageVerifiedIds) if (people[id]) people[id].ageVerified = true;
   if (session && people[session] && myConsent) Object.assign(people[session], { pdpaVersion: myConsent.version ?? null, pdpaAt: myConsent.at ?? null });

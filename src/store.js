@@ -19,7 +19,7 @@ import { isValidThaiId } from './auth/guardian.js';
 import { PDPA_VERSION, DATA_REQUESTS } from './domain/pdpa.js';
 import { parseAmount, canPay } from './domain/payment.js';
 import { cleanAnswers, formRoleFor } from './domain/review.js';
-import { isImageKind, isImageUrl } from './domain/profile-images.js';
+import { isImageKind, isImageUrl, URL_FIELD } from './domain/profile-images.js';
 import { isEmail } from '../supabase/functions/_shared/email.js';
 import { certEligibility, certifiedVersion, evidenceHash, certificateHash, CODE_ALPHABET } from './domain/certificate.js';
 
@@ -320,11 +320,11 @@ const HANDLERS = {
     return OK;
   },
 
-  // Profile cover / back cover. Local mode keeps the URL; real accounts upload to Storage (app.js).
+  // Profile picture (รูปหน้าปก) / portfolio cover (ปกหลัง). Local mode keeps the URL; real accounts upload (app.js).
   setProfileImage(s, { kind, url = '' }) {
     if (!isImageKind(kind)) return fail('bad_image');
     if (url && !isImageUrl(url)) return fail('bad_image');
-    s.people[s.session][kind === 'cover' ? 'coverUrl' : 'backgroundUrl'] = url;
+    s.people[s.session][URL_FIELD[kind]] = url;
     return OK;
   },
 

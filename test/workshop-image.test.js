@@ -51,3 +51,20 @@ test('the workshop page and dashboard cards show the uploaded picture', () => {
   assert.match(renderDashboard(s, {}, NOW), /src="https:\/\/img\.test\/banner\.jpg"/);
   assert.doesNotMatch(renderWorkshopDetail(s, s.workshops[1].id, NOW), /ws-banner/);
 });
+
+test('admin profile: labelled as the team account, never shows "undefined"', async () => {
+  const { renderProfile } = await import('../src/ui/views/profile.js');
+  const store = make();
+  store.dispatch({ type: 'login', personId: 'admin' });
+  const out = renderProfile(store.getState(), 'admin', NOW, null);
+  assert.doesNotMatch(out, /undefined/);
+  assert.match(out, /โปรไฟล์ผู้ดูแลระบบ/);
+});
+
+test('verify page without a code asks for the certificate link instead of saying "not found"', async () => {
+  const { renderVerify } = await import('../src/ui/views/verify.js');
+  const out = renderVerify({}, { status: 'invalid', code: '' });
+  assert.doesNotMatch(out, /ไม่พบเกียรติบัตรรหัสนี้/);
+  assert.match(out, /QR/);
+  assert.match(renderVerify({}, { status: 'invalid', code: 'ABCDEFGHJK' }), /ไม่พบเกียรติบัตรรหัสนี้/);
+});

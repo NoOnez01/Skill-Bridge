@@ -55,8 +55,28 @@ function signInPanel(linked = { status: 'off' }) {
     ${linked.status === 'loading' ? html`<p class="muted small">กำลังโหลด...</p>` : html`<ul class="plain">${ids.map((i) => html`<li>✓ ${PROVIDER_TH[i.provider] ?? i.provider}${i.email ? html` <span class="muted small">(${i.email})</span>` : ''}</li>`)}</ul>
     ${google ? html`<p class="muted small">เข้าสู่ระบบด้วย Google ได้แล้ว ใช้บัญชีเดิม ข้อมูลเดิม</p>`
       : html`<p class="muted small">เพิ่ม Google เพื่อเข้าสู่ระบบได้อีกทาง และใช้อีเมล Gmail รับแจ้งเตือน (ข้อมูลอยู่ในบัญชีเดิม)</p>
-        <button class="btn google-btn small" type="button" data-real="link-google"><span class="g-mark" aria-hidden="true">G</span> เชื่อมบัญชี Google</button>`}`}
+        <button class="btn google-btn small" type="button" data-real="link-google"><span class="g-mark" aria-hidden="true">G</span> เชื่อมบัญชี Google</button>`}
+      ${passwordForm(linked)}`}
   </div>`;
+}
+
+// Add a password to a LINE/Google account (same account, same data) or change the existing one.
+function passwordForm(linked) {
+  const hasPassword = (linked.identities ?? []).some((i) => i.provider === 'email');
+  const email = linked.email ?? '';
+  if (!email) {
+    return html`<p class="muted small">บัญชีนี้ไม่มีอีเมล (LINE ไม่ได้ส่งอีเมลมาให้) จึงตั้งรหัสผ่านไม่ได้ ใช้ปุ่มเชื่อมบัญชี Google ด้านบนเพื่อเข้าสู่ระบบได้อีกทาง</p>`;
+  }
+  return html`<form class="stack-form password-form" data-real="set-password">
+    <h3>${hasPassword ? 'เปลี่ยนรหัสผ่าน' : 'ตั้งรหัสผ่าน'}</h3>
+    <p class="muted small">${hasPassword ? 'ใช้เข้าสู่ระบบด้วยอีเมล ' : 'ตั้งรหัสผ่านเพื่อเข้าสู่ระบบด้วยอีเมล '}<strong>${email}</strong>${hasPassword ? '' : ' ได้อีกทาง ใช้บัญชีเดิม ข้อมูลเดิม ไม่ต้องสมัครใหม่'}</p>
+    <label for="new-pw">รหัสผ่านใหม่</label>
+    <input id="new-pw" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+    <label for="new-pw2">พิมพ์รหัสผ่านอีกครั้ง</label>
+    <input id="new-pw2" name="confirm" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+    <span class="hint">อย่างน้อย 8 ตัว มีทั้งตัวอักษรภาษาอังกฤษและตัวเลข</span>
+    <button class="btn small" type="submit">${hasPassword ? 'เปลี่ยนรหัสผ่าน' : 'ตั้งรหัสผ่าน'}</button>
+  </form>`;
 }
 
 // Profile picture: pick one of the characters, or upload a photo (the photo form is in imagesPanel below).

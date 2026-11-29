@@ -40,6 +40,19 @@ export async function myIdentities() {
   return (data?.identities ?? []).map((i) => ({ provider: i.provider, email: i.identity_data?.email ?? '' }));
 }
 
+// The account's own email (a LINE/Google account carries the email the provider shared, if any).
+export async function myEmail() {
+  const sb = await client();
+  const { data } = await sb.auth.getUser();
+  return data?.user?.email ?? '';
+}
+
+// Add or change the password of the signed-in account, so it can also sign in with email + password.
+export async function setPassword(password) {
+  const sb = await client();
+  return sb.auth.updateUser({ password });
+}
+
 export async function uploadProfileImage(path, blob) {
   const sb = await client();
   const { error } = await sb.storage.from('profile-images').upload(path, blob, { contentType: 'image/jpeg', upsert: false });

@@ -10,6 +10,10 @@ import { filesList } from './growth.js';
 // `vs` = { status: 'loading' | 'ready' | 'invalid', code, cert, base }. cert.work is the certified version.
 export function renderVerify(_state, vs) {
   if (!vs || vs.status === 'loading') return String(html`<header class="hero center"><h1>กำลังตรวจสอบเกียรติบัตร…</h1></header>`);
+  if (!vs.code) {
+    return String(html`<header class="hero center"><p class="eyebrow">ตรวจสอบเกียรติบัตร</p><h1>ตรวจสอบเกียรติบัตร SkillBridge</h1>
+      <p class="lede">เปิดลิงก์ที่อยู่บนเกียรติบัตร หรือสแกน QR บนเกียรติบัตรด้วยกล้องมือถือ ระบบจะแสดงผลการตรวจสอบให้ทันที</p></header>`);
+  }
   if (vs.status === 'invalid' || !vs.cert || !isCode(vs.cert.code)) {
     return String(html`<header class="hero center"><p class="eyebrow">ตรวจสอบเกียรติบัตร</p><h1>ไม่พบเกียรติบัตรรหัสนี้</h1>
       <p class="lede">ตรวจรหัส 10 ตัวอีกครั้ง หรือสแกน QR บนเกียรติบัตร รหัส: ${vs?.code ?? '-'}</p></header>`);

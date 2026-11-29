@@ -236,4 +236,5 @@ git push origin "$(git subtree split --prefix skillbridge-program)":refs/heads/g
 15. **หน้าแอดมิน "AI ทำงาน" (terminal ดูงาน AI สด ๆ):** รัน `supabase db push` (ขึ้น `20261129230000_ai_runs.sql`) แล้ว deploy function ใหม่ `supabase functions deploy assess-skills --use-api`
 16. **แก้ไขคอร์สที่มีอยู่ (หลายทักษะ):** รัน `supabase db push` (ขึ้น `20261129240000_course_edit.sql`) ถ้ายังไม่ push การบันทึกคอร์สที่มีหลายทักษะจะไม่สำเร็จ
 17. **แก้ไขเวิร์กช็อปที่มีอยู่:** รัน `supabase db push` (ขึ้น `20261129250000_workshop_edit.sql`) ถ้ายังไม่ push การบันทึกการแก้ไขจะขึ้นข้อความให้อัปเดตฐานข้อมูลก่อน
-18. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร
+18. **ลิงก์บทเรียนไม่บังคับ:** รัน `supabase db push` (ขึ้น `20261129260000_course_link_optional.sql`)
+19. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร

@@ -56,7 +56,7 @@ export function renderCourseDetail(state, id, now) {
         <div class="panel"><h2>${c.mode === 'onsite' ? 'เรียนที่ไหน เมื่อไร' : 'เรียนออนไลน์'}</h2>
           ${c.mode === 'onsite'
             ? html`<ul class="ticks"><li>สถานที่: ${c.location || 'แจ้งภายหลัง'}</li><li>เวลา: ${c.schedule || 'แจ้งภายหลัง'}</li></ul>`
-            : html`<ul class="ticks"><li>${c.schedule || 'เรียนได้ทุกเวลา'}</li>${c.url && c.url !== '#' ? html`<li><a href="${c.url}" target="_blank" rel="noopener">ไปที่บทเรียน ${arrow()}</a></li>` : html`<li class="muted">ลิงก์บทเรียนตัวอย่าง (ข้อมูลสมมติ)</li>`}</ul>`}</div>
+            : html`<ul class="ticks"><li>${c.schedule || 'เรียนได้ทุกเวลา'}</li>${c.url && c.url !== '#' ? html`<li><a href="${c.url}" target="_blank" rel="noopener">ไปที่บทเรียน ${arrow()}</a></li>` : html`<li class="muted">ไม่มีลิงก์บทเรียน เรียนผ่านเวิร์กช็อปในคอร์สนี้</li>`}</ul>`}</div>
         <div class="panel"><h2>ทักษะที่คอร์สนี้สอน</h2><ul class="ticks">${(c.axes ?? []).map((a) => html`<li>${field?.axes.find((x) => x.id === a.axisId)?.name ?? a.axisId}</li>`)}</ul></div>
       </div>
       <div class="col"><div class="panel"><h2>เวิร์กช็อปในคอร์สนี้</h2>

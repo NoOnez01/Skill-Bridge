@@ -745,3 +745,17 @@ test('admin edits an existing workshop: prefilled form, all settings, deadline o
   assert.equal(saved.cohorts.at(-1).deadline, '2027-01-31T16:59:59Z');
   assert.equal(store.dispatch({ type: 'adminWorkshopSave', id: 'nope', title: 'x', track: 'x', fieldId: w.fieldId, courseId: w.courseId, rubric: 'a|100|b', deadline: '2027-01-01' }).error, 'not_found');
 });
+
+test('course lesson link is optional: saved as "#", course page says to learn through the workshops', async () => {
+  const { renderAdmin } = await import('../src/ui/views/admin.js');
+  const { renderCourseDetail } = await import('../src/ui/views/courses.js');
+  const store = make();
+  as(store, 'admin');
+  const c = store.getState().courses[0];
+  assert.ok(!/id="c-url"[^>]*required/.test(renderAdmin(store.getState(), { tab: 'courses', edit: c.id }, NOW)), 'link field not required');
+  const base = { id: c.id, fieldId: c.fieldId, title: c.title, provider: c.provider, hours: 6, axisId: c.axes[0].axisId, from: 0, to: 2 };
+  assert.equal(store.dispatch({ type: 'adminCourseSave', ...base, url: '' }).ok, true);
+  assert.equal(store.getState().courses.find((x) => x.id === c.id).url, '#');
+  assert.equal(store.dispatch({ type: 'adminCourseSave', ...base, url: 'not a link' }).error, 'bad_url');
+  assert.ok(renderCourseDetail(store.getState(), c.id, NOW).includes('ไม่มีลิงก์บทเรียน'));
+});

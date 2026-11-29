@@ -102,7 +102,7 @@ function courseForm(state, c = null) {
         ${hasPic ? html`<label class="check"><input type="checkbox" name="removeImage"> ลบรูปที่อัปโหลด (กลับไปใช้รูปอัตโนมัติ)</label>` : ''}</div>
       <div class="grid-2">
         <div class="field"><label for="c-provider">ผู้สอน / เว็บไซต์ <span class="req">*</span></label><input id="c-provider" name="provider" required maxlength="80" value="${v.provider ?? ''}"></div>
-        <div class="field"><label for="c-url">ลิงก์บทเรียน <span class="req">*</span></label><input id="c-url" name="url" type="url" required value="${v.url && v.url !== '#' ? v.url : ''}" placeholder="https://">${c && (!v.url || v.url === '#') ? html`<span class="hint">คอร์สตัวอย่างยังไม่มีลิงก์ ใส่ลิงก์จริงก่อนบันทึก</span>` : ''}</div>
+        <div class="field"><label for="c-url">ลิงก์บทเรียน (ไม่บังคับ)</label><input id="c-url" name="url" type="url" value="${v.url && v.url !== '#' ? v.url : ''}" placeholder="https://"><span class="hint">เว้นว่างได้ถ้าเรียนผ่านเวิร์กช็อปหรือเรียนที่ห้องเรียน</span></div>
       </div>
     </fieldset>
     <fieldset class="form-group"><legend>2. ทักษะที่สอน (สูงสุด 3)</legend>

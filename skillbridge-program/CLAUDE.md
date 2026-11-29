@@ -301,3 +301,15 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   `profile-images` under `<uid>/`, then `set_profile_image(kind, path)` checks it is the caller's own uploaded object.
   `growth_snapshot().images` → `person.avatarUrl/coverUrl`. Views render only `isImageUrl` URLs. Migrations
   `20261129190000_profile_images.sql`, `20261129200000_profile_avatar.sql`.
+
+## Assessment skip + CSS readability pass (29 Nov 2569)
+
+- `draftSkip` (store): skip the current interest item or problem → answer with `choice: null, skipped: true`; it adds
+  nothing to RIASEC or any axis (unmeasured axes stay `level: null`). At least one problem must be answered
+  (`need_answer`), so the last problem can't be skipped if all others were.
+- Bottom of `styles.css` ("Readability + motion fixes"): the old hover block (above THEME v2) has higher specificity and
+  leaked old colours — hero ghost hover turned white-on-white, primary hover went flat with a lime shadow. Overrides
+  there use the same selectors. White text must reach 4.5:1 on every stop of a gradient (warn/AI buttons, counts).
+  Thai text: no letter-spacing/uppercase, min 13px (12px only for counters). Don't add entrance animations to panels —
+  realtime refreshes re-render the page and they'd flicker. Visual check page: `test/e2e/out/preview.html?page=…`
+  (git-ignored; renders views with seed data at `npm start`).

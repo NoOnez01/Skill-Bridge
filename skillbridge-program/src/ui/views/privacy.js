@@ -39,7 +39,7 @@ export function emailNotifyPanel(state, p) {
   const target = emailTarget({ emailNotify: true, notifyEmail: p.notifyEmail, loginEmail: p.email });
   return html`<div class="panel" id="email-notify"><h2>การแจ้งเตือนทาง Gmail</h2>
     <p class="muted small">ส่งอีเมลเมื่อมีข้อความแชท การจ้างงาน ผลตรวจงาน หรือเกียรติบัตรใหม่ ${target ? html`ไปที่ <strong>${target}</strong>` : 'ยังไม่มีอีเมล (เข้าสู่ระบบด้วย LINE) ใส่อีเมลด้านล่างเพื่อรับแจ้งเตือน'}</p>
-    <form class="stack" data-action="setEmailNotify">
+    <form class="stack-form" data-action="setEmailNotify">
       <label class="check"><input type="checkbox" name="on" ${on ? 'checked' : ''}> ส่งแจ้งเตือนทางอีเมล</label>
       <label class="sr" for="notify-email">อีเมลสำหรับแจ้งเตือน</label>
       <input id="notify-email" name="email" type="email" maxlength="254" value="${p.notifyEmail ?? ''}" placeholder="อีเมลอื่น (ไม่บังคับ) เช่น name@gmail.com">

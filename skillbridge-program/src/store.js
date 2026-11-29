@@ -447,6 +447,29 @@ const HANDLERS = {
     return OK;
   },
 
+  // Skip the current interest item or problem. Skipped answers carry choice null: they add nothing to RIASEC or to any
+  // axis (an axis with no answers stays "not measured"). At least one problem must be answered.
+  draftSkip(s, { itemId = null, problemId = null }) {
+    const d = s.drafts[s.session];
+    if (!d) return fail('no_draft');
+    if (d.stage === 'part1') {
+      if (PART1_ITEMS[d.part1.length]?.id !== itemId) return fail('stale');
+      d.part1.push({ itemId, choice: null, skipped: true });
+      if (d.part1.length === PART1_ITEMS.length) {
+        if (d.targetFieldId) { d.fieldId = d.targetFieldId; d.stage = 'part2'; d.current = nextDraftProblem(d); } else d.stage = 'pick';
+      }
+      return OK;
+    }
+    if (d.stage !== 'part2' || !d.current || d.current !== problemId) return fail('stale');
+    const total = d.kind === 'axis' ? 2 : 3;
+    const answered = d.part2.filter((a) => !a.skipped).length;
+    if (answered === 0 && d.part2.length === total - 1) return fail('need_answer');
+    d.part2.push({ problemId, choice: null, reason: '', skipped: true });
+    d.current = nextDraftProblem(d);
+    if (d.current === null) { d.stage = d.kind === 'axis' ? 'ready' : 'attach'; d.attachments ??= []; }
+    return OK;
+  },
+
   // Past work as links (no file upload in the prototype). Evidence only: it never raises a level by itself.
   draftAttach(s, { title, url, note = '', axes }) {
     const d = s.drafts[s.session];

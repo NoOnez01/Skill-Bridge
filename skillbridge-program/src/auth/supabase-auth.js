@@ -311,8 +311,9 @@ export async function trackView(userId) {
   return rpc('track_view', { p_user_id: userId });
 }
 
-export async function adminCourseSave({ id = null, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '' }) {
+export async function adminCourseSave({ id = null, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '', axes = null }) {
   return rpc('admin_course_save', {
+    ...(axes ? { p_axes: axes } : {}),
     p_mode: mode, p_location: String(location ?? ''), p_schedule: String(schedule ?? ''),
     p_id: id ?? null, p_field_id: fieldId, p_title: String(title ?? ''), p_provider: String(provider ?? ''),
     p_url: String(url ?? ''), p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId,

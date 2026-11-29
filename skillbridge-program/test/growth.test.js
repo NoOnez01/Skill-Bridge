@@ -681,3 +681,30 @@ test('every course has a picture: generated cover per field and level, uploaded 
   const withPic = { ...s, courses: s.courses.map((c, i) => (i === 0 ? { ...c, imageUrl: 'https://img.test/a.jpg' } : c)) };
   assert.ok(renderCourseDetail(withPic, s.courses[0].id, NOW).includes('src="https://img.test/a.jpg"') && !renderCourseDetail(withPic, s.courses[0].id, NOW).includes('course-art'));
 });
+
+test('admin edits an existing course: prefilled form, all fields, up to 3 skills kept, picture replace/remove', async () => {
+  const { renderAdmin } = await import('../src/ui/views/admin.js');
+  const { axesFromForm } = await import('../src/domain/course.js');
+  const { fieldById } = await import('../src/data/skills/fields.js');
+  const store = make();
+  as(store, 'admin');
+  const c = store.getState().courses.find((x) => x.axes.length >= 2);
+  const list = renderAdmin(store.getState(), { tab: 'courses' }, NOW);
+  assert.ok(list.includes(`href="#/admin?tab=courses&amp;edit=${c.id}"`) || list.includes(`edit=${encodeURIComponent(c.id)}`));
+  const form = renderAdmin(store.getState(), { tab: 'courses', edit: c.id }, NOW);
+  assert.ok(form.includes('แก้ไขคอร์ส') && form.includes(`name="id" value="${c.id}"`) && form.includes(`value="${c.title}"`));
+  assert.ok(form.includes(`value="${c.axes[1].axisId}" selected`), 'second skill prefilled');
+  const f = fieldById(c.fieldId);
+  assert.equal(axesFromForm({ axisId: f.axes[0].id, from: 0, to: 2, axisId2: '', axisId3: f.axes[0].id, from3: 1, to3: 3 }, f).axes.length, 1, 'empty and duplicate rows dropped');
+  assert.equal(axesFromForm({ axisId: f.axes[0].id, from: 3, to: 1 }, f).error, 'bad_range');
+  const base = { id: c.id, fieldId: c.fieldId, title: 'ชื่อใหม่', provider: c.provider, url: 'https://ex.com/new', hours: 9, mode: 'onsite', location: 'ห้อง A',
+    axisId: c.axes[0].axisId, from: 0, to: 2, axisId2: c.axes[1].axisId, from2: 1, to2: 3, summary: 'สรุป', imageUrl: 'https://img.test/x.jpg' };
+  assert.equal(store.dispatch({ type: 'adminCourseSave', ...base }).ok, true);
+  let saved = store.getState().courses.find((x) => x.id === c.id);
+  assert.deepEqual([saved.title, saved.hours, saved.mode, saved.location, saved.axes.length, saved.imageUrl], ['ชื่อใหม่', 9, 'onsite', 'ห้อง A', 2, 'https://img.test/x.jpg']);
+  assert.equal(store.getState().courses.length, make().getState().courses.length, 'edited in place, not added');
+  assert.ok(renderAdmin(store.getState(), { tab: 'courses', edit: c.id }, NOW).includes('name="removeImage"'));
+  store.dispatch({ type: 'adminCourseSave', ...base, imageUrl: '', removeImage: 'on' });
+  saved = store.getState().courses.find((x) => x.id === c.id);
+  assert.equal(saved.imageUrl, '', 'picture removed → generated cover again');
+});

@@ -355,3 +355,6 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
 - Every course shows a picture: `ui/course-art.js` `courseArt(course)` draws an original SVG cover (colour + line icon per
   field, 1–3 rings by level from the title prefix). An uploaded `course.imageUrl` always replaces it. Used on course
   cards, the course page hero and admin thumbnails.
+- Admins edit existing courses: "แก้ไข" on each course → `#/admin?tab=courses&edit=<id>` prefills `courseForm` (all
+  fields, picture preview, "ลบรูปที่อัปโหลด", up to 3 skill rows parsed by `axesFromForm` in `domain/course.js`).
+  `admin_course_save` now takes `p_axes` (migration `20261129240000_course_edit.sql`, replaces the 13-arg version).

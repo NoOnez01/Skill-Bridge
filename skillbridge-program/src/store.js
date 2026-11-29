@@ -14,7 +14,7 @@ import { personOf, eligibilityOf, isBlocked, isVerified, canEmploy } from './sel
 import { discoveryComplete, discoveryProfile, discoveryInput } from './domain/discovery.js';
 import { startOf, personalDeadline } from './domain/timer.js';
 import { checkAttached } from './domain/media.js';
-import { rulesOf, checkSubmission, rulesFromForm, MODES, MAX_SUMMARY } from './domain/course.js';
+import { rulesOf, checkSubmission, rulesFromForm, MODES, MAX_SUMMARY, axesFromForm } from './domain/course.js';
 import { isValidThaiId } from './auth/guardian.js';
 import { PDPA_VERSION, DATA_REQUESTS } from './domain/pdpa.js';
 import { parseAmount, canPay } from './domain/payment.js';
@@ -589,7 +589,9 @@ const HANDLERS = {
     return OK;
   },
 
-  adminCourseSave(s, { id, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '', summary = '', imageUrl = '' }) {
+  // Add a course, or edit an existing one (same id). Up to 3 skills; summary, picture (local: URL) or removeImage.
+  adminCourseSave(s, payload) {
+    const { id, fieldId, title, provider, url, hours, free, mode = 'online', location = '', schedule = '', summary = '', imageUrl = '', removeImage } = payload;
     if (text(summary).length > MAX_SUMMARY) return fail('too_long');
     if (imageUrl && !isImageUrl(imageUrl)) return fail('bad_image');
     if (!Object.hasOwn(MODES, mode)) return fail('bad_mode');
@@ -598,17 +600,19 @@ const HANDLERS = {
     if (!field) return fail('not_found');
     if (!text(title) || !text(provider)) return fail('empty');
     if (!/^https?:\/\/\S+$/i.test(text(url))) return fail('bad_url');
-    if (!field.axes.some((a) => a.id === axisId)) return fail('not_found');
-    const f = Number(from); const t = Number(to); const h = Number(hours);
-    if (![f, t].every((n) => Number.isInteger(n) && n >= 0 && n <= 4) || f >= t) return fail('bad_range');
+    const ax = axesFromForm(payload, field);
+    if (!ax.ok) return fail(ax.error);
+    const h = Number(hours);
     if (!(h > 0)) return fail('bad_range');
+    const prev = s.courses.find((c) => c.id === id);
+    const drop = removeImage === true || removeImage === 'on' || removeImage === 'true';
     const course = { id: id || newId(s, 'c-'), fieldId, title: text(title).slice(0, 120), provider: text(provider).slice(0, 80), url: text(url).slice(0, 300),
-      axes: [{ axisId, from: f, to: t }], hours: h, free: free === true || free === 'on' || free === 'true',
+      axes: ax.axes, hours: h, free: free === true || free === 'on' || free === 'true',
       mode, location: mode === 'onsite' ? text(location).slice(0, 120) : '', schedule: text(schedule).slice(0, 120),
-      summary: text(summary), imageUrl: imageUrl || (s.courses.find((c) => c.id === id)?.imageUrl ?? '') };
+      summary: text(summary), imageUrl: imageUrl || (drop ? '' : prev?.imageUrl ?? '') };
     const i = s.courses.findIndex((c) => c.id === course.id);
     if (i >= 0) s.courses[i] = course; else s.courses.push(course);
-    return OK;
+    return { ok: true, id: course.id };
   },
 
   adminCourseDelete(s, { id }) {

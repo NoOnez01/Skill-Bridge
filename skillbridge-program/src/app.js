@@ -31,6 +31,7 @@ import { needsConsent, PDPA_VERSION } from './domain/pdpa.js';
 import { isEmail } from '../supabase/functions/_shared/email.js';
 import { renderVerify } from './ui/views/verify.js';
 import { presetSpec } from './domain/avatar.js';
+import { passwordProblem } from './domain/password.js';
 import { checkPicked, contentTypeFor, safeFileName } from './domain/media.js';
 import { certifiedVersion, isCode } from './domain/certificate.js';
 import { mascot } from './domain/gamify.js';
@@ -84,7 +85,10 @@ let linkedState = { status: 'off', identities: [] }; // sign-in methods on the r
 async function loadIdentities() {
   if (!real.isConfigured() || !String(store.getState().session ?? '').startsWith('sb:')) { linkedState = { status: 'off', identities: [] }; return; }
   linkedState = { status: 'loading', identities: [] };
-  try { linkedState = { status: 'ready', identities: await real.myIdentities() }; } catch { linkedState = { status: 'off', identities: [] }; }
+  try {
+    const [identities, email] = await Promise.all([real.myIdentities(), real.myEmail().catch(() => '')]);
+    linkedState = { status: 'ready', identities, email };
+  } catch { linkedState = { status: 'off', identities: [] }; }
   if (location.hash.startsWith('#/settings')) render();
 }
 
@@ -159,7 +163,9 @@ async function signGuardian(form) {
 const REAL_ERRORS = {
   'Invalid login credentials': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
   'Email not confirmed': 'ยืนยันอีเมลก่อน โดยกดลิงก์ที่เราส่งไปให้',
-  'User already registered': 'อีเมลนี้มีบัญชีแล้ว ลองเข้าสู่ระบบแทน',
+  'User already registered': 'อีเมลนี้มีบัญชีแล้ว (เช่น เคยเข้าด้วย LINE หรือ Google) ให้เข้าสู่ระบบด้วยวิธีเดิม แล้วตั้งรหัสผ่านในหน้าตั้งค่าบัญชี',
+  'New password should be different from the old password.': 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม',
+  'Password is known to be weak and easy to guess, please choose a different one.': 'รหัสผ่านนี้เคยหลุดหรือเดาง่าย ลองตั้งรหัสอื่น',
 };
 const realError = (e) => REAL_ERRORS[e?.message] ?? `เชื่อมต่อระบบไม่สำเร็จ: ${e?.message ?? e}`;
 
@@ -775,6 +781,7 @@ document.addEventListener('submit', async (e) => {
     if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
     if (kind === 'login-email') { await realPasswordLogin(realForm, fields); return; }
     if (kind === 'signup-email') { await realSignup(realForm, fields); return; }
+    if (kind === 'set-password') { await realSetPassword(realForm, fields); return; }
     if (kind === 'update-bio') { await saveBio(fields); return; }
     return;
   }
@@ -801,6 +808,20 @@ async function realPasswordLogin(form, { email }) {
   const { error } = await real.signInWithPassword(String(email).trim(), password);
   if (error) { banner(realError(error), true); return; }
   await syncRealSession();
+}
+
+// Settings: add a password to a LINE/Google account (or change it), so email + password sign-in reaches the same account.
+async function realSetPassword(form, fields) {
+  const problem = passwordProblem(fields.password, fields.confirm);
+  if (problem) { banner(ERROR_TEXT[problem], true); return; }
+  const { error } = await real.setPassword(fields.password).catch((e) => ({ error: e }));
+  if (error) {
+    banner(/reauthenticat/i.test(error.message ?? '') ? 'Supabase ขอให้ยืนยันตัวตนก่อนเปลี่ยนรหัสผ่าน ออกจากระบบแล้วเข้าใหม่ แล้วลองอีกครั้ง' : realError(error), true);
+    return;
+  }
+  form.reset();
+  banner(`ตั้งรหัสผ่านแล้ว ต่อไปเข้าสู่ระบบด้วยอีเมล ${linkedState.email || ''} และรหัสผ่านนี้ได้ (บัญชีเดิม ข้อมูลเดิม)`, false);
+  loadIdentities();
 }
 
 async function realSignup(form, fields) {

@@ -168,11 +168,11 @@ export function renderProfile(state, id, now, fieldId = null) {
   const e = p.kind === 'user' ? eligibilityOf(state, p.id, now) : null;
   const badges = p.kind === 'user'
     ? html`${e.tier === 'adult' ? html`<span class="badge ${p.ageVerified ? 'ok' : 'warn'}">${p.ageVerified ? 'ยืนยันอายุด้วยบัตรประชาชนแล้ว' : 'ยังไม่ได้ยืนยันอายุ'}</span>` : ''}${e.needsGuardian ? html`<span class="badge ${p.guardianVerified ? 'ok' : 'warn'}">${p.guardianVerified ? 'ผู้ปกครองยืนยันแล้ว' : 'รอผู้ปกครองยืนยัน'}</span>` : ''}`
-    : verificationBadge(p);
+    : p.kind === 'admin' ? html`<span class="badge ok">ทีมงาน SkillBridge</span>` : verificationBadge(p);
   const cover = isImageUrl(p.coverUrl) ? p.coverUrl : '';
   return String(html`
     <header class="hero ${cover ? 'has-cover' : ''}">${cover ? html`<img class="profile-cover" src="${cover}" alt="ปกพอร์ตโฟลิโอของ ${p.name}">` : ''}<div class="profile-head">${avatarOf(state, p, 'xl')}<div>
-      <p class="eyebrow">${p.kind === 'user' ? 'โปรไฟล์ผู้ใช้' : 'โปรไฟล์นายจ้าง'}</p>
+      <p class="eyebrow">${{ user: 'โปรไฟล์ผู้ใช้', admin: 'โปรไฟล์ผู้ดูแลระบบ' }[p.kind] ?? 'โปรไฟล์นายจ้าง'}</p>
       <h1>${p.name}</h1>${headline(state, p, now)}<div class="row wrap">${badges}</div>
       <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p></div></div></header>
     ${state.session === p.id ? ageCheckNotice(state, now) : ''}

@@ -521,3 +521,27 @@ test('profile images: รูปหน้าปก = profile picture everywhere, 
   assert.equal(store.dispatch({ type: 'setProfileImage', kind: 'cover', url: '' }).ok, true);
   assert.ok(!profileView(store.getState(), 'u1', NOW).includes('profile-cover'));
 });
+
+test('assessment: interest items and problems can be skipped; at least one problem must be answered', async () => {
+  const { renderAssessment } = await import('../src/ui/views/assessment.js');
+  const { PART1_ITEMS } = await import('../src/data/skills/part1.js');
+  const { mockAssess } = await import('../src/domain/assessment.js');
+  const store = make();
+  as(store, 'u1');
+  const { FIELDS } = await import('../src/data/skills/fields.js');
+  assert.equal(store.dispatch({ type: 'draftStart', targetFieldId: FIELDS[0].id }).ok, true);
+  const d = () => store.getState().drafts.u1;
+  assert.ok(renderAssessment(store.getState(), NOW).includes('data-action="draftSkip"'));
+  assert.equal(store.dispatch({ type: 'draftSkip', itemId: 'nope' }).error, 'stale');
+  for (const item of PART1_ITEMS) assert.equal(store.dispatch({ type: 'draftSkip', itemId: item.id }).ok, true);
+  assert.equal(d().stage, 'part2');
+  assert.equal(store.dispatch({ type: 'draftSkip', problemId: d().current }).ok, true);
+  assert.equal(store.dispatch({ type: 'draftSkip', problemId: d().current }).ok, true);
+  assert.ok(renderAssessment(store.getState(), NOW).includes('ต้องตอบอย่างน้อย 1 โจทย์'));
+  assert.equal(store.dispatch({ type: 'draftSkip', problemId: d().current }).error, 'need_answer');
+  assert.equal(store.dispatch({ type: 'draftPart2', problemId: d().current, choice: 0, reason: '' }).ok, true);
+  assert.equal(d().stage, 'attach');
+  const result = mockAssess({ fieldId: d().fieldId, part1: d().part1, part2: d().part2 });
+  assert.ok(result.axes.some((a) => a.level === null), 'skipped problems leave axes unmeasured');
+  assert.ok(result.axes.some((a) => a.level !== null));
+});

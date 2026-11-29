@@ -35,7 +35,7 @@ function part1(d) {
   return html`${hero(`ข้อ ${k + 1}/${PART1_ITEMS.length}`, item.text)}
     <div class="panel stack-form">${progress(k, PART1_ITEMS.length + 3)}
       <div class="pick-cols">${item.options.map((o, i) => html`<button type="button" class="persona-pick" data-action="draftPart1" data-item-id="${item.id}" data-choice="${i}"><span class="grow"><strong>${o.label}</strong></span></button>`)}</div>
-      ${cancel()}</div>`;
+      <div class="row wrap between"><button class="btn ghost small" type="button" data-action="draftSkip" data-item-id="${item.id}">ข้ามข้อนี้ ${arrow()}</button>${cancel()}</div></div>`;
 }
 
 function pick(d) {
@@ -52,6 +52,7 @@ function part2(d, reviews = {}) {
   const p = problemById(d.current);
   const k = d.part2.length;
   const total = d.kind === 'axis' ? 2 : 3;
+  const canSkip = !(d.part2.every((a) => a.skipped) && k === total - 1);
   return html`${hero(`โจทย์ ${k + 1}/${total}`, fieldById(d.fieldId).name, reviews[d.current] ? html`<span class="chip done">ผ่านการตรวจจากทีมงานแล้ว</span>` : html`<span class="chip">ร่าง ยังไม่ผ่านผู้เชี่ยวชาญ</span>`)}
     <form class="panel stack-form" data-action="draftPart2" data-problem-id="${p.id}">
       ${progress(PART1_ITEMS.length + k, PART1_ITEMS.length + 3)}
@@ -61,7 +62,9 @@ function part2(d, reviews = {}) {
       </fieldset>
       <label for="reason">${p.reasonPrompt}</label>
       <input id="reason" name="reason" maxlength="200" autocomplete="off" placeholder="เช่น เพราะ…">
-      <div class="row wrap"><button class="btn primary" type="submit">ถัดไป ${arrow()}</button>${cancel()}</div>
+      <div class="row wrap"><button class="btn primary" type="submit">ถัดไป ${arrow()}</button>
+        ${canSkip ? html`<button class="btn ghost" type="button" data-action="draftSkip" data-problem-id="${p.id}">ข้ามโจทย์นี้</button>` : ''}${cancel()}</div>
+      ${canSkip ? html`<p class="muted small">ข้ามได้ ทักษะที่โจทย์นี้วัดจะขึ้นว่า "ยังไม่ได้วัด" จนกว่าจะวัดเพิ่มทีละแกน</p>` : html`<p class="muted small">ต้องตอบอย่างน้อย 1 โจทย์ จึงข้ามข้อสุดท้ายไม่ได้</p>`}
     </form>`;
 }
 

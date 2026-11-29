@@ -1011,3 +1011,57 @@ input.narrow { max-width: 160px; }
 .image-preview { width: 100%; max-height: 180px; object-fit: cover; border-radius: 12px; }
 .image-preview.cover { aspect-ratio: 3 / 1; }
 .image-preview.avatar { width: 120px; height: 120px; border-radius: 50%; }
+
+/* =====================================================================================
+   Readability + motion fixes (29 Nov 2569). The older hover rules above have higher specificity than THEME v2,
+   so they leaked old colours: white text on the white hero ghost button, a flat primary with a lime shadow.
+   ===================================================================================== */
+
+/* Hover states that match theme v2 (same specificity as the old rules, later in the file, so they win) */
+@media (hover: hover) and (pointer: fine) {
+  .btn.primary:not(:disabled):hover { background: var(--grad); filter: brightness(1.06); box-shadow: 0 14px 28px -6px rgba(37, 99, 235, .48), 0 6px 14px -4px rgba(79, 70, 229, .34); }
+  .btn.dark:hover, .hero .btn.ghost:not(:disabled):hover { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
+  .btn.warn:not(:disabled):hover { background: linear-gradient(135deg, #9f1239, #be123c); }
+  .btn.ai-btn:not(:disabled):hover { background: linear-gradient(135deg, #064e3b, #065f46); }
+  .btn.google-btn:not(:disabled):hover, .panel .btn.google-btn:not(:disabled):hover { background: #f8fafc; border-color: #94a3b8; color: var(--ink); }
+  .hero-stats > div:hover, .auth-stats div:hover { background: #dbeafe; }
+  .persona-pick:hover { border-color: var(--blue); background: var(--blue-soft); }
+}
+
+/* Contrast: white text needs ≥4.5:1 on every part of a gradient */
+.btn.warn { background: linear-gradient(135deg, #be123c, #e11d48); }
+.btn.ai-btn { background: linear-gradient(135deg, #065f46, #047857); }
+.count, .dot-count { background: #e11d48; }
+.hero .badge.warn, .badge.warn { color: #9f1239; }
+.side-link.danger { color: #be123c; }
+.notice.warn { color: #7c2d12; }
+
+/* Thai text: no letter-spacing, nothing smaller than 13px */
+.eyebrow, .side-group, .count { letter-spacing: 0; }
+.eyebrow { text-transform: none; }
+.label, .ws-track, .ai, .msg time, .stepper li, .side-group { font-size: 13px; }
+.count, .dot-count { font-size: 12px; }
+body { line-height: 1.65; }
+.muted { color: var(--muted); }
+.small { line-height: 1.6; }
+
+/* Motion: one easing everywhere, no layout-shifting properties (padding) in transitions, and the toast slides out too */
+.btn, .card, a.tile, .track-tile, .port-card, .persona-pick, .person-row, .menu-link, .tabs a, .tabs button, .side-link,
+.seg-choice span, .faq details, .how-steps li, .age-tile, .logo-chip, .course-cover, .arrow, .back, .go, .linkish {
+  transition: transform .2s cubic-bezier(.2, .7, .2, 1), box-shadow .2s ease, background-color .2s ease, border-color .2s ease, color .2s ease, filter .2s ease;
+}
+@media (hover: hover) and (pointer: fine) { .menu-link:hover { padding-inline-start: 0; transform: translateX(3px); } }
+.banner { animation: rise .28s cubic-bezier(.2, .7, .2, 1); }
+.side-scrim { transition: opacity .25s ease; }
+/* No entrance animation on panels: realtime refreshes re-render the page and would make everything flicker. */
+@media (prefers-reduced-motion: reduce) {
+  .banner, .mascot, .float-card { animation: none !important; }
+  .menu-link:hover, .persona-pick:hover { transform: none !important; }
+}
+
+/* Forms in panels: buttons sit on their own row with breathing room; file pickers match the theme */
+.stack-form .btn { justify-self: start; }
+.stack-form + .pdpa-list, .stack-form + dl { margin-top: 18px; }
+input[type=file] { padding: 8px; font: inherit; color: var(--muted); }
+input[type=file]::file-selector-button { margin-inline-end: 12px; padding: 8px 14px; border: 1px solid #bfdbfe; border-radius: 10px; background: var(--blue-soft); color: var(--blue); font: 600 14px var(--display); cursor: pointer; transition: background-color .2s ease, border-color .2s ease; }
+@media (hover: hover) and (pointer: fine) { input[type=file]::file-selector-button:hover { background: #dbeafe; border-color: var(--blue); } }

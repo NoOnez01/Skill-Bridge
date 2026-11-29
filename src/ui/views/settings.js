@@ -12,7 +12,7 @@ const TIER_TH = { minor: 'อายุ 15–17 ปี', young: 'อายุ 18�
 
 function accountPanel(p) {
   return html`<div class="panel" id="account"><h2>ข้อมูลบัญชี</h2>
-    <form class="stack" data-action="updateName">
+    <form class="stack-form" data-action="updateName">
       <label for="set-name">ชื่อที่แสดง</label>
       <input id="set-name" name="name" required maxlength="120" value="${p.name}" autocomplete="name">
       <button class="btn small" type="submit">บันทึกชื่อ</button>

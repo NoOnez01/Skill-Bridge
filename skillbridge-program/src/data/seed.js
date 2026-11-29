@@ -9,7 +9,7 @@ import { discoveryProfile } from '../domain/discovery.js';
 import { certifiedVersion, evidenceHash, certificateHash } from '../domain/certificate.js';
 import { PDPA_VERSION } from '../domain/pdpa.js';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 export const DEMO_NOW = '2026-11-28T09:00:00Z';
 
 const DAY = 86_400_000;
@@ -182,7 +182,12 @@ export function seed(now = DEMO_NOW) {
     Object.assign(j, { amount, payment: paid ? { status: 'held', paidAt: (j.history.find((h) => h.action === 'submit') ?? j.history.at(-1)).at, ref: `MOCK-${j.id.toUpperCase()}` } : { status: 'unpaid' } });
   }
 
+  const showcase = [
+    { id: 'sc1', userId: 'u1', title: 'ชุดโปสเตอร์งานวัฒนธรรมคณะ', description: 'ออกแบบโปสเตอร์ 3 ชิ้นสำหรับงานประจำปี ทำทั้งไอเดีย ตัวอักษร และไฟล์พิมพ์', url: 'https://example.com/poster-set', imageUrl: '', at: ago(40) },
+  ];
+
   return structuredClone({
+    showcase,
     version: SCHEMA_VERSION,
     session: null,
     clockOffsetDays: 0,

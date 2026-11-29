@@ -313,3 +313,15 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   Thai text: no letter-spacing/uppercase, min 13px (12px only for counters). Don't add entrance animations to panels —
   realtime refreshes re-render the page and they'd flicker. Visual check page: `test/e2e/out/preview.html?page=…`
   (git-ignored; renders views with seed data at `npm start`).
+
+## Skill analysis, showcase, discover fix (29 Nov 2569 — user requests)
+
+- Under the radar: `domain/skill-analysis.js` `analyzeSkills(rec, field)` → summary (overall level, reached/total,
+  strengths, focus) and per skill: level, meaning (descriptor), gap to aim (`STATUS_TH`), next-level descriptor, 5-step
+  meter; evidence lives in a `<details>`. The "ใครเห็นกราฟนี้" panel was removed and the graph is always shown
+  (`hideGraph` is ignored; `setHideGraph` remains only for old data).
+- Portfolio "ผลงานที่อยากโชว์" (`domain/showcase.js`, profile `showcasePanel`): owner adds title/description/link/picture
+  (≤12, picture resized to 1200×750 JPEG into bucket `portfolio` as `<uid>/showcase-*.jpg`), deletes own items; signed-in
+  visitors see them. SQL `add_showcase` / `remove_showcase`, table `showcase_items`, `growth_snapshot().showcase`
+  (migration `20261129210000_showcase.sql`). Schema version 8 (`showcase` list).
+- `#/discover` quiz: the question legend used to sit on the panel border over the sky; it is floated inside the panel now.

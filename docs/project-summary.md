@@ -224,4 +224,5 @@ git push origin "$(git subtree split --prefix skillbridge-program)":refs/heads/g
    1. รัน `supabase db push` อีกครั้ง (ขึ้น `20261129200000_profile_avatar.sql`: รูปหน้าปก = รูปโปรไฟล์, ปกหลัง = ปกพอร์ตโฟลิโอ)
    2. Supabase → Authentication → Sign In / Providers (หรือ Settings) → เปิด **Allow manual linking**
    3. Deploy function อีเมลใหม่: `supabase functions deploy notify-email --use-api` (ให้บัญชี LINE ที่เชื่อม Google ได้รับอีเมล)
-12. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร
+12. **ผลงานที่อยากโชว์ในพอร์ต:** รัน `supabase db push` อีกครั้ง (ขึ้น `20261129210000_showcase.sql`) ถ้ายังไม่ push ปุ่มเพิ่มผลงานจะแสดงแต่บันทึกไม่ได้
+13. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร

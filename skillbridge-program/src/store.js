@@ -20,6 +20,7 @@ import { PDPA_VERSION, DATA_REQUESTS } from './domain/pdpa.js';
 import { parseAmount, canPay } from './domain/payment.js';
 import { cleanAnswers, formRoleFor } from './domain/review.js';
 import { isImageKind, isImageUrl, URL_FIELD } from './domain/profile-images.js';
+import { checkShowcase } from './domain/showcase.js';
 import { isEmail } from '../supabase/functions/_shared/email.js';
 import { certEligibility, certifiedVersion, evidenceHash, certificateHash, CODE_ALPHABET } from './domain/certificate.js';
 
@@ -34,7 +35,7 @@ const text = (v) => String(v ?? '').trim();
 const PUBLIC = new Set(['login', 'loginEmail', 'logout', 'signup', 'advanceDays', 'externalLogin']);
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports', 'assessments', 'courses', 'audits', 'views', 'discoveries', 'starts', 'certificates', 'dataRequests'];
+const LISTS = ['workshops', 'submissions', 'jobs', 'reviews', 'chats', 'notifications', 'blocks', 'reports', 'assessments', 'courses', 'audits', 'views', 'discoveries', 'starts', 'certificates', 'dataRequests', 'showcase'];
 const isValidState = (s) => isObj(s) && s.version === SCHEMA_VERSION && isObj(s.people)
   && (s.session === null || Object.hasOwn(s.people, s.session)) && LISTS.every((k) => Array.isArray(s[k]))
   && isObj(s.drafts) && isObj(s.skillPrefs) && isObj(s.problemReviews);
@@ -310,6 +311,23 @@ const HANDLERS = {
     const p = s.people[s.session];
     p.pdpaVersion = PDPA_VERSION;
     p.pdpaAt = now;
+    return OK;
+  },
+
+  // Portfolio showcase: work the owner picks to show (local mode keeps an image URL; real accounts upload in app.js).
+  addShowcase(s, { title, description = '', url = '', imageUrl = '' }, now) {
+    const res = checkShowcase({ title, description, url }, s.showcase.filter((x) => x.userId === s.session).length);
+    if (!res.ok) return fail(res.error);
+    if (imageUrl && !isImageUrl(imageUrl)) return fail('bad_image');
+    const id = newId(s, 'sc');
+    s.showcase.push({ id, userId: s.session, ...res.item, imageUrl, at: now });
+    return { ok: true, id };
+  },
+
+  removeShowcase(s, { id }) {
+    const i = s.showcase.findIndex((x) => x.id === id && x.userId === s.session);
+    if (i < 0) return fail('not_found');
+    s.showcase.splice(i, 1);
     return OK;
   },
 

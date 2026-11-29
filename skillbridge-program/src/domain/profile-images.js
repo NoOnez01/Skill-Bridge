@@ -18,7 +18,7 @@ export const allowedSource = (file) => ACCEPT.split(',').includes(file?.type) &&
 // Where to read from the source and how big to draw: centre-crop to exactly w×h (or, for a kind with `max`, scale
 // down so the long side is at most `max`, never up).
 export function fitBox(srcW, srcH, kind) {
-  const spec = IMAGE_KINDS[kind];
+  const spec = typeof kind === 'string' ? IMAGE_KINDS[kind] : kind;
   if (spec.crop) {
     const scale = Math.max(spec.w / srcW, spec.h / srcH);
     const sw = Math.round(spec.w / scale);

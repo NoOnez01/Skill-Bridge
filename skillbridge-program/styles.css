@@ -1073,3 +1073,45 @@ input[type=file]::file-selector-button { margin-inline-end: 12px; padding: 8px 1
 @media (max-width: 520px) { .actions .btn { flex: 1 1 auto; } .actions .cancel { margin-inline: auto; } }
 .stack-form { align-content: start; }
 .two-col > .panel.stack-form:last-child { align-self: start; }
+
+/* ค้นหาตัวตน: the question (legend) sat on the panel's top edge, half over the sky. Keep it inside the panel. */
+fieldset.scene { padding-top: 22px; }
+fieldset.scene > legend { float: inline-start; width: 100%; display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 0; font-size: 17px; font-weight: 600; line-height: 1.5; color: var(--ink); }
+fieldset.scene > legend + * { clear: both; }
+fieldset.scene .step-no { flex: none; margin-top: 2px; }
+.discover-form .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.discover-form .choice { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; cursor: pointer; color: var(--ink); line-height: 1.5; }
+.discover-form .choice input { flex: none; width: 18px; height: 18px; accent-color: var(--blue); margin: 0; }
+.discover-form .choice:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .discover-form .choice:hover { border-color: var(--blue); background: var(--blue-soft); } }
+
+/* Skill analysis under the radar */
+.skill-analysis h3 { margin: 18px 0 10px; }
+.analysis-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.analysis-summary > div { background: var(--blue-soft); border: 1px solid #bfdbfe; border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; }
+.analysis-summary strong { font-size: 15px; color: var(--ink); }
+.analysis-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.analysis-item { border: 1px solid var(--line); border-inline-start: 4px solid #94a3b8; border-radius: 12px; padding: 12px 14px; background: #fff; display: grid; gap: 6px; }
+.analysis-item p { margin: 0; }
+.analysis-item.reached, .analysis-item.above { border-inline-start-color: #059669; }
+.analysis-item.close { border-inline-start-color: #2563eb; }
+.analysis-item.far { border-inline-start-color: #ea580c; }
+.analysis-item .btn { justify-self: start; }
+.status-chip { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #f1f5f9; color: #334155; }
+.status-chip.reached, .status-chip.above { background: var(--ok-soft); color: #065f46; }
+.status-chip.close { background: var(--blue-soft); color: #1e40af; }
+.status-chip.far { background: #fff7ed; color: #9a3412; }
+.level-meter { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0; margin: 2px 0; }
+.level-meter li { height: 8px; border-radius: 999px; background: #e2e8f0; position: relative; }
+.level-meter li.on { background: var(--grad); }
+.level-meter li.aim::after { content: ""; position: absolute; inset: -4px; border: 2px solid #059669; border-radius: 999px; }
+.evidence summary { cursor: pointer; color: var(--blue); font-size: 14px; }
+
+/* Portfolio showcase */
+.showcase { list-style: none; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.showcase-card { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; display: grid; align-content: start; }
+.showcase-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; display: block; background: #e0ecff; }
+.showcase-body { padding: 12px 14px; display: grid; gap: 6px; }
+.showcase-body p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.showcase-add summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 6px 0; }
+.showcase-add form { margin-top: 10px; }

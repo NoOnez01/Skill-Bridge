@@ -200,7 +200,7 @@ test('assessment flow renders each stage', async () => {
 });
 
 // ---------- skill results, profile and dashboard ----------
-test('skills page: radar, preliminary label, evidence, references, recommendations, recheck, hide toggle', async () => {
+test('skills page: radar, preliminary label, analysis per skill, evidence, references, recommendations, recheck', async () => {
   const { renderSkills } = await import('../src/ui/views/skills.js');
   const { mockAssess, nextProblem } = await import('../src/domain/assessment.js');
   const { problemById } = await import('../src/data/skills/problems.js');
@@ -222,7 +222,8 @@ test('skills page: radar, preliminary label, evidence, references, recommendatio
   assert.ok(!out.includes('<img src=x'));
   assert.ok(out.includes('ปิดช่องว่าง Programming: Unaware → Practitioner'));
   assert.ok(out.includes('data-kind="axis"'));
-  assert.ok(out.includes('data-action="setHideGraph"'));
+  assert.ok(!out.includes('setHideGraph') && !out.includes('ใครเห็นกราฟนี้'), 'privacy panel removed');
+  assert.ok(out.includes('ผลวิเคราะห์ทักษะ') && out.includes('ระดับตอนนี้') && out.includes('level-meter'));
 
   const empty = renderSkills(as('u2'), null, NOW);
   assert.ok(empty.includes('href="#/assessment"'));
@@ -230,9 +231,9 @@ test('skills page: radar, preliminary label, evidence, references, recommendatio
   const profileAsEmployer = renderProfile({ ...st, session: 'e1' }, 'u1', NOW);
   assert.ok(profileAsEmployer.includes('class="radar"'));
   const hidden = { ...st, skillPrefs: { u1: { targetFieldId: 'software', hideGraph: true } } };
-  assert.ok(!renderProfile({ ...hidden, session: 'e1' }, 'u1', NOW).includes('class="radar"'));
+  assert.ok(renderProfile({ ...hidden, session: 'e1' }, 'u1', NOW).includes('class="radar"'), 'the graph is always shown now');
   const own = renderProfile(hidden, 'u1', NOW);
-  assert.ok(own.includes('class="radar"') && own.includes('ซ่อนจากนายจ้างอยู่'));
+  assert.ok(own.includes('class="radar"') && !own.includes('ซ่อนจากนายจ้างอยู่'));
 
   assert.ok(renderDashboard(as('u2'), {}, NOW).includes('href="#/assessment"'));
   assert.ok(renderDashboard(st, {}, NOW).includes('href="#/skills"'));
@@ -249,7 +250,7 @@ test('profile lets viewers switch between assessed fields', async () => {
   assert.ok(other.includes('ทักษะสายออกแบบและครีเอทีฟ'));
   assert.ok(!renderProfile(st, 'u1', NOW, 'nope').includes('ทักษะสายnope'));
   const hidden = { ...st, skillPrefs: { u1: { targetFieldId: 'data', hideGraph: true } } };
-  assert.ok(!renderProfile(hidden, 'u1', NOW, 'design').includes('class="radar"'));
+  assert.ok(renderProfile(hidden, 'u1', NOW, 'design').includes('class="radar"'));
 });
 
 test('boolean-ish ARIA attributes render as real attributes, not escaped text', () => {

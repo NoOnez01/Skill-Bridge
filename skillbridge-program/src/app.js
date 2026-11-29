@@ -38,6 +38,7 @@ import { mascot } from './domain/gamify.js';
 import { rulesOf, checkSubmission } from './domain/course.js';
 import { ALL_KEYS as REVIEW_KEYS } from './domain/review.js';
 import { fitBox, isImageKind, allowedSource, imagePath } from './domain/profile-images.js';
+import { checkShowcase, showcaseOf, IMAGE_SPEC as SHOWCASE_IMAGE } from './domain/showcase.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
 const storage = (() => {
@@ -492,6 +493,25 @@ const REMOTE_HANDLERS = {
   acceptPdpa: async ({ agree }) => {
     if (!agree) return { ok: false, error: 'consent_required' };
     await remote.acceptPdpa(PDPA_VERSION);
+    return { ok: true };
+  },
+  addShowcase: async ({ title, description = '', url = '' }, state, _now, form) => {
+    const check = checkShowcase({ title, description, url }, showcaseOf(state, state.session).length);
+    if (!check.ok) return check;
+    const file = form?.querySelector?.('input[type=file]')?.files?.[0];
+    let imagePath = null;
+    if (file) {
+      if (!allowedSource(file)) return { ok: false, error: 'bad_image' };
+      let blob;
+      try { blob = await resizeImage(file, SHOWCASE_IMAGE); } catch { return { ok: false, error: 'bad_image' }; }
+      imagePath = `${remote.toDbId(state.session)}/showcase-${Date.now().toString(36)}.jpg`;
+      try { await remote.uploadShowcaseImage(imagePath, blob); } catch { return { ok: false, error: 'upload_failed' }; }
+    }
+    await remote.addShowcase({ ...check.item, imagePath });
+    return { ok: true };
+  },
+  removeShowcase: async ({ id }) => {
+    await remote.removeShowcase(id);
     return { ok: true };
   },
   setProfileImage: async ({ kind, url }, state, _now, form) => {

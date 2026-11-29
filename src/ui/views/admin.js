@@ -23,7 +23,6 @@ const TIER_TH = { blocked: 'ต่ำกว่า 15', minor: '15–17', young: 
 const name = (state, id) => personOf(state, id)?.name ?? id;
 
 const fieldOptions = (selected = '') => FIELDS.map((f) => html`<option value="${f.id}" ${f.id === selected ? 'selected' : ''}>${f.name}</option>`);
-const axisOptions = () => FIELDS.flatMap((f) => f.axes.map((a) => html`<option value="${a.id}">${f.name}: ${a.name}</option>`));
 
 function overview(state, now) {
   const k = kpis(state, now);
@@ -71,41 +70,68 @@ function users(state, now) {
   })}</ul></div>`;
 }
 
-function courses(state) {
+const opt = (value, label, selected) => html`<option value="${value}" ${selected ? 'selected' : ''}>${label}</option>`;
+const levelOptions = (sel) => LEVELS.map((l, i) => opt(i, l, i === sel));
+
+// One skill row (row 1 required). Extra rows have an empty choice so they can be left out.
+function axisRow(n, row, fieldId) {
+  const sfx = n === 1 ? '' : String(n);
+  const axes = fieldId ? (fieldById(fieldId)?.axes ?? []) : FIELDS.flatMap((f) => f.axes);
+  return html`<div class="axis-row">
+    <div class="field"><label for="c-axis${sfx}">ทักษะที่ ${n}${n === 1 ? html` <span class="req">*</span>` : ' (ไม่บังคับ)'}</label>
+      <select id="c-axis${sfx}" name="axisId${sfx}" ${n === 1 ? 'required' : ''}>${n === 1 ? '' : opt('', '— ไม่มี —', !row)}${axes.map((a) => opt(a.id, fieldId ? a.name : `${fieldById(a.id.split('.')[0])?.name}: ${a.name}`, row?.axisId === a.id))}</select></div>
+    <div class="grid-2">
+      <div class="field"><label for="c-from${sfx}">จากระดับ</label><select id="c-from${sfx}" name="from${sfx}">${levelOptions(row?.from ?? 0)}</select></div>
+      <div class="field"><label for="c-to${sfx}">ถึงระดับ</label><select id="c-to${sfx}" name="to${sfx}">${levelOptions(row?.to ?? 2)}</select></div>
+    </div></div>`;
+}
+
+// Add form, or the edit form for an existing course (?edit=<id>): every field is prefilled and editable.
+function courseForm(state, c = null) {
+  const v = c ?? { mode: 'online', hours: 6, free: false, axes: [] };
+  const hasPic = isImageUrl(v.imageUrl);
+  return html`<form class="panel admin-form" data-action="adminCourseSave" id="course-form">
+    <div class="row between wrap"><h2>${c ? 'แก้ไขคอร์ส' : 'เพิ่มคอร์ส'}</h2>${c ? html`<a class="linkish cancel" href="#/admin?tab=courses">ยกเลิกการแก้ไข</a>` : ''}</div>
+    ${c ? html`<input type="hidden" name="id" value="${c.id}">` : ''}
+    <fieldset class="form-group"><legend>1. ข้อมูลคอร์ส</legend>
+      <div class="field"><label for="c-title">ชื่อคอร์ส <span class="req">*</span></label><input id="c-title" name="title" required maxlength="120" value="${v.title ?? ''}" placeholder="เช่น พื้นฐานออกแบบโปสเตอร์"></div>
+      <div class="field"><label for="c-summary">คำอธิบายสั้น ๆ</label><textarea id="c-summary" name="summary" rows="3" maxlength="500" placeholder="เรียนอะไร เหมาะกับใคร จบแล้วทำอะไรได้">${v.summary ?? ''}</textarea><span class="hint">แสดงบนการ์ดและหน้าคอร์ส ไม่เกิน 500 ตัวอักษร</span></div>
+      <div class="field"><label for="c-image">รูปหน้าปกคอร์ส</label>
+        ${c ? html`<div class="cover-preview">${hasPic ? html`<img src="${v.imageUrl}" alt="รูปหน้าปกปัจจุบัน">` : courseArt(c)}<span class="hint">${hasPic ? 'รูปที่อัปโหลดไว้' : 'ตอนนี้ใช้รูปอัตโนมัติ'}</span></div>` : ''}
+        <input id="c-image" name="file" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">${c ? 'เลือกรูปใหม่เพื่อเปลี่ยน · ' : ''}แนวนอน ระบบตัดเป็น 1200×630 ให้ · ไม่ใส่ก็ได้ ระบบมีรูปอัตโนมัติให้</span>
+        ${hasPic ? html`<label class="check"><input type="checkbox" name="removeImage"> ลบรูปที่อัปโหลด (กลับไปใช้รูปอัตโนมัติ)</label>` : ''}</div>
+      <div class="grid-2">
+        <div class="field"><label for="c-provider">ผู้สอน / เว็บไซต์ <span class="req">*</span></label><input id="c-provider" name="provider" required maxlength="80" value="${v.provider ?? ''}"></div>
+        <div class="field"><label for="c-url">ลิงก์บทเรียน <span class="req">*</span></label><input id="c-url" name="url" type="url" required value="${v.url && v.url !== '#' ? v.url : ''}" placeholder="https://">${c && (!v.url || v.url === '#') ? html`<span class="hint">คอร์สตัวอย่างยังไม่มีลิงก์ ใส่ลิงก์จริงก่อนบันทึก</span>` : ''}</div>
+      </div>
+    </fieldset>
+    <fieldset class="form-group"><legend>2. ทักษะที่สอน (สูงสุด 3)</legend>
+      <div class="field"><label for="c-field">สายงาน</label><select id="c-field" name="fieldId">${FIELDS.map((f) => opt(f.id, f.name, f.id === (v.fieldId ?? FIELDS[0].id)))}</select>
+        ${c ? html`<span class="hint">ถ้าเปลี่ยนสายงาน ให้บันทึกก่อน แล้วเปิดแก้ไขอีกครั้งเพื่อเลือกทักษะของสายใหม่</span>` : ''}</div>
+      ${[1, 2, 3].map((n) => axisRow(n, v.axes?.[n - 1], c ? v.fieldId : null))}
+    </fieldset>
+    <fieldset class="form-group"><legend>3. การเรียน</legend>
+      <div class="grid-2">
+        <div class="field"><label for="c-mode">รูปแบบ</label><select id="c-mode" name="mode">${Object.entries(MODES).map(([k, label]) => opt(k, label, k === (v.mode ?? 'online')))}</select></div>
+        <div class="field"><label for="c-hours">จำนวนชั่วโมง</label><input id="c-hours" name="hours" type="number" min="1" value="${v.hours ?? 6}"></div>
+      </div>
+      <div class="field"><label for="c-loc">สถานที่</label><input id="c-loc" name="location" maxlength="120" value="${v.location ?? ''}" placeholder="เช่น ห้องเรียน SkillBridge นิมมานฯ"><span class="hint">ต้องกรอกเมื่อเลือกออนไซต์</span></div>
+      <div class="field"><label for="c-sched">วันเวลาเรียน</label><input id="c-sched" name="schedule" maxlength="120" value="${v.schedule ?? ''}" placeholder="เช่น เสาร์ 09:00–16:00 หรือ เรียนได้ทุกเวลา"></div>
+      <label class="check"><input type="checkbox" name="free" ${v.free ? 'checked' : ''}> เรียนฟรี</label>
+    </fieldset>
+    <div class="actions"><button class="btn primary" type="submit">${c ? 'บันทึกการแก้ไข' : 'บันทึกคอร์ส'}</button>${c ? html`<a class="btn ghost" href="#/courses/${c.id}">ดูหน้าคอร์ส</a>` : ''}</div>
+  </form>`;
+}
+
+function courses(state, _now, query = {}) {
+  const editing = query.edit ? state.courses.find((c) => c.id === query.edit) : null;
   return html`<div class="two-col">
-    <form class="panel admin-form" data-action="adminCourseSave"><h2>เพิ่มคอร์ส</h2>
-      <fieldset class="form-group"><legend>1. ข้อมูลคอร์ส</legend>
-        <div class="field"><label for="c-title">ชื่อคอร์ส <span class="req">*</span></label><input id="c-title" name="title" required maxlength="120" placeholder="เช่น พื้นฐานออกแบบโปสเตอร์"></div>
-        <div class="field"><label for="c-summary">คำอธิบายสั้น ๆ</label><textarea id="c-summary" name="summary" rows="3" maxlength="500" placeholder="เรียนอะไร เหมาะกับใคร จบแล้วทำอะไรได้"></textarea><span class="hint">แสดงบนการ์ดและหน้าคอร์ส ไม่เกิน 500 ตัวอักษร</span></div>
-        <div class="field"><label for="c-image">รูปหน้าปกคอร์ส</label><input id="c-image" name="file" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">แนวนอน ระบบตัดเป็น 1200×630 ให้</span></div>
-        <div class="grid-2">
-          <div class="field"><label for="c-provider">ผู้สอน / เว็บไซต์ <span class="req">*</span></label><input id="c-provider" name="provider" required maxlength="80"></div>
-          <div class="field"><label for="c-url">ลิงก์บทเรียน <span class="req">*</span></label><input id="c-url" name="url" type="url" required placeholder="https://"></div>
-        </div>
-      </fieldset>
-      <fieldset class="form-group"><legend>2. ทักษะที่สอน</legend>
-        <div class="field"><label for="c-field">สายงาน</label><select id="c-field" name="fieldId">${fieldOptions()}</select></div>
-        <div class="field"><label for="c-axis">ทักษะ</label><select id="c-axis" name="axisId">${axisOptions()}</select></div>
-        <div class="grid-2">
-          <div class="field"><label for="c-from">จากระดับ</label><select id="c-from" name="from">${LEVELS.map((l, i) => html`<option value="${i}">${l}</option>`)}</select></div>
-          <div class="field"><label for="c-to">ถึงระดับ</label><select id="c-to" name="to">${LEVELS.map((l, i) => html`<option value="${i}" ${i === 2 ? 'selected' : ''}>${l}</option>`)}</select></div>
-        </div>
-      </fieldset>
-      <fieldset class="form-group"><legend>3. การเรียน</legend>
-        <div class="grid-2">
-          <div class="field"><label for="c-mode">รูปแบบ</label><select id="c-mode" name="mode">${Object.entries(MODES).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select></div>
-          <div class="field"><label for="c-hours">จำนวนชั่วโมง</label><input id="c-hours" name="hours" type="number" min="1" value="6"></div>
-        </div>
-        <div class="field"><label for="c-loc">สถานที่</label><input id="c-loc" name="location" maxlength="120" placeholder="เช่น ห้องเรียน SkillBridge นิมมานฯ"><span class="hint">ต้องกรอกเมื่อเลือกออนไซต์</span></div>
-        <div class="field"><label for="c-sched">วันเวลาเรียน</label><input id="c-sched" name="schedule" maxlength="120" placeholder="เช่น เสาร์ 09:00–16:00 หรือ เรียนได้ทุกเวลา"></div>
-        <label class="check"><input type="checkbox" name="free"> เรียนฟรี</label>
-      </fieldset>
-      <div class="actions"><button class="btn primary" type="submit">บันทึกคอร์ส</button></div>
-    </form>
-    <div class="panel"><h2>คอร์สทั้งหมด (${state.courses.length})</h2><ul class="jobs">${state.courses.map((c) => html`<li class="job-row">
+    ${courseForm(state, editing)}
+    <div class="panel"><h2>คอร์สทั้งหมด (${state.courses.length})</h2><ul class="jobs course-list">${state.courses.map((c) => html`<li class="job-row ${editing?.id === c.id ? 'editing' : ''}">
       ${isImageUrl(c.imageUrl) ? html`<img class="course-thumb" src="${c.imageUrl}" alt="" loading="lazy">` : html`<span class="course-thumb art" title="รูปอัตโนมัติ อัปโหลดรูปเองเพื่อแทน">${courseArt(c)}</span>`}
       <span class="grow"><strong>${c.title}</strong><br><span class="muted small">${MODES[c.mode] ?? MODES.online} · ${fieldById(c.fieldId)?.name} · ${c.provider} · ${c.hours} ชม. ${c.free ? '· ฟรี' : ''} · เวิร์กช็อป ${state.workshops.filter((w) => w.courseId === c.id).length}</span></span>
-      <button class="btn small warn" type="button" data-action="adminCourseDelete" data-id="${c.id}">ลบ</button></li>`)}</ul></div>
+      <span class="row wrap"><a class="btn small ghost" href="#/admin?tab=courses&edit=${encodeURIComponent(c.id)}">แก้ไข</a>
+        <button class="btn small warn" type="button" data-action="adminCourseDelete" data-id="${c.id}">ลบ</button></span></li>`)}</ul></div>
   </div>`;
 }
 
@@ -280,5 +306,5 @@ export function renderAdmin(state, query = {}, now = new Date().toISOString(), r
   return String(html`<header class="hero"><p class="eyebrow">ผู้ดูแลระบบ</p><h1>${TABS.find(([t]) => t === current)[1]}</h1>
       <nav class="tabs admin-tabs" aria-label="หมวดผู้ดูแลระบบ">${TABS.map(([t, label]) => html`<a href="#/admin?tab=${t}" ${t === current ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>
     </header>
-    ${current === 'real' ? real(realState) : current === 'ai' ? aiTab(state, now, aiState) : body(state, now)}`);
+    ${current === 'real' ? real(realState) : current === 'ai' ? aiTab(state, now, aiState) : body(state, now, query)}`);
 }

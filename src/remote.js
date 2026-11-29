@@ -347,9 +347,9 @@ export async function adminSetGuardian(userId, value) {
   return { ok: true };
 }
 
-export async function adminCourseSave({ id, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '' }) {
+export async function adminCourseSave({ id, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '', axes = null }) {
   const savedId = await sb.adminCourseSave({
-    mode, location, schedule,
+    mode, location, schedule, axes,
     id: id || null,
     fieldId,
     title,

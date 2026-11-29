@@ -35,8 +35,9 @@ import { discoveryInput, discoveryComplete, discoveryProfile } from './domain/di
 import { checkPicked, contentTypeFor, safeFileName } from './domain/media.js';
 import { certifiedVersion, isCode } from './domain/certificate.js';
 import { mascot } from './domain/gamify.js';
+import { fieldById } from './data/skills/fields.js';
 import { runFromRow } from './domain/ai-log.js';
-import { rulesOf, checkSubmission, COURSE_IMAGE, MAX_SUMMARY } from './domain/course.js';
+import { rulesOf, checkSubmission, COURSE_IMAGE, MAX_SUMMARY, axesFromForm } from './domain/course.js';
 import { ALL_KEYS as REVIEW_KEYS } from './domain/review.js';
 import { fitBox, isImageKind, allowedSource, imagePath } from './domain/profile-images.js';
 import { checkShowcase, showcaseOf, IMAGE_SPEC as SHOWCASE_IMAGE } from './domain/showcase.js';
@@ -472,6 +473,7 @@ const AFTER = {
   saveDiscovery: () => { location.hash = '#/discover'; },
   issueCertificate: (r) => { if (r.code) location.hash = `#/verify/${r.code}`; },
   verifyAge: () => { location.hash = '#/dashboard'; },
+  adminCourseSave: () => { if (location.hash.includes('edit=')) location.hash = '#/admin?tab=courses'; },
   acceptPdpa: () => { location.hash = returnTo(location.hash) === '#/dashboard' ? '#/dashboard' : returnTo(location.hash); },
 };
 
@@ -631,6 +633,9 @@ const REMOTE_HANDLERS = {
   adminSetGuardian: ({ userId, value }) => remote.adminSetGuardian(userId, value),
   adminCourseSave: async (payload, state, _now, form) => {
     if (String(payload.summary ?? '').trim().length > MAX_SUMMARY) return { ok: false, error: 'too_long' };
+    const ax = axesFromForm(payload, fieldById(payload.fieldId));
+    if (!ax.ok) return ax;
+    payload = { ...payload, axes: ax.axes, axisId: ax.axes[0].axisId, from: ax.axes[0].from, to: ax.axes[0].to };
     const file = form?.querySelector?.('input[type=file]')?.files?.[0];
     if (file && !allowedSource(file)) return { ok: false, error: 'bad_image' };
     const saved = await remote.adminCourseSave(payload);
@@ -641,7 +646,8 @@ const REMOTE_HANDLERS = {
       imagePath = `${remote.toDbId(state.session)}/course-${Date.now().toString(36)}.jpg`;
       try { await remote.uploadShowcaseImage(imagePath, blob); } catch { return { ok: false, error: 'upload_failed' }; }
     }
-    if (saved.id) await remote.adminCourseMedia(saved.id, String(payload.summary ?? '').trim(), imagePath);
+    const removeImage = payload.removeImage === 'on' || payload.removeImage === true;
+    if (saved.id) await remote.adminCourseMedia(saved.id, String(payload.summary ?? '').trim(), imagePath ?? (removeImage ? '' : null));
     return { ok: true };
   },
   adminCourseDelete: ({ id }) => remote.adminCourseDelete(id),

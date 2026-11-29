@@ -65,3 +65,19 @@ export function linkCourses(workshops, courses) {
 // Course cover picture (resized in the browser) and the short description shown on the card and the course page.
 export const COURSE_IMAGE = { w: 1200, h: 630, crop: true };
 export const MAX_SUMMARY = 500;
+
+// Up to 3 skill rows from the course form (axisId/from/to, axisId2/from2/to2, axisId3/from3/to3). Row 1 is required;
+// empty extra rows are skipped. → { ok, axes } or { ok: false, error }.
+export const MAX_COURSE_AXES = 3;
+export function axesFromForm(payload = {}, field) {
+  const rows = [];
+  for (const sfx of ['', '2', '3']) {
+    const axisId = String(payload[`axisId${sfx}`] ?? '').trim();
+    if (!axisId) { if (!sfx) return { ok: false, error: 'not_found' }; continue; }
+    if (!field?.axes.some((a) => a.id === axisId)) return { ok: false, error: 'not_found' };
+    const from = Number(payload[`from${sfx}`]); const to = Number(payload[`to${sfx}`]);
+    if (![from, to].every((n) => Number.isInteger(n) && n >= 0 && n <= 4) || from >= to) return { ok: false, error: 'bad_range' };
+    if (!rows.some((r) => r.axisId === axisId)) rows.push({ axisId, from, to });
+  }
+  return { ok: true, axes: rows.slice(0, MAX_COURSE_AXES) };
+}

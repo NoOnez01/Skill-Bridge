@@ -237,7 +237,7 @@ test('remote: growth snapshot rows map to app ids; missing snapshot gives empty 
   const g = growthToState({ discoveries: [{ userId: 'abc', riasec: { R: 1 } }], starts: [{ userId: 'abc' }], certificates: [{ userId: 'abc', code: 'X' }] });
   assert.equal(g.discoveries[0].userId, 'sb:abc');
   assert.equal(g.certificates[0].userId, 'sb:abc');
-  assert.deepEqual(growthToState(null), { discoveries: [], starts: [], certificates: [], ageVerifiedIds: [], myConsent: null, myNotify: null, images: [], jobPayments: [], dataRequests: [] });
+  assert.deepEqual(growthToState(null), { discoveries: [], starts: [], certificates: [], ageVerifiedIds: [], myConsent: null, myNotify: null, images: [], showcase: [], jobPayments: [], dataRequests: [] });
   assert.ok(timerState({ starts: [] }, 'u', { id: 'w' }, { id: 'c', deadline: later(1) }, NOW).started === false);
 });
 
@@ -572,4 +572,51 @@ test('assessment attach step: skip button drops attached work and goes to the an
   assert.equal(store.dispatch({ type: 'draftFinish', skip: 'true' }).ok, true);
   assert.equal(d().stage, 'ready');
   assert.deepEqual(d().attachments, []);
+});
+
+test('skill analysis: level, meaning, gap to aim, next step, strengths and focus', async () => {
+  const { analyzeSkills } = await import('../src/domain/skill-analysis.js');
+  const { FIELDS } = await import('../src/data/skills/fields.js');
+  const field = FIELDS[0];
+  const [a0, a1, a2] = field.axes;
+  const rec = Object.fromEntries(field.axes.map((a) => [a.id, { level: null, confidence: 'low' }]));
+  rec[a0.id] = { level: a0.aim, confidence: 'mid' };
+  rec[a1.id] = { level: 0, confidence: 'low' };
+  rec[a2.id] = { level: Math.max(0, a2.aim - 1), confidence: 'low' };
+  const an = analyzeSkills(rec, field);
+  const by = Object.fromEntries(an.axes.map((x) => [x.axisId, x]));
+  assert.equal(by[a0.id].status, 'reached');
+  assert.equal(by[a0.id].now, a0.descriptors[a0.aim]);
+  assert.equal(by[a1.id].gap, a1.aim);
+  assert.equal(by[a1.id].next, a1.descriptors[1]);
+  assert.equal(by[field.axes[3].id].status, 'unmeasured');
+  assert.equal(an.measured, 3);
+  assert.equal(an.reached, 1);
+  assert.equal(an.strengths[0].axisId, a0.id);
+  assert.equal(an.focus[0].axisId, a1.aim >= (a2.aim - rec[a2.id].level) ? a1.id : a2.id);
+});
+
+test('portfolio showcase: owner adds and removes work to show; visitors see it; inputs are checked and escaped', async () => {
+  const { checkShowcase, MAX_ITEMS } = await import('../src/domain/showcase.js');
+  const { renderProfile: profileView } = await import('../src/ui/views/profile.js');
+  assert.equal(checkShowcase({ title: '  ' }).error, 'empty');
+  assert.equal(checkShowcase({ title: 'x', url: 'javascript:alert(1)' }).error, 'bad_url');
+  assert.equal(checkShowcase({ title: 'x' }, MAX_ITEMS).error, 'showcase_full');
+  assert.deepEqual(checkShowcase({ title: ' เว็บ  ร้าน ', url: 'https://a.b' }).item, { title: 'เว็บ ร้าน', description: '', url: 'https://a.b' });
+
+  const store = make();
+  as(store, 'u1');
+  let page = profileView(store.getState(), 'u1', NOW);
+  assert.ok(page.includes('ผลงานที่อยากโชว์') && page.includes('data-action="addShowcase"'));
+  assert.ok(page.includes('ชุดโปสเตอร์งานวัฒนธรรมคณะ'), 'seeded item');
+  const { id } = store.dispatch({ type: 'addShowcase', title: '<b>แอปจดรายจ่าย</b>', description: 'React + Supabase', url: 'https://ex.com/app', imageUrl: 'https://img.test/app.jpg' });
+  page = profileView(store.getState(), 'u1', NOW);
+  assert.ok(page.includes('&lt;b&gt;แอปจดรายจ่าย&lt;/b&gt;') && page.includes('src="https://img.test/app.jpg"'));
+  as(store, 'u5');
+  const visitor = profileView(store.getState(), 'u1', NOW);
+  assert.ok(visitor.includes('แอปจดรายจ่าย') && !visitor.includes('data-action="addShowcase"') && !visitor.includes('removeShowcase'));
+  assert.equal(store.dispatch({ type: 'removeShowcase', id }).error, 'not_found', "can't delete someone else's work");
+  as(store, 'u1');
+  assert.equal(store.dispatch({ type: 'removeShowcase', id }).ok, true);
+  assert.ok(!profileView(store.getState(), 'u1', NOW).includes('แอปจดรายจ่าย'));
 });

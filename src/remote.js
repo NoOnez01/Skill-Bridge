@@ -9,6 +9,7 @@ import { PDPA_VERSION } from './domain/pdpa.js';
 import * as sb from './auth/supabase-auth.js';
 import { SUPABASE_URL } from './config.js';
 import { publicImageUrl } from './domain/profile-images.js';
+import { publicFileUrl } from './domain/media.js';
 
 export const toAppId = (uuid) => {
   if (!uuid) return null;
@@ -181,6 +182,10 @@ export function growthToState(growth) {
     myConsent: growth?.myConsent ?? null,
     myNotify: growth?.myNotify ?? null,
     images: growth?.images ?? [],
+    showcase: (growth?.showcase ?? []).map((x) => ({
+      id: x.id, userId: toAppId(x.userId), title: x.title, description: x.description ?? '', url: x.url ?? '',
+      imageUrl: x.image ? publicFileUrl(SUPABASE_URL, x.image) : '', at: x.at,
+    })),
     jobPayments: growth?.jobPayments ?? [],
     dataRequests: (growth?.dataRequests ?? []).map((r) => ({ ...r, userId: toAppId(r.userId) })),
   };
@@ -213,6 +218,9 @@ export const acceptPdpa = (version) => sb.acceptPdpa(version);
 export const requestData = (kind, note) => sb.requestData(kind, note);
 export const setEmailNotify = (on, email) => sb.setEmailNotify(on, email);
 export const setProfileImage = (kind, path) => sb.setProfileImage(kind, path);
+export const addShowcase = (item) => sb.addShowcase(item);
+export const removeShowcase = (id) => sb.removeShowcase(id);
+export const uploadShowcaseImage = (path, blob) => sb.uploadShowcaseImage(path, blob);
 export const uploadProfileImage = (path, blob) => sb.uploadProfileImage(path, blob);
 export const adminCloseDataRequest = (id) => sb.adminCloseDataRequest(id);
 

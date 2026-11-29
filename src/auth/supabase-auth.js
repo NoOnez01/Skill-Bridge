@@ -47,6 +47,21 @@ export async function uploadProfileImage(path, blob) {
   return path;
 }
 
+export async function addShowcase({ title, description, url, imagePath }) {
+  return rpc('add_showcase', { p_title: title, p_description: description ?? '', p_url: url ?? '', p_image_path: imagePath || null });
+}
+
+export async function removeShowcase(id) {
+  return rpc('remove_showcase', { p_id: id });
+}
+
+export async function uploadShowcaseImage(path, blob) {
+  const sb = await client();
+  const { error } = await sb.storage.from('portfolio').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw error;
+  return path;
+}
+
 export async function setProfileImage(kind, path) {
   return rpc('set_profile_image', { p_kind: kind, p_path: path || null });
 }

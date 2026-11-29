@@ -16,6 +16,7 @@ import { certificateFor } from '../../domain/certificate.js';
 import { ageCheckNotice } from './identity.js';
 import { REVIEW_FORMS } from '../../domain/review.js';
 import { isImageUrl } from '../../domain/profile-images.js';
+import { showcaseOf, MAX_ITEMS } from '../../domain/showcase.js';
 
 // Skill graph next to the portfolio, with a switcher for every assessed field.
 // Others don't see it when the owner hid it; the owner always does, with a note.
@@ -24,11 +25,33 @@ function skillSection(state, p, requestedField) {
   if (!fields.length) return '';
   const fieldId = fields.includes(requestedField) ? requestedField : profileFieldOf(state, p.id);
   const own = state.session === p.id;
-  const hidden = Boolean(state.skillPrefs?.[p.id]?.hideGraph);
-  if (hidden && !own) return '';
-  return html`${hidden ? html`<p class="notice warn">กราฟทักษะนี้ซ่อนจากนายจ้างอยู่ เห็นเฉพาะคุณ</p>` : ''}
-    ${fields.length > 1 ? html`<div class="row wrap field-switch">${fields.map((f) => html`<a class="chip ${f === fieldId ? 'sponsor' : ''}" href="#/profile/${p.id}?field=${f}">${fieldById(f).name}</a>`)}</div>` : ''}
+  return html`${fields.length > 1 ? html`<div class="row wrap field-switch">${fields.map((f) => html`<a class="chip ${f === fieldId ? 'sponsor' : ''}" href="#/profile/${p.id}?field=${f}">${fieldById(f).name}</a>`)}</div>` : ''}
     ${skillGraphPanel(state, p.id, fieldId, { forViewer: !own })}`;
+}
+
+// Work the owner chose to show. The owner gets an add form (title, description, link, picture) and delete buttons.
+function showcasePanel(state, p) {
+  const own = state.session === p.id;
+  const items = showcaseOf(state, p.id);
+  if (!own && !items.length) return '';
+  return html`<div class="panel" id="showcase"><h2>ผลงานที่อยากโชว์</h2>
+    ${items.length ? html`<ul class="showcase">${items.map((x) => html`<li class="showcase-card">
+      ${isImageUrl(x.imageUrl) ? html`<img src="${x.imageUrl}" alt="${x.title}" loading="lazy">` : ''}
+      <div class="showcase-body"><strong>${x.title}</strong>
+        ${x.description ? html`<p class="small">${x.description}</p>` : ''}
+        <div class="row wrap">${x.url ? html`<a class="btn small ghost" href="${x.url}" target="_blank" rel="noopener noreferrer nofollow">ดูผลงาน ↗</a>` : ''}
+          ${own ? html`<button class="linkish cancel" type="button" data-action="removeShowcase" data-id="${x.id}">ลบ</button>` : ''}</div></div>
+    </li>`)}</ul>` : html`<p class="empty">ยังไม่มีผลงานที่เลือกโชว์ เพิ่มงานที่ภูมิใจได้เลย</p>`}
+    ${own && items.length < MAX_ITEMS ? html`<details class="showcase-add" ${items.length ? '' : 'open'}><summary>+ เพิ่มผลงาน</summary>
+      <form class="stack-form" data-action="addShowcase">
+        <label for="sc-title">ชื่อผลงาน</label><input id="sc-title" name="title" required maxlength="120" placeholder="เช่น เว็บร้านกาแฟของเพื่อน">
+        <label for="sc-desc">เล่าสั้น ๆ ว่าทำอะไร</label><textarea id="sc-desc" name="description" rows="3" maxlength="1000" placeholder="บทบาทของคุณ เครื่องมือที่ใช้ ผลลัพธ์"></textarea>
+        <label for="sc-url">ลิงก์ (ไม่บังคับ)</label><input id="sc-url" name="url" type="url" maxlength="300" placeholder="https://">
+        <label for="sc-img">รูปประกอบ (ไม่บังคับ)</label><input id="sc-img" name="file" type="file" accept="image/jpeg,image/png,image/webp">
+        <p class="muted small">ระบบย่อรูปและลบข้อมูลตำแหน่ง (GPS) ให้ · ผู้ที่เข้าระบบทุกคนเห็นผลงานนี้</p>
+        <div class="actions"><button class="btn primary" type="submit">เพิ่มในพอร์ต</button></div>
+      </form></details>` : ''}
+  </div>`;
 }
 
 function portfolio(state, uid) {
@@ -157,7 +180,7 @@ export function renderProfile(state, id, now, fieldId = null) {
       <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p></div></div></header>
     ${state.session === p.id ? ageCheckNotice(state, now) : ''}
     <div class="two-col">
-      <div class="col">${bioEditor(state, p)}${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? html`${competencyPanel(state, p.id)}${certificatesPanel(state, p.id)}${portfolio(state, p.id)}` : ''}${history(state, p)}</div>
+      <div class="col">${bioEditor(state, p)}${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? html`${competencyPanel(state, p.id)}${certificatesPanel(state, p.id)}${showcasePanel(state, p)}${portfolio(state, p.id)}` : ''}${history(state, p)}</div>
       <div class="col">${creditPanel(state, p)}${state.session === p.id ? html`<div class="panel"><h2>บัญชีของฉัน</h2><p class="muted small">ชื่อ การแจ้งเตือนทาง Gmail การยืนยันตัวตน และข้อมูลส่วนบุคคล (PDPA)</p><a class="btn small" href="#/settings">ตั้งค่าบัญชี ${arrow()}</a></div>` : ''}${safety(state, p)}</div>
     </div>`);
 }

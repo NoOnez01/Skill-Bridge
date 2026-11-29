@@ -1176,3 +1176,36 @@ fieldset.scene .step-no { flex: none; margin-top: 2px; }
 .job-row.editing { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 12px; }
 .course-list .job-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 6px 12px; align-items: start; }
 .course-list .job-row > .row { grid-column: 2; }
+
+/* =====================================================================================
+   Landing page readability (29 Nov 2569). THEME v2 forces dark headings/eyebrows (.section-title, .band .eyebrow,
+   .hero .eyebrow) and turned --accent blue, which made text on the purple surfaces unreadable.
+   ===================================================================================== */
+/* Purple "จ้างงานแบบยืนยันสองฝ่าย" band: everything light on the dark background */
+.dark-band { background: linear-gradient(150deg, #3730a3, #4f46e5 60%, #6366f1); }
+.dark-band .section-title, .dark-band h2, .dark-band strong { color: #fff; }
+.dark-band .soft-dark { color: #c7d2fe; }
+.dark-band .eyebrow, .band.dark-band .eyebrow, .dark-band .flow-card .eyebrow { color: #e0e7ff; }
+.dark-band .feature-list span { color: #e0e7ff; }
+.dark-band .flow li { color: #fff; }
+.dark-band .flow .who { background: rgba(255, 255, 255, .18); color: #fff; }
+.dark-band .flow .dot { background: rgba(255, 255, 255, .22); color: #fff; }
+
+/* Hero "เครดิต 92" card on purple */
+.hero .fc-credit { background: linear-gradient(150deg, #4338ca, #6366f1); color: #fff; }
+.hero .fc-credit .eyebrow { color: #e0e7ff; opacity: 1; }
+.hero .fc-credit .big { color: #fff; }
+.hero .fc-credit .small { color: #eef2ff; }
+/* Score row in the portfolio card: let the AI pill wrap instead of spilling out of the card */
+.fc-port .row { flex-wrap: wrap; }
+
+/* Second line of section titles on the sky background: dark enough to read */
+.soft-ink { color: #3730a3; }
+
+/* Highlighted age tile: white text needs a dark enough gradient end */
+.age-tile.hi { background: linear-gradient(160deg, #1d4ed8, #4f46e5); color: #fff; }
+.age-tile.hi p { color: #eef2ff; }
+
+/* Final call-to-action band */
+.cta-sky .soft { color: #dbeafe; }
+@media (min-width: 900px) { .hero .fc-job { top: 196px; } .hero .fc-port { z-index: 1; } }

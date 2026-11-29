@@ -312,8 +312,22 @@ export async function trackView(userId) {
 }
 
 export async function adminCourseSave({ id = null, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '', axes = null }) {
+  // One skill → the original call shape (works before and after migration 20261129240000). Several skills need the
+  // new p_axes argument; on an older database that fails with a clear message instead of silently dropping skills.
+  if (axes && axes.length > 1) {
+    try {
+      return await rpc('admin_course_save', {
+        p_axes: axes, p_mode: mode, p_location: String(location ?? ''), p_schedule: String(schedule ?? ''),
+        p_id: id ?? null, p_field_id: fieldId, p_title: String(title ?? ''), p_provider: String(provider ?? ''),
+        p_url: String(url ?? ''), p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId,
+        p_from: Number(from), p_to: Number(to),
+      });
+    } catch (e) {
+      if (e?.code === 'PGRST202' || /schema cache|Could not find the function/i.test(e?.message ?? '')) throw new Error('need_db_update');
+      throw e;
+    }
+  }
   return rpc('admin_course_save', {
-    ...(axes ? { p_axes: axes } : {}),
     p_mode: mode, p_location: String(location ?? ''), p_schedule: String(schedule ?? ''),
     p_id: id ?? null, p_field_id: fieldId, p_title: String(title ?? ''), p_provider: String(provider ?? ''),
     p_url: String(url ?? ''), p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId,

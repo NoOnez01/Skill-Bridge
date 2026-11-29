@@ -220,6 +220,10 @@ export async function acceptPdpa(version) {
   return rpc('accept_pdpa', { p_version: version });
 }
 
+export async function setEmailNotify(on, email) {
+  return rpc('set_email_notify', { p_on: Boolean(on), p_email: String(email ?? '').trim() });
+}
+
 export async function requestData(kind, note) {
   return rpc('request_data', { p_kind: kind, p_note: String(note ?? '') });
 }

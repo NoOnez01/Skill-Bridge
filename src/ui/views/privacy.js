@@ -5,6 +5,7 @@ import { html } from '../html.js';
 import { arrow, fmtDate } from '../format.js';
 import { me } from '../../selectors.js';
 import { PDPA_SECTIONS, PDPA_VERSION, DATA_REQUESTS } from '../../domain/pdpa.js';
+import { emailTarget } from '../../../supabase/functions/_shared/email.js';
 
 const notice = () => html`<div class="panel privacy"><h2>ประกาศความเป็นส่วนตัว (PDPA)</h2>
   <p class="muted small">ฉบับ ${PDPA_VERSION} · ข้อความตัวอย่างช่วงนำร่อง ต้องให้นักกฎหมายตรวจก่อนใช้จริง</p>
@@ -31,6 +32,22 @@ export function renderConsent(state) {
 }
 
 // Owner-only panel on the profile.
+// Gmail notifications: on by default, sent to the sign-in email unless another address is given.
+export function emailNotifyPanel(state, p) {
+  if (state.session !== p.id) return '';
+  const on = p.emailNotify !== false;
+  const target = emailTarget({ emailNotify: true, notifyEmail: p.notifyEmail, loginEmail: p.email });
+  return html`<div class="panel" id="email-notify"><h2>การแจ้งเตือนทาง Gmail</h2>
+    <p class="muted small">ส่งอีเมลเมื่อมีข้อความแชท การจ้างงาน ผลตรวจงาน หรือเกียรติบัตรใหม่ ${target ? html`ไปที่ <strong>${target}</strong>` : 'ยังไม่มีอีเมล (เข้าสู่ระบบด้วยเบอร์โทรหรือ LINE) ใส่อีเมลด้านล่างเพื่อรับแจ้งเตือน'}</p>
+    <form class="stack" data-action="setEmailNotify">
+      <label class="check"><input type="checkbox" name="on" ${on ? 'checked' : ''}> ส่งแจ้งเตือนทางอีเมล</label>
+      <label class="sr" for="notify-email">อีเมลสำหรับแจ้งเตือน</label>
+      <input id="notify-email" name="email" type="email" maxlength="254" value="${p.notifyEmail ?? ''}" placeholder="อีเมลอื่น (ไม่บังคับ) เช่น name@gmail.com">
+      <button class="btn small" type="submit">บันทึก</button>
+    </form>
+  </div>`;
+}
+
 export function dataPanel(state, p) {
   if (state.session !== p.id) return '';
   const mine = (state.dataRequests ?? []).filter((r) => r.userId === p.id).reverse();

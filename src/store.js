@@ -18,6 +18,7 @@ import { rulesOf, checkSubmission, rulesFromForm, MODES } from './domain/course.
 import { isValidThaiId } from './auth/guardian.js';
 import { PDPA_VERSION, DATA_REQUESTS } from './domain/pdpa.js';
 import { parseAmount, canPay } from './domain/payment.js';
+import { isEmail } from '../supabase/functions/_shared/email.js';
 import { certEligibility, certifiedVersion, evidenceHash, certificateHash, CODE_ALPHABET } from './domain/certificate.js';
 
 export const STORAGE_KEY = 'skillbridge-proto-v1';
@@ -307,6 +308,14 @@ const HANDLERS = {
     const p = s.people[s.session];
     p.pdpaVersion = PDPA_VERSION;
     p.pdpaAt = now;
+    return OK;
+  },
+
+  // Gmail notifications: on/off and an optional address other than the sign-in email.
+  setEmailNotify(s, { on, email = '' }) {
+    const addr = text(email);
+    if (addr && !isEmail(addr)) return fail('bad_email');
+    Object.assign(s.people[s.session], { emailNotify: on === true || on === 'on' || on === 'true', notifyEmail: addr });
     return OK;
   },
 

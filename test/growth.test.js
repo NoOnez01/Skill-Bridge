@@ -236,7 +236,7 @@ test('remote: growth snapshot rows map to app ids; missing snapshot gives empty 
   const g = growthToState({ discoveries: [{ userId: 'abc', riasec: { R: 1 } }], starts: [{ userId: 'abc' }], certificates: [{ userId: 'abc', code: 'X' }] });
   assert.equal(g.discoveries[0].userId, 'sb:abc');
   assert.equal(g.certificates[0].userId, 'sb:abc');
-  assert.deepEqual(growthToState(null), { discoveries: [], starts: [], certificates: [], ageVerifiedIds: [], myConsent: null, jobPayments: [], dataRequests: [] });
+  assert.deepEqual(growthToState(null), { discoveries: [], starts: [], certificates: [], ageVerifiedIds: [], myConsent: null, myNotify: null, jobPayments: [], dataRequests: [] });
   assert.ok(timerState({ starts: [] }, 'u', { id: 'w' }, { id: 'c', deadline: later(1) }, NOW).started === false);
 });
 
@@ -399,4 +399,33 @@ test('rollout: without the new database (no growth snapshot) the new gates stay 
   const withGrowth = snapshotToState({ now: NOW, me: { id: U }, people: [{ id: U, kind: 'user', name: 'ก', age_group: 'adult' }], growth: { ageVerified: [], myConsent: { version: null } } });
   assert.equal(needsConsent(withGrowth.people[`sb:${U}`]), true);
   assert.equal(eligibility(withGrowth.people[`sb:${U}`], '2026-11-28').canChat, false);
+});
+
+test('Gmail notifications: address choice, email content, opt-out from the profile', async () => {
+  const { isEmail, emailTarget, recipientUserId, buildEmail, linkFor } = await import('../supabase/functions/_shared/email.js');
+  assert.equal(isEmail('name@gmail.com'), true);
+  assert.equal(isEmail('bad@'), false);
+  assert.equal(isEmail('a b@x.com'), false);
+  assert.equal(emailTarget({ loginEmail: 'me@gmail.com' }), 'me@gmail.com');
+  assert.equal(emailTarget({ notifyEmail: 'other@gmail.com', loginEmail: 'me@gmail.com' }), 'other@gmail.com');
+  assert.equal(emailTarget({ emailNotify: false, loginEmail: 'me@gmail.com' }), null);
+  assert.equal(emailTarget({ loginEmail: '' }), null, 'phone/LINE sign-in without an address');
+  assert.equal(recipientUserId('guardian:9b2f7c1e-1111-4222-8333-444455556666'), null, 'guardian copies are not emailed');
+  assert.equal(recipientUserId('9B2F7C1E-1111-4222-8333-444455556666'), '9b2f7c1e-1111-4222-8333-444455556666');
+  const mail = buildEmail({ body: 'มีข้อความใหม่ <script>x</script>', href: '#/chat/c1' }, { name: 'มิว' });
+  assert.ok(mail.subject.startsWith('SkillBridge: '));
+  assert.ok(!mail.html.includes('<script>'), 'body is escaped');
+  assert.ok(mail.html.includes('#/chat/c1') && mail.text.includes('สวัสดีคุณมิว'));
+  assert.ok(linkFor('javascript:alert(1)').endsWith('#/notifications'), 'only in-app links');
+  assert.ok(!buildEmail({ body: 'a\r\nBcc: x@y.com' }).subject.includes('\n'), 'no header injection');
+
+  const store = make();
+  as(store, 'u2');
+  assert.ok(renderProfile(store.getState(), 'u2', NOW).includes('data-action="setEmailNotify"'));
+  assert.equal(store.dispatch({ type: 'setEmailNotify', on: 'on', email: 'nope' }).error, 'bad_email');
+  assert.equal(store.dispatch({ type: 'setEmailNotify', email: 'u2@gmail.com' }).ok, true);
+  assert.equal(store.getState().people.u2.emailNotify, false, 'unchecked box turns email off');
+  assert.equal(store.getState().people.u2.notifyEmail, 'u2@gmail.com');
+  as(store, 'u1');
+  assert.ok(!renderProfile(store.getState(), 'u2', NOW).includes('setEmailNotify'), 'only the owner sees it');
 });

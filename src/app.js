@@ -28,6 +28,7 @@ import { renderCourses, renderCourseDetail } from './ui/views/courses.js';
 import { renderVerifyAge } from './ui/views/identity.js';
 import { renderPrivacy, renderConsent } from './ui/views/privacy.js';
 import { needsConsent, PDPA_VERSION } from './domain/pdpa.js';
+import { isEmail } from '../supabase/functions/_shared/email.js';
 import { normalizeThaiPhone, isOtp } from './auth/phone.js';
 import { renderVerify } from './ui/views/verify.js';
 import { discoveryInput, discoveryComplete, discoveryProfile } from './domain/discovery.js';
@@ -465,6 +466,11 @@ const REMOTE_HANDLERS = {
   acceptPdpa: async ({ agree }) => {
     if (!agree) return { ok: false, error: 'consent_required' };
     await remote.acceptPdpa(PDPA_VERSION);
+    return { ok: true };
+  },
+  setEmailNotify: async ({ on, email }) => {
+    if (String(email ?? '').trim() && !isEmail(email)) return { ok: false, error: 'bad_email' };
+    await remote.setEmailNotify(on === 'on' || on === true, email);
     return { ok: true };
   },
   requestData: async ({ kind, note }) => {

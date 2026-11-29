@@ -2,6 +2,7 @@
 
 import { html } from '../html.js';
 import { fmtDate, arrow } from '../format.js';
+import { FIELDS } from '../../data/skills/fields.js';
 
 const openCohort = (w, now) => w.cohorts.find((c) => Date.parse(c.deadline) >= Date.parse(now)) ?? w.cohorts.at(-1);
 
@@ -50,12 +51,25 @@ const FAQ = [
   ['เก็บข้อมูลส่วนตัวอะไรบ้าง', 'เก็บแค่วันเกิดและผลการยืนยันตัวตน ไม่เก็บรูปบัตรและเลขบัตรประชาชนเต็ม แชทเข้ารหัสและระบบอ่านไม่ได้ (ในต้นแบบเป็นการจำลอง)'],
 ];
 
+// Numbers shown on the landing page, all counted from the live data: every course, workshops whose current round is
+// still open, and the career fields those courses cover.
+export function landingStats(state, now = new Date().toISOString()) {
+  const courses = state.courses ?? [];
+  const openWorkshops = state.workshops.filter((w) => {
+    const c = openCohort(w, now);
+    return c && Date.parse(c.deadline) >= Date.parse(now);
+  }).length;
+  const fields = new Set(courses.map((c) => c.fieldId).filter(Boolean)).size || FIELDS.length;
+  return { courses: courses.length, workshops: state.workshops.length, openWorkshops, fields };
+}
+
 export function renderHome(state, query = {}, now) {
   const users = Object.values(state.people).filter((p) => p.kind === 'user');
   const tracks = [...new Set(state.workshops.map((w) => w.track))];
   const picked = tracks.includes(query.track) ? query.track : '';
   const shown = state.workshops.filter((w) => !picked || w.track === picked);
   const sponsored = state.workshops.filter((w) => w.cohorts.some((c) => c.sponsorEmployerId)).length;
+  const st = landingStats(state, now);
 
   return String(html`
   <header class="hero home-hero">
@@ -76,10 +90,10 @@ export function renderHome(state, query = {}, now) {
       ${heroVisual(state)}
     </div>
     <dl class="hero-stats">
-      <div><dt>เวิร์กช็อปเปิดรับ</dt><dd>${state.workshops.length}</dd></div>
-      <div><dt>สายงาน</dt><dd>${tracks.length}</dd></div>
+      <div><dt>คอร์สทั้งหมด</dt><dd>${st.courses}</dd></div>
+      <div><dt>เวิร์กช็อปเปิดรับ</dt><dd>${st.openWorkshops}</dd></div>
+      <div><dt>สายงาน</dt><dd>${st.fields}</dd></div>
       <div><dt>ตรวจด้วย AI ฟรี</dt><dd>3 <small>ครั้ง/งาน</small></dd></div>
-      <div><dt>ปิดงานอัตโนมัติใน</dt><dd>14 <small>วัน</small></dd></div>
     </dl>
   </header>
 
@@ -116,8 +130,8 @@ export function renderHome(state, query = {}, now) {
         <a class="btn primary" href="#/signup">สมัครแล้วค้นหาคนเก่ง ${arrow()}</a>
       </div>
       <div class="lime-stats">
-        <div><span class="big">${state.workshops.length}</span><span>เวิร์กช็อปที่เปิดรับ</span></div>
-        <div><span class="big">${tracks.length}</span><span>สายงาน</span></div>
+        <div><span class="big">${st.courses}</span><span>คอร์สให้เรียน</span></div>
+        <div><span class="big">${st.fields}</span><span>สายงาน</span></div>
       </div>
     </div>
   </section>

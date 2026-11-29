@@ -708,3 +708,17 @@ test('admin edits an existing course: prefilled form, all fields, up to 3 skills
   saved = store.getState().courses.find((x) => x.id === c.id);
   assert.equal(saved.imageUrl, '', 'picture removed → generated cover again');
 });
+
+test('landing numbers come from the data: all courses, open workshops, career fields', async () => {
+  const { renderHome, landingStats } = await import('../src/ui/views/home.js');
+  const s = st(null);
+  const n = landingStats(s, NOW);
+  assert.equal(n.courses, s.courses.length);
+  assert.equal(n.fields, new Set(s.courses.map((c) => c.fieldId)).size);
+  assert.ok(n.openWorkshops <= s.workshops.length);
+  const closed = { ...s, workshops: s.workshops.map((w) => ({ ...w, cohorts: w.cohorts.map((c) => ({ ...c, deadline: '2020-01-01' })) })) };
+  assert.equal(landingStats(closed, NOW).openWorkshops, 0, 'closed rounds are not counted as open');
+  const page = renderHome(s, {}, NOW);
+  assert.ok(page.includes(`<dt>คอร์สทั้งหมด</dt><dd>${s.courses.length}</dd>`));
+  assert.ok(page.includes(`<dt>สายงาน</dt><dd>${n.fields}</dd>`));
+});

@@ -36,7 +36,7 @@ export function renderCourses(state, query = {}) {
   return String(html`<header class="hero"><p class="eyebrow">คอร์สและเวิร์กช็อป</p><h1>เรียนคอร์ส แล้วพิสูจน์ฝีมือด้วยเวิร์กช็อปในคอร์ส</h1>
       <p class="lede">เลือกเรียนออนไลน์หรือมาเรียนที่ห้องเรียน แต่ละคอร์สมีโจทย์เวิร์กช็อปให้ส่งงานจริง ผลงานที่ทำจบจะขึ้นพอร์ตของคุณ</p>
       <nav class="tabs" aria-label="รูปแบบการเรียน">${link('', 'ทั้งหมด')}${link('online', 'ออนไลน์')}${link('onsite', 'ออนไซต์')}</nav></header>
-    <p class="muted small">${all ? `คอร์สทั้งหมด ${list.length} คอร์ส` : `คอร์สที่มีเวิร์กช็อป ${list.length} คอร์ส`} ·
+    <p class="list-meta">${all ? `คอร์สทั้งหมด ${list.length} คอร์ส` : `คอร์สที่มีเวิร์กช็อป ${list.length} คอร์ส`} ·
       <a href="#/courses?${new URLSearchParams({ ...(mode ? { mode } : {}), ...(all ? {} : { all: '1' }) })}">${all ? 'ดูเฉพาะคอร์สที่มีเวิร์กช็อป' : 'ดูคอร์สทั้งหมด'}</a></p>
     ${list.length ? html`<div class="course-grid">${list.map((c) => courseCard(state, c))}</div>` : html`<p class="empty">ยังไม่มีคอร์สแบบนี้</p>`}`);
 }

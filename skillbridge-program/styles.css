@@ -183,7 +183,13 @@ main { max-width: 1168px; margin: 0 auto; padding: 0 24px 48px; }
 .tile { border-radius: var(--r); padding: 20px 22px; display: flex; flex-direction: column; gap: 4px; min-height: 180px; }
 .tile .eyebrow { margin-bottom: auto; color: inherit; opacity: .9; }
 .tile .big { font: 400 clamp(44px, 6vw, 60px)/1 var(--display); letter-spacing: -.01em; margin: 18px 0 6px; }
-.tile p:last-child { margin: 0; font-size: 14px; }
+/* Uploaded workshop picture fills the card cover; badges stay readable on top. */
+.course-cover.has-img::after { background: linear-gradient(180deg, rgba(15, 23, 42, .28), transparent 45%); background-size: auto; }
+.course-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ws-banner { margin-top: 18px; }
+.ws-thumb { display: block; width: 100%; aspect-ratio: 1200 / 630; object-fit: cover; border-radius: 12px; margin-bottom: 10px; }
+.tile .go { margin-top: auto; padding-top: 14px; font: 500 15px var(--display); display: inline-flex; align-items: center; gap: 8px; }
+.tile p:last-child, .tile p:has(+ .go) { margin: 0; font-size: 14px; }
 .b-blue { color: #fff; background: linear-gradient(150deg, var(--sky-1), var(--sky-2) 70%, var(--sky-3)); }
 .b-gray { background: var(--card); }
 .b-lime { background: var(--blue-soft); color: var(--ink); }
@@ -759,12 +765,18 @@ a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible, .port-car
 .admin-field summary::-webkit-details-marker { display: none; }
 .admin-field[open] summary { margin-bottom: 10px; }
 
-/* ---------- Growth features: avatar, mascot, XP, timers, certificates, discovery ---------- */
+/* ---------- Growth features: avatar, mascot, XP, timers, certificates ---------- */
 .avatar.art { background: none; padding: 0; overflow: hidden; border-radius: 30%; }
 .avatar.art svg { display: block; width: 100%; height: 100%; }
 .avatar.xl { width: 128px; height: 128px; border: 4px solid rgba(255, 255, 255, .6); }
 .headline { font: 500 16px var(--display); margin: -6px 0 10px; color: #fff; }
 .growth-row { margin: -6px 0 18px; }
+/* Dashboard notices (age check, guardian) sit between the hero and the cards: give them room on both sides. */
+.dash-hero ~ .locked { margin: 2px 0 24px; }
+.dash-hero ~ .locked + .locked { margin-top: 0; }
+.locked + .growth-row, .locked + .bento { margin-top: 0; }
+.growth-row { margin-bottom: 24px; }
+.growth-row ~ .dash-tiles { margin-top: 0; }
 .mascot-card { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; background: var(--card); border-radius: var(--r); padding: 18px; }
 .mascot-card .bubble { position: relative; flex: 1 1 220px; background: var(--card-2); border-radius: var(--r-sm); padding: 14px 16px; }
 .mascot-card .bubble::before { content: ""; position: absolute; inset-inline-start: -8px; top: 24px; border: 8px solid transparent; border-inline-end-color: var(--card-2); border-inline-start: 0; }
@@ -802,11 +814,6 @@ a.card:focus-visible, a.tile:focus-visible, .track-tile:focus-visible, .port-car
 .match strong { font: 500 26px/1 var(--display); }
 .match small { font-size: 12px; color: var(--muted); }
 .search-form.semantic { margin-bottom: 14px; }
-.discover-head { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
-.discover-head > div { flex: 1 1 320px; }
-.scene legend { font: 500 18px var(--display); display: flex; gap: 10px; align-items: baseline; padding: 0; margin-bottom: 12px; }
-fieldset.scene { border: 0; margin: 0; }
-.step-no { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #fff; font-size: 14px; }
 .choices { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
 .choice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-sm); background: var(--card-2); border: 2px solid transparent; cursor: pointer; }
 .choice:has(input:checked) { border-color: var(--blue); background: var(--blue-soft); }
@@ -955,7 +962,6 @@ main { padding-top: 20px; }
 .tabs a[aria-current] { background: var(--grad); color: #fff; }
 .seg-choice input:checked + span, .hero .auth-tabs a[aria-current] { background: var(--grad); border-color: transparent; }
 .bar span { background: var(--grad); }
-.step-no { background: var(--grad); }
 
 /* Sidebar: frosted white with a gradient pill for the current page */
 .has-sidebar .sidebar { background: rgba(255, 255, 255, .97); color: var(--ink); border-right: 1px solid var(--line); box-shadow: 8px 0 24px -16px rgba(15, 23, 42, .25); }
@@ -1074,16 +1080,6 @@ input[type=file]::file-selector-button { margin-inline-end: 12px; padding: 8px 1
 .stack-form { align-content: start; }
 .two-col > .panel.stack-form:last-child { align-self: start; }
 
-/* ค้นหาตัวตน: the question (legend) sat on the panel's top edge, half over the sky. Keep it inside the panel. */
-fieldset.scene { padding-top: 22px; }
-fieldset.scene > legend { float: inline-start; width: 100%; display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 0; font-size: 17px; font-weight: 600; line-height: 1.5; color: var(--ink); }
-fieldset.scene > legend + * { clear: both; }
-fieldset.scene .step-no { flex: none; margin-top: 2px; }
-.discover-form .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-.discover-form .choice { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; cursor: pointer; color: var(--ink); line-height: 1.5; }
-.discover-form .choice input { flex: none; width: 18px; height: 18px; accent-color: var(--blue); margin: 0; }
-.discover-form .choice:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .discover-form .choice:hover { border-color: var(--blue); background: var(--blue-soft); } }
 
 /* Skill analysis under the radar */
 .skill-analysis h3 { margin: 18px 0 10px; }
@@ -1231,3 +1227,10 @@ a.chip:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 /* The old ".field label { color: #fff }" (from the dark search bar) hid checkbox labels inside admin fields */
 .admin-form .field label, .admin-form .check-grid label { color: var(--ink); font: 500 14px var(--display); }
 .admin-form .check-grid .check { font-weight: 500; }
+
+/* Settings: profile character picker */
+.avatar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; border: 0; padding: 0; margin: 0; }
+.avatar-choice { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 16px; border: 2px solid transparent; background: var(--blue-soft); cursor: pointer; font-size: 13px; text-align: center; }
+.avatar-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.avatar-choice:has(input:checked) { border-color: var(--blue); background: var(--card); box-shadow: var(--shadow); }
+.avatar-choice:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }

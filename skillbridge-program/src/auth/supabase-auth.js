@@ -93,10 +93,32 @@ export async function accessToken() {
   return data.session?.access_token ?? '';
 }
 
+// True when the server says the saved session's account is gone (deleted user, revoked session, bad token).
+// Network failures and 5xx are NOT dead sessions — we keep the user signed in and let the next call retry.
+const DEAD_CODES = new Set(['user_not_found', 'session_not_found', 'bad_jwt', 'refresh_token_not_found']);
+export function isDeadSession(error) {
+  if (!error) return false;
+  if (DEAD_CODES.has(error.code)) return true;
+  if (error.status === 401 || error.status === 403) return true;
+  return /sub claim in JWT does not exist|session.*not found/i.test(error.message ?? '');
+}
+
+// getSession() only reads the browser's copy, which survives the account being deleted server-side.
+// Ask the server once per account per page load; on a dead session, sign out locally and act signed out.
+let verifiedUserId = null;
 export async function currentUser() {
   const sb = await client();
   const { data } = await sb.auth.getSession();
-  return data.session?.user ?? null;
+  const user = data.session?.user ?? null;
+  if (!user || user.id === verifiedUserId) return user;
+  const { error } = await sb.auth.getUser();
+  if (isDeadSession(error)) {
+    verifiedUserId = null;
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+    return null;
+  }
+  if (!error) verifiedUserId = user.id;
+  return user;
 }
 
 export async function loadProfile(userId) {
@@ -189,8 +211,8 @@ export async function growthSnapshot() {
   return rpc('growth_snapshot');
 }
 
-export async function saveDiscovery({ riasec, fit, keywords, avatar }) {
-  return rpc('save_discovery', { p_riasec: riasec, p_fit: fit, p_keywords: keywords, p_avatar: avatar });
+export async function setAvatar(spec) {
+  return rpc('set_avatar', { p_avatar: spec ?? null });
 }
 
 export async function startWorkshop(workshopId, cohortId) {
@@ -347,6 +369,10 @@ export async function adminCourseSave({ id = null, fieldId, title, provider, url
     p_url: String(url ?? ''), p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId,
     p_from: Number(from), p_to: Number(to),
   });
+}
+
+export async function adminWorkshopMedia(id, imagePath) {
+  return rpc('admin_workshop_media', { p_id: id, p_image_path: imagePath ?? null });
 }
 
 export async function adminCourseMedia(id, summary, imagePath) {

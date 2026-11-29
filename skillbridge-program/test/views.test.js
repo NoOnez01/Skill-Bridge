@@ -193,6 +193,10 @@ test('assessment flow renders each stage', async () => {
   assert.ok(p2.includes('maxlength="200"'));
   assert.ok(p2.includes('data-action="draftPart2" data-problem-id="software.s1.base"'));
   assert.ok(p2.includes('data-action="draftCancel"'));
+  // The reason box has a per-scenario id, so text typed in one scenario is not restored into the next one.
+  assert.match(p2, /<input id="reason-software\.s1\.base" name="reason"/);
+  const next = renderAssessment(as('u2', draft({ stage: 'part2', fieldId: 'software', current: 'software.s2.base', part2: [{ problemId: 'software.s1.base', choice: 0, reason: 'x' }] })), NOW);
+  assert.doesNotMatch(next, /id="reason-software\.s1\.base"/);
 
   const done = renderAssessment(as('u2', draft({ stage: 'part2', fieldId: 'software', current: null, part2: [{ problemId: 'software.s1.base', choice: 0, reason: '' }] })), NOW);
   assert.ok(done.includes('กำลังวิเคราะห์'));

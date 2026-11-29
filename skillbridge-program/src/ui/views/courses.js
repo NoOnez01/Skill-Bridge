@@ -64,7 +64,7 @@ export function renderCourseDetail(state, id, now) {
           const co = openCohort(w, now);
           const mine = state.submissions.find((s) => s.userId === state.session && s.workshopId === w.id && s.cohortId === co.id);
           const best = mine ? bestGrade(mine) : null;
-          return html`<li><a class="card ws-card" href="#/workshops/${w.id}"><h3>${w.title}</h3>
+          return html`<li><a class="card ws-card" href="#/workshops/${w.id}">${isImageUrl(w.imageUrl) ? html`<img class="ws-thumb" src="${w.imageUrl}" alt="" loading="lazy">` : ''}<h3>${w.title}</h3>
             <ul class="meta"><li>ส่งภายใน ${fmtDate(co.deadline)}</li><li>มีเวลา ${w.timeLimitDays ?? 7} วันหลังกดเริ่ม</li></ul>
             <div class="row wrap">${co.sponsorEmployerId ? html`<span class="chip sponsor">มีบริษัทสนับสนุน</span>` : ''}${mine ? html`<span class="chip ${best === null ? 'doing' : 'done'}">${best === null ? `ส่งแล้ว ${mine.versions.length} ฉบับ` : `ตรวจแล้ว ${best}/100`}</span>` : ''}</div></a></li>`;
         })}</ul>` : html`<p class="empty">คอร์สนี้ยังไม่มีเวิร์กช็อป</p>`}</div></div>

@@ -153,6 +153,10 @@ function workshopForm(state, w = null, now) {
         <div class="field"><label for="w-track">ชื่อสายที่แสดง <span class="req">*</span></label><input id="w-track" name="track" required maxlength="40" value="${w?.track ?? ''}" placeholder="เช่น กราฟิก"></div>
         <div class="field"><label for="w-course">อยู่ในคอร์ส <span class="req">*</span></label><select id="w-course" name="courseId" required>${opt('', 'เลือกคอร์ส', !w?.courseId)}${state.courses.map((c) => opt(c.id, `${c.title} (${MODES[c.mode] ?? MODES.online})`, c.id === w?.courseId))}</select></div>
       </div>
+      <div class="field"><label for="w-image">รูปหน้าปกเวิร์กช็อป</label>
+        ${isImageUrl(w?.imageUrl) ? html`<div class="cover-preview"><img src="${w.imageUrl}" alt="รูปหน้าปกปัจจุบัน"><span class="hint">รูปที่อัปโหลดไว้</span></div>` : ''}
+        <input id="w-image" name="file" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">${w ? 'เลือกรูปใหม่เพื่อเปลี่ยน · ' : ''}แนวนอน ระบบตัดเป็น 1200×630 ให้ · ไม่ใส่ก็ได้ ระบบใช้พื้นสีให้</span>
+        ${isImageUrl(w?.imageUrl) ? html`<label class="check"><input type="checkbox" name="removeImage"> ลบรูปที่อัปโหลด (กลับไปใช้พื้นสี)</label>` : ''}</div>
       <div class="field"><label for="w-ref">อ้างอิงบทเรียน (ไม่บังคับ)</label><input id="w-ref" name="courseRef" value="${w?.courseRef ?? ''}" placeholder="เช่น บทที่ 3–5"></div>
       <div class="field"><label for="w-out">สิ่งที่จะได้ฝึก</label><textarea id="w-out" name="outcomes" rows="3" placeholder="บรรทัดละข้อ">${(w?.learningOutcomes ?? []).join('\n')}</textarea><span class="hint">บรรทัดละข้อ</span></div>
     </fieldset>

@@ -5,7 +5,7 @@
 import { gradeText } from '../domain/workshop.js';
 import { localDate } from '../domain/age.js';
 import { COURSES } from './skills/courses.js';
-import { discoveryProfile } from '../domain/discovery.js';
+import { presetSpec } from '../domain/avatar.js';
 import { certifiedVersion, evidenceHash, certificateHash } from '../domain/certificate.js';
 import { PDPA_VERSION } from '../domain/pdpa.js';
 
@@ -153,12 +153,8 @@ export function seed(now = DEMO_NOW) {
     ] },
   ];
 
-  // Career discovery for two personas (story answers only), so avatars and "similar people" show in the demo.
-  const discovery = (userId, choices, daysAgo) => {
-    const prof = discoveryProfile({ answers: choices.map((choice, i) => ({ itemId: `d${i + 1}`, choice })) });
-    return { userId, at: ago(daysAgo), riasec: prof.riasec, fit: prof.fit, keywords: prof.keywords, avatar: prof.avatar };
-  };
-  const discoveries = [discovery('u1', [2, 2, 1, 1, 2, 2, 1, 1], 30), discovery('u5', [3, 0, 2, 3, 3, 0, 1, 3], 12)];
+  // Characters two personas picked in Settings, so cartoon avatars show in the demo.
+  const discoveries = [{ userId: 'u1', at: ago(30), avatar: presetSpec('A') }, { userId: 'u5', at: ago(12), avatar: presetSpec('E') }];
 
   // Personal clocks: finished work started before its first version; น้ำฝน (u3) started w2 two days ago, nothing sent yet.
   const starts = submissions.map((s) => ({ userId: s.userId, workshopId: s.workshopId, cohortId: s.cohortId, at: s.versions[0].at }));

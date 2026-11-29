@@ -7,11 +7,9 @@ import { bestGrade, isComplete } from '../../domain/workshop.js';
 import { STATUS_LABEL } from '../../domain/hire.js';
 import { skillGraphPanel, profileFieldOf, assessedFields } from './skills.js';
 import { fieldById } from '../../data/skills/fields.js';
-import { avatarOf, discoveryOf } from '../avatar-svg.js';
+import { avatarOf } from '../avatar-svg.js';
 import { competencyPanel, certificatesPanel } from './growth.js';
 import { badgesOf } from '../../domain/gamify.js';
-import { LETTER_TH } from '../../domain/discovery.js';
-import { topLetters, AVATAR_PARTS } from '../../domain/avatar.js';
 import { certificateFor } from '../../domain/certificate.js';
 import { ageCheckNotice } from './identity.js';
 import { REVIEW_FORMS } from '../../domain/review.js';
@@ -156,12 +154,11 @@ function safety(state, p) {
   </div>`;
 }
 
-// LinkedIn-style headline: the discovery character and top interests, plus earned badges.
+// LinkedIn-style headline: earned badges.
 function headline(state, p, now) {
   if (p.kind !== 'user') return '';
-  const d = discoveryOf(state, p.id);
   const earned = badgesOf(state, p.id, now).filter((b) => b.earned);
-  return html`${d ? html`<p class="headline">${AVATAR_PARTS.body[d.avatar.body].name} · ${topLetters(d.riasec).map((k) => LETTER_TH[k]).join(' · ')}</p>` : ''}
+  return html`
     ${earned.length ? html`<ul class="badges mini">${earned.map((b) => html`<li class="on" title="${b.how}"><span aria-hidden="true">${b.icon}</span>${b.name}</li>`)}</ul>` : ''}`;
 }
 

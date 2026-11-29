@@ -3,6 +3,7 @@
 import { html } from '../html.js';
 import { fmtDate, arrow } from '../format.js';
 import { FIELDS } from '../../data/skills/fields.js';
+import { workshopCover } from '../workshop-cover.js';
 
 const openCohort = (w, now) => w.cohorts.find((c) => Date.parse(c.deadline) >= Date.parse(now)) ?? w.cohorts.at(-1);
 
@@ -159,7 +160,7 @@ export function renderHome(state, query = {}, now) {
       const open = Date.parse(c.deadline) >= Date.parse(now);
       const peers = new Set(state.submissions.filter((s) => s.cohortId === c.id).map((s) => s.userId)).size;
       return html`<a class="card course" href="#/workshops/${w.id}">
-        <div class="course-cover cover-${w.cover ?? 1}"><span class="ws-track">${w.track}</span><span class="live ${open ? '' : 'closed'}">${open ? 'เปิดรับ' : 'ปิดแล้ว'}</span></div>
+        ${workshopCover(w, open)}
         <h3>${w.title}</h3>
         <ul class="meta"><li>ส่งภายใน ${fmtDate(c.deadline)}</li><li>ทำพร้อมเพื่อนในรุ่น ${peers} คน</li></ul>
         <div class="row between">${c.sponsorEmployerId ? html`<span class="chip sponsor">มีบริษัทสนับสนุน</span>` : html`<span class="muted small">ฟรี</span>`}

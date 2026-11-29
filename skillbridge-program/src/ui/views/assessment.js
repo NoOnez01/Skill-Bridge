@@ -60,8 +60,8 @@ function part2(d, reviews = {}) {
       <fieldset class="options"><legend>คุณจะเลือกวิธีไหน</legend>
         ${p.options.map((o, i) => html`<label class="radio"><input type="radio" name="choice" value="${i}" required> ${o.label}</label>`)}
       </fieldset>
-      <label for="reason">${p.reasonPrompt}</label>
-      <input id="reason" name="reason" maxlength="200" autocomplete="off" placeholder="เช่น เพราะ…">
+      <label for="reason-${p.id}">${p.reasonPrompt}</label>
+      <input id="reason-${p.id}" name="reason" maxlength="200" autocomplete="off" placeholder="เช่น เพราะ…">
       <div class="actions">${canSkip ? html`<button class="btn ghost" type="button" data-action="draftSkip" data-problem-id="${p.id}">ข้ามโจทย์นี้</button>` : ''}
         <button class="btn primary" type="submit">ถัดไป ${arrow()}</button>${cancel()}</div>
       ${canSkip ? html`<p class="muted small">ข้ามได้ ทักษะที่โจทย์นี้วัดจะขึ้นว่า "ยังไม่ได้วัด" จนกว่าจะวัดเพิ่มทีละแกน</p>` : html`<p class="muted small">ต้องตอบอย่างน้อย 1 โจทย์ จึงข้ามข้อสุดท้ายไม่ได้</p>`}

@@ -23,7 +23,6 @@ import { renderSkills } from './ui/views/skills.js';
 import { renderSidebar } from './ui/views/sidebar.js';
 import { renderAdmin } from './ui/views/admin.js';
 import { createAssessor } from './domain/assessor.js';
-import { renderDiscover } from './ui/views/discover.js';
 import { renderCourses, renderCourseDetail } from './ui/views/courses.js';
 import { renderVerifyAge } from './ui/views/identity.js';
 import { renderPrivacy, renderConsent } from './ui/views/privacy.js';
@@ -31,7 +30,7 @@ import { renderSettings } from './ui/views/settings.js';
 import { needsConsent, PDPA_VERSION } from './domain/pdpa.js';
 import { isEmail } from '../supabase/functions/_shared/email.js';
 import { renderVerify } from './ui/views/verify.js';
-import { discoveryInput, discoveryComplete, discoveryProfile } from './domain/discovery.js';
+import { presetSpec } from './domain/avatar.js';
 import { checkPicked, contentTypeFor, safeFileName } from './domain/media.js';
 import { certifiedVersion, isCode } from './domain/certificate.js';
 import { mascot } from './domain/gamify.js';
@@ -71,7 +70,6 @@ const ROUTES = {
   assessment: [(s, _p, _q, now) => renderAssessment(s, now), true],
   skills: [(s, [fieldId], _q, now) => renderSkills(s, fieldId ?? null, now), true],
   admin: [(s, _p, q, now) => renderAdmin(s, q, now, realAdminState, aiState), true],
-  discover: [(s, _p, q) => renderDiscover(s, q), true],
   verify: [(s) => renderVerify(s, verifyState), false],
   onboarding: [(s) => renderOnboarding(s, { name: displayNameFrom(pendingUser), email: pendingUser?.email ?? '' }), false],
 };
@@ -471,7 +469,6 @@ const AFTER = {
   report: (_r, _then, payload) => { if (payload.chatId) location.hash = `#/chat/${payload.chatId}`; },
   draftStart: () => { location.hash = '#/assessment'; },
   draftCancel: () => { location.hash = '#/assessment'; },
-  saveDiscovery: () => { location.hash = '#/discover'; },
   issueCertificate: (r) => { if (r.code) location.hash = `#/verify/${r.code}`; },
   verifyAge: () => { location.hash = '#/dashboard'; },
   adminCourseSave: () => { if (location.hash.includes('edit=')) location.hash = '#/admin?tab=courses'; },
@@ -509,12 +506,12 @@ const REMOTE_HANDLERS = {
     await remote.startWorkshop(workshopId, cohortId);
     return { ok: true };
   },
-  // The mock NLP runs in the browser; only the profile (and matched keywords) goes to the database.
-  saveDiscovery: async (payload) => {
-    const { answers, texts } = discoveryInput(payload);
-    if (!discoveryComplete(answers)) return { ok: false, error: 'discovery_incomplete' };
-    const prof = discoveryProfile({ answers, texts });
-    await remote.saveDiscovery({ riasec: prof.riasec, fit: prof.fit, keywords: prof.keywords, avatar: prof.avatar });
+  // Picking a character replaces the uploaded profile photo (same rule as the local store).
+  chooseAvatar: async ({ preset = '' }, state) => {
+    const spec = preset ? presetSpec(preset) : null;
+    if (preset && !spec) return { ok: false, error: 'bad_image' };
+    await remote.setAvatar(spec);
+    if (spec && state.people[state.session]?.avatarUrl) await remote.setProfileImage('avatar', null);
     return { ok: true };
   },
   issueCertificate: async ({ submissionId }) => {
@@ -653,7 +650,22 @@ const REMOTE_HANDLERS = {
     return { ok: true };
   },
   adminCourseDelete: ({ id }) => remote.adminCourseDelete(id),
-  adminWorkshopSave: (payload) => remote.adminWorkshopSave(payload),
+  adminWorkshopSave: async (payload, state, _now, form) => {
+    const file = form?.querySelector?.('input[type=file]')?.files?.[0];
+    if (file && !allowedSource(file)) return { ok: false, error: 'bad_image' };
+    const saved = await remote.adminWorkshopSave(payload);
+    if (!saved.ok || !saved.workshopId) return saved;
+    let imagePath = null;
+    if (file) {
+      let blob;
+      try { blob = await resizeImage(file, COURSE_IMAGE); } catch { return { ok: false, error: 'bad_image' }; }
+      imagePath = `${remote.toDbId(state.session)}/workshop-${Date.now().toString(36)}.jpg`;
+      try { await remote.uploadShowcaseImage(imagePath, blob); } catch { return { ok: false, error: 'upload_failed' }; }
+    }
+    const removeImage = payload.removeImage === 'on' || payload.removeImage === true;
+    if (imagePath || removeImage) await remote.adminWorkshopMedia(saved.workshopId, imagePath ?? '');
+    return saved;
+  },
   adminWorkshopClose: ({ id }) => remote.adminWorkshopClose(id),
   adminProblemReview: ({ problemId, reviewed }) => remote.adminProblemReview(problemId, reviewed),
   adminResolveJob: ({ jobId, outcome }) => remote.adminResolveJob(jobId, outcome),

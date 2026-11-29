@@ -20,6 +20,7 @@ export const toDbId = (id) => String(id ?? '').replace(/^sb:/, '');
 
 const mapWorkshop = (w) => ({
   ...w,
+  imageUrl: w.image ? publicFileUrl(SUPABASE_URL, w.image) : (w.imageUrl ?? ''),
   cohorts: (w.cohorts ?? []).map((c) => ({
     ...c,
     sponsorEmployerId: toAppId(c.sponsorEmployerId),
@@ -175,7 +176,7 @@ function baseSnapshotToState(snapshot, prevState) {
 // Rows from growth_snapshot(). Missing (migration not pushed yet) → empty lists, the rest of the app still works.
 export function growthToState(growth) {
   return {
-    discoveries: (growth?.discoveries ?? []).filter((d) => d && d.riasec).map((d) => ({ ...d, userId: toAppId(d.userId) })),
+    discoveries: (growth?.discoveries ?? []).filter((d) => d && d.avatar).map((d) => ({ ...d, userId: toAppId(d.userId) })),
     starts: (growth?.starts ?? []).map((st) => ({ ...st, userId: toAppId(st.userId) })),
     certificates: (growth?.certificates ?? []).map((c) => ({ ...c, userId: toAppId(c.userId) })),
     ageVerifiedIds: (growth?.ageVerified ?? []).map(toAppId),
@@ -251,8 +252,9 @@ export async function startWorkshop(workshopId, cohortId) {
   return sb.startWorkshop(workshopId, cohortId);
 }
 
-export async function saveDiscovery(profile) {
-  return sb.saveDiscovery(profile);
+// Profile character from Settings (null removes it).
+export async function setAvatar(spec) {
+  return sb.setAvatar(spec);
 }
 
 export async function issueCertificate(submissionId) {
@@ -365,6 +367,7 @@ export async function adminCourseSave({ id, fieldId, title, provider, url, hours
 }
 
 export const adminCourseMedia = (id, summary, imagePath) => sb.adminCourseMedia(id, summary, imagePath);
+export const adminWorkshopMedia = (id, imagePath) => sb.adminWorkshopMedia(id, imagePath);
 
 // Course rows from the database carry an image path; the app shows its public URL.
 const withCourseImages = (list) => list.map((c) => (c.image && !c.imageUrl ? { ...c, imageUrl: publicFileUrl(SUPABASE_URL, c.image) } : c));

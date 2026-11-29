@@ -1,12 +1,12 @@
 // Behavioural gamification and nudges (pure). Everything is derived from activity already stored (versions,
-// grades, assessments, discovery, starts, certificates), so nothing extra is saved.
+// grades, assessments, starts, certificates), so nothing extra is saved.
 
 import { localDate } from './age.js';
 import { isComplete, bestGrade } from './workshop.js';
 import { timerState } from './timer.js';
 
 const DAY = 86_400_000;
-export const XP = { version: 20, grade: 10, complete: 100, certificate: 50, assessment: 40, discovery: 30, start: 5 };
+export const XP = { version: 20, grade: 10, complete: 100, certificate: 50, assessment: 40, start: 5 };
 export const LEVEL_STEP = 200;
 
 const mySubs = (state, uid) => (state.submissions ?? []).filter((s) => s.userId === uid);
@@ -22,7 +22,6 @@ export function activity(state, uid) {
     for (const g of s.grades) events.push({ kind: 'grade', at: g.at });
   }
   for (const a of state.assessments ?? []) if (a.userId === uid) events.push({ kind: 'assessment', at: a.at });
-  for (const d of state.discoveries ?? []) if (d.userId === uid) events.push({ kind: 'discovery', at: d.at });
   for (const st of state.starts ?? []) if (st.userId === uid) events.push({ kind: 'start', at: st.at });
   for (const c of state.certificates ?? []) if (c.userId === uid && !c.revoked) events.push({ kind: 'certificate', at: c.issuedAt });
   return events.filter((e) => e.at && !Number.isNaN(Date.parse(e.at))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -56,7 +55,6 @@ export const BADGES = [
   ['improver', '📈', 'แก้แล้วดีขึ้น', 'ส่งฉบับแก้แล้วคะแนนเพิ่ม'],
   ['streak-3', '🔥', 'ไฟติด', 'มีกิจกรรม 3 วันติด'],
   ['certified', '🎓', 'มีเกียรติบัตร', 'ได้เกียรติบัตรดิจิทัล'],
-  ['self-aware', '🧭', 'รู้จักตัวเอง', 'ทำแบบค้นหาตัวตนแล้ว'],
   ['skill-mapped', '🗺️', 'มีแผนที่ทักษะ', 'ประเมินทักษะแล้ว'],
 ];
 
@@ -71,7 +69,6 @@ export function badgesOf(state, uid, now) {
   if (subs.some((s) => s.grades.length >= 2 && s.grades.at(-1).total > s.grades[0].total)) earned.add('improver');
   if (streakOf(state, uid, now).days >= 3) earned.add('streak-3');
   if ((state.certificates ?? []).some((c) => c.userId === uid && !c.revoked)) earned.add('certified');
-  if ((state.discoveries ?? []).some((d) => d.userId === uid)) earned.add('self-aware');
   if ((state.assessments ?? []).some((a) => a.userId === uid)) earned.add('skill-mapped');
   return BADGES.map(([id, icon, name, how]) => ({ id, icon, name, how, earned: earned.has(id) }));
 }
@@ -100,7 +97,7 @@ export function mascot(state, uid, now) {
   const streak = streakOf(state, uid, now);
   const urgent = inProgress(state, uid, now).find((x) => x.timer.msLeft < 2 * DAY);
   if (urgent) return { mood: 'worried', text: `"${urgent.workshop.title}" เหลือเวลาไม่ถึง 2 วันแล้ว ส่งฉบับที่ทำได้ก่อน แล้วค่อยแก้ทีหลังก็ได้นะ`, href: `#/workshops/${urgent.workshop.id}` };
-  if (idle === null) return { mood: 'calm', text: 'สวัสดี! เริ่มจากแบบค้นหาตัวตน 3 นาที แล้วฉันจะแนะนำโจทย์ที่เหมาะกับคุณ', href: '#/discover' };
+  if (idle === null) return { mood: 'calm', text: 'สวัสดี! เริ่มจากประเมินทักษะสั้น ๆ แล้วฉันจะแนะนำคอร์สและโจทย์ที่เหมาะกับคุณ', href: '#/assessment' };
   if (streak.activeToday) return { mood: 'cheer', text: streak.days >= 2 ? `สตรีค ${streak.days} วันแล้ว! เก่งมาก พรุ่งนี้มาต่ออีกนิดนะ` : 'วันนี้ทำแล้ว เยี่ยมเลย! พรุ่งนี้มาต่อเพื่อเริ่มสตรีค', href: '' };
   if (idle >= 3) return { mood: 'miss', text: `หายไป ${idle} วันแล้ว คิดถึงนะ กลับมาทำต่ออีกแค่ 10 นาทีก็ยังดี`, href: '#/workshops' };
   return { mood: 'calm', text: streak.days ? `อย่าลืมทำอะไรสักอย่างวันนี้ เพื่อรักษาสตรีค ${streak.days} วันไว้` : 'วันนี้ลองส่งฉบับแก้สักชิ้น หรือเริ่มโจทย์ใหม่ดูไหม', href: '#/workshops' };

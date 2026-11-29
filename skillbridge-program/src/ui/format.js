@@ -99,7 +99,6 @@ export const ERROR_TEXT = {
   too_many_files: 'แนบไฟล์ได้สูงสุด 5 ไฟล์ต่อฉบับ',
   file_too_big: 'ไฟล์ใหญ่เกิน 50MB',
   file_type: 'ชนิดไฟล์นี้แนบไม่ได้ ใช้รูป วิดีโอ PDF zip หรือไฟล์โค้ด',
-  discovery_incomplete: 'ตอบคำถามเมืองปุยเมฆให้ครบทุกข้อก่อน',
   not_completed_ws: 'ต้องทำเวิร์กช็อปจบ (ตรวจด้วย AI ก่อนวันปิดรุ่น) ก่อนออกเกียรติบัตร',
   below_pass: 'ได้คะแนน 60 ขึ้นไปจึงออกเกียรติบัตรได้',
   cert_revoked: 'เกียรติบัตรของงานนี้ถูกเพิกถอนแล้ว ติดต่อทีมงาน',
@@ -109,7 +108,7 @@ export const ERROR_TEXT = {
 export const SUCCESS_TEXT = {
   submitVersion: 'บันทึกฉบับใหม่แล้ว',
   startWorkshop: 'เริ่มนับเวลาแล้ว สู้ ๆ!',
-  saveDiscovery: 'บันทึกผลค้นหาตัวตนแล้ว',
+  chooseAvatar: 'บันทึกรูปโปรไฟล์แล้ว',
   issueCertificate: 'ออกเกียรติบัตรแล้ว',
   adminRevokeCertificate: 'เพิกถอนเกียรติบัตรแล้ว',
   requestGrade: 'AI ตรวจงานเสร็จแล้ว',

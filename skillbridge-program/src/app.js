@@ -37,6 +37,7 @@ import { certifiedVersion, isCode } from './domain/certificate.js';
 import { mascot } from './domain/gamify.js';
 import { rulesOf, checkSubmission } from './domain/course.js';
 import { ALL_KEYS as REVIEW_KEYS } from './domain/review.js';
+import { fitBox, isImageKind, allowedSource, imagePath } from './domain/profile-images.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
 const storage = (() => {
@@ -50,7 +51,7 @@ const ROUTES = {
   home: [(s, _p, q, now) => renderHome(s, q, now), false],
   login: [(s, _p, q, now) => renderLogin(s, q, now), false],
   signup: [(s, _p, q) => renderSignup(s, q), false],
-  settings: [(s, _p, _q, now) => renderSettings(s, now), true],
+  settings: [(s, _p, _q, now) => renderSettings(s, now, linkedState), true],
   'verify-age': [(s, _p, _q, now) => renderVerifyAge(s, now), true],
   privacy: [() => renderPrivacy(), false],
   consent: [(s) => renderConsent(s), true],
@@ -77,6 +78,26 @@ let pendingUser = null; // signed in with Supabase but has no profile row yet
 let inviteState = { status: 'loading' };   // the child's guardian link
 let guardianState = { status: 'loading' }; // the guardian's form, keyed by token
 let verifyState = { status: 'loading', code: null }; // public certificate check, keyed by code
+let linkedState = { status: 'off', identities: [] }; // sign-in methods on the real account (settings page)
+
+async function loadIdentities() {
+  if (!real.isConfigured() || !String(store.getState().session ?? '').startsWith('sb:')) { linkedState = { status: 'off', identities: [] }; return; }
+  linkedState = { status: 'loading', identities: [] };
+  try { linkedState = { status: 'ready', identities: await real.myIdentities() }; } catch { linkedState = { status: 'off', identities: [] }; }
+  if (location.hash.startsWith('#/settings')) render();
+}
+
+// Resize to JPEG in the browser (drops EXIF/GPS). Cover: centre-crop 1500×500. Back cover: long side ≤ 1920.
+async function resizeImage(file, kind) {
+  const bitmap = await createImageBitmap(file);
+  const box = fitBox(bitmap.width, bitmap.height, kind);
+  const canvas = document.createElement('canvas');
+  canvas.width = box.dw;
+  canvas.height = box.dh;
+  canvas.getContext('2d').drawImage(bitmap, box.sx, box.sy, box.sw, box.sh, 0, 0, box.dw, box.dh);
+  bitmap.close?.();
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode'))), 'image/jpeg', 0.85));
+}
 const appBase = () => `${location.origin}${location.pathname}`;
 
 // Certificate lookup: the public RPC when Supabase is set up, otherwise the local (demo/test) data.
@@ -239,6 +260,7 @@ function render() {
   if (state.session && needsConsent(me(state)) && !['consent', 'privacy', 'verify'].includes(name)) { location.replace('#/consent'); return; }
   if (name === 'guardian' && guardianState.token !== query.t) { guardianState = { status: 'loading', token: query.t }; loadGuardianForm(query.t); }
   if (name === 'guardian-invite' && !state.session?.startsWith('sb:')) { location.replace(home()); return; }
+  if (name === 'settings' && lastRoute !== location.hash) loadIdentities();
   if (name === 'verify' && verifyState.code !== (path[1] ?? '').toUpperCase()) {
     verifyState = { status: 'loading', code: (path[1] ?? '').toUpperCase() };
     loadVerify(verifyState.code);
@@ -472,6 +494,21 @@ const REMOTE_HANDLERS = {
     await remote.acceptPdpa(PDPA_VERSION);
     return { ok: true };
   },
+  setProfileImage: async ({ kind, url }, state, _now, form) => {
+    if (!isImageKind(kind)) return { ok: false, error: 'bad_image' };
+    const file = form?.querySelector?.('input[type=file]')?.files?.[0];
+    if (!file) {
+      if (url === '' || url === undefined) { await remote.setProfileImage(kind, null); return { ok: true }; }
+      return { ok: false, error: 'bad_image' };
+    }
+    if (!allowedSource(file)) return { ok: false, error: 'bad_image' };
+    let blob;
+    try { blob = await resizeImage(file, kind); } catch { return { ok: false, error: 'bad_image' }; }
+    const path = imagePath(remote.toDbId(state.session), kind, Date.now().toString(36));
+    try { await remote.uploadProfileImage(path, blob); } catch { return { ok: false, error: 'upload_failed' }; }
+    await remote.setProfileImage(kind, path);
+    return { ok: true };
+  },
   updateName: async ({ name }) => {
     const clean = String(name ?? '').trim();
     if (!clean || clean.length > 120) return { ok: false, error: 'bad_name' };
@@ -596,6 +633,9 @@ document.addEventListener('click', async (e) => {
       if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
       const { error } = await real.signInWithGoogle().catch((err) => ({ error: err }));
       if (error) banner(realError(error), true);
+    } else if (realBtn.dataset.real === 'link-google') {
+      const { error } = await real.linkGoogle().catch((err) => ({ error: err }));
+      if (error) banner(/manual linking/i.test(error.message ?? '') ? ERROR_TEXT.linking_off : realError(error), true);
     } else if (realBtn.dataset.real === 'guardian-invite') {
       makeInvite();
     } else if (realBtn.dataset.real === 'admin-set') {

@@ -7,6 +7,8 @@ import { gradeLatest } from './domain/workshop.js';
 import { rulesFromForm, linkCourses } from './domain/course.js';
 import { PDPA_VERSION } from './domain/pdpa.js';
 import * as sb from './auth/supabase-auth.js';
+import { SUPABASE_URL } from './config.js';
+import { publicImageUrl } from './domain/profile-images.js';
 
 export const toAppId = (uuid) => {
   if (!uuid) return null;
@@ -178,6 +180,7 @@ export function growthToState(growth) {
     ageVerifiedIds: (growth?.ageVerified ?? []).map(toAppId),
     myConsent: growth?.myConsent ?? null,
     myNotify: growth?.myNotify ?? null,
+    images: growth?.images ?? [],
     jobPayments: growth?.jobPayments ?? [],
     dataRequests: (growth?.dataRequests ?? []).map((r) => ({ ...r, userId: toAppId(r.userId) })),
   };
@@ -187,10 +190,14 @@ export function growthToState(growth) {
 function growthRest(growth, people, session, jobs) {
   if (!growth) {
     for (const p of Object.values(people)) Object.assign(p, { ageVerified: true, pdpaVersion: PDPA_VERSION });
-    const { ageVerifiedIds: _a, myConsent: _m, myNotify: _n, jobPayments: _j, ...empty } = growthToState(null);
+    const { ageVerifiedIds: _a, myConsent: _m, myNotify: _n, jobPayments: _j, images: _i, ...empty } = growthToState(null);
     return empty;
   }
-  const { ageVerifiedIds, myConsent, myNotify, jobPayments, ...lists } = growthToState(growth);
+  const { ageVerifiedIds, myConsent, myNotify, jobPayments, images, ...lists } = growthToState(growth);
+  for (const im of images) {
+    const p = people[toAppId(im.userId)];
+    if (p) Object.assign(p, { coverUrl: im.cover ? publicImageUrl(SUPABASE_URL, im.cover) : '', backgroundUrl: im.background ? publicImageUrl(SUPABASE_URL, im.background) : '' });
+  }
   for (const id of ageVerifiedIds) if (people[id]) people[id].ageVerified = true;
   if (session && people[session] && myConsent) Object.assign(people[session], { pdpaVersion: myConsent.version ?? null, pdpaAt: myConsent.at ?? null });
   if (session && people[session] && myNotify) Object.assign(people[session], { emailNotify: myNotify.on !== false, notifyEmail: myNotify.email ?? '' });
@@ -205,6 +212,8 @@ export const payJob = (jobId) => sb.payJob(jobId);
 export const acceptPdpa = (version) => sb.acceptPdpa(version);
 export const requestData = (kind, note) => sb.requestData(kind, note);
 export const setEmailNotify = (on, email) => sb.setEmailNotify(on, email);
+export const setProfileImage = (kind, path) => sb.setProfileImage(kind, path);
+export const uploadProfileImage = (path, blob) => sb.uploadProfileImage(path, blob);
 export const adminCloseDataRequest = (id) => sb.adminCloseDataRequest(id);
 
 export async function verifyMyAge(idNumber) {

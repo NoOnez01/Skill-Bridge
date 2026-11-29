@@ -28,7 +28,8 @@ Deno.serve(async (req) => {
   if (!uid) return reply(200, { skipped: 'not_an_account' });
   const { data: p } = await db.from('profiles').select('name, email_notify, notify_email').eq('id', uid).maybeSingle();
   const { data: u } = await db.auth.admin.getUserById(uid);
-  const to = emailTarget({ emailNotify: p?.email_notify ?? true, notifyEmail: p?.notify_email ?? '', loginEmail: u?.user?.email ?? '' });
+  const linkedEmail = (u?.user?.identities ?? []).map((i) => String(i.identity_data?.email ?? '')).find(Boolean) ?? '';
+  const to = emailTarget({ emailNotify: p?.email_notify ?? true, notifyEmail: p?.notify_email ?? '', loginEmail: u?.user?.email || linkedEmail });
   if (!p || !to) return reply(200, { skipped: 'no_address_or_off' });
 
   const user = env('GMAIL_USER');

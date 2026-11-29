@@ -5,6 +5,7 @@ import { html } from '../html.js';
 import { arrow, fmtDate } from '../format.js';
 import { me, eligibilityOf } from '../../selectors.js';
 import { emailNotifyPanel, dataPanel } from './privacy.js';
+import { IMAGE_KINDS, ACCEPT, isImageUrl } from '../../domain/profile-images.js';
 
 const KIND_TH = { user: 'ผู้ใช้', employer: 'นายจ้าง', admin: 'ผู้ดูแลระบบ' };
 const TIER_TH = { minor: 'อายุ 15–17 ปี', young: 'อายุ 18–19 ปี', adult: 'อายุ 20 ปีขึ้นไป', blocked: 'อายุต่ำกว่า 15 ปี' };
@@ -42,18 +43,50 @@ function identityPanel(state, p, now) {
   return html`<div class="panel" id="identity"><h2>การยืนยันตัวตน</h2><p class="muted small">${TIER_TH[e.tier] ?? ''}</p>${status}</div>`;
 }
 
+// Sign-in methods. `linked` = { status: 'loading' | 'ready' | 'off', identities: [{ provider, email }] } from app.js.
+const PROVIDER_TH = { google: 'Google', email: 'อีเมลและรหัสผ่าน', 'custom:line': 'LINE' };
+function signInPanel(linked = { status: 'off' }) {
+  if (linked.status === 'off') return '';
+  const ids = linked.identities ?? [];
+  const google = ids.find((i) => i.provider === 'google');
+  return html`<div class="panel" id="sign-in-methods"><h2>วิธีเข้าสู่ระบบ</h2>
+    ${linked.status === 'loading' ? html`<p class="muted small">กำลังโหลด...</p>` : html`<ul class="plain">${ids.map((i) => html`<li>✓ ${PROVIDER_TH[i.provider] ?? i.provider}${i.email ? html` <span class="muted small">(${i.email})</span>` : ''}</li>`)}</ul>
+    ${google ? html`<p class="muted small">เข้าสู่ระบบด้วย Google ได้แล้ว ใช้บัญชีเดิม ข้อมูลเดิม</p>`
+      : html`<p class="muted small">เพิ่ม Google เพื่อเข้าสู่ระบบได้อีกทาง และใช้อีเมล Gmail รับแจ้งเตือน (ข้อมูลอยู่ในบัญชีเดิม)</p>
+        <button class="btn google-btn small" type="button" data-real="link-google"><span class="g-mark" aria-hidden="true">G</span> เชื่อมบัญชี Google</button>`}`}
+  </div>`;
+}
+
+function imagesPanel(p) {
+  return html`<div class="panel" id="profile-images"><h2>รูปหน้าปกและปกหลัง</h2>
+    <p class="muted small">แสดงในหน้าโปรไฟล์ให้ทุกคนที่เข้าระบบเห็น ระบบย่อรูปและลบข้อมูลตำแหน่ง (GPS) ในรูปให้ก่อนอัปโหลด</p>
+    ${Object.entries(IMAGE_KINDS).map(([kind, spec]) => {
+      const url = kind === 'cover' ? p.coverUrl : p.backgroundUrl;
+      return html`<form class="image-form" data-action="setProfileImage">
+        <input type="hidden" name="kind" value="${kind}">
+        <strong>${spec.label}</strong> <span class="muted small">${spec.hint}</span>
+        ${isImageUrl(url) ? html`<img class="image-preview ${kind}" src="${url}" alt="${spec.label}ปัจจุบัน">` : html`<p class="muted small">ยังไม่มีรูป</p>`}
+        <label class="sr" for="img-${kind}">เลือก${spec.label}</label>
+        <input id="img-${kind}" type="file" name="file" accept="${ACCEPT}" required>
+        <div class="row wrap"><button class="btn small" type="submit">อัปโหลด</button>
+          ${isImageUrl(url) ? html`<button class="btn small ghost" type="button" data-action="setProfileImage" data-kind="${kind}" data-url="">ลบรูป</button>` : ''}</div>
+      </form>`;
+    })}
+  </div>`;
+}
+
 const browserPanel = () => html`<div class="panel"><h2>แจ้งเตือนในเบราว์เซอร์</h2>
   <p class="muted small">แสดงแจ้งเตือนบนเครื่องนี้ขณะเปิดเว็บไว้ (นอกจากอีเมล)</p>
   <button class="btn small ghost" type="button" data-local="enable-notify">เปิดแจ้งเตือนในเบราว์เซอร์</button></div>`;
 
-export function renderSettings(state, now) {
+export function renderSettings(state, now, linked) {
   const p = me(state);
   if (!p) return '';
   const admin = p.kind === 'admin';
   return String(html`<header class="hero"><p class="eyebrow">บัญชี</p><h1>ตั้งค่าบัญชี</h1>
       <p class="lede">จัดการชื่อ การแจ้งเตือน การยืนยันตัวตน และข้อมูลส่วนบุคคลของคุณ</p></header>
     <div class="two-col">
-      <div class="col">${accountPanel(p)}${identityPanel(state, p, now)}${admin ? '' : browserPanel()}</div>
+      <div class="col">${accountPanel(p)}${signInPanel(linked)}${admin ? '' : imagesPanel(p)}${identityPanel(state, p, now)}${admin ? '' : browserPanel()}</div>
       <div class="col">${admin ? '' : emailNotifyPanel(state, p)}${admin ? '' : dataPanel(state, p)}
         <div class="panel"><h2>ออกจากระบบ</h2><button class="btn ghost" type="button" data-action="logout">ออกจากระบบ</button></div>
       </div>

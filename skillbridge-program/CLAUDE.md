@@ -288,3 +288,14 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   (`breakdownOf`) shown separately on the profile. SQL `add_review(uuid, jsonb)` (migration
   `20261129180000_review_forms.sql`) builds the same shape; the client falls back to the old 3-boolean RPC if missing.
 - Schema version 7.
+
+## Link Google from settings, profile cover + back cover (29 Nov 2569 — user request)
+
+- Settings "วิธีเข้าสู่ระบบ" lists identities (`myIdentities` → `auth.getUserIdentities`); accounts without Google get
+  "เชื่อมบัญชี Google" (`linkGoogle` → `auth.linkIdentity`). Needs **Allow manual linking** in Supabase Auth. The Gmail
+  function falls back to a linked identity's email when `auth.users.email` is empty (LINE accounts).
+- Cover = banner on top of the profile hero; back cover = fixed page background behind the profile
+  (`domain/profile-images.js`). The browser resizes to JPEG (cover centre-crop 1500×500, back cover long side ≤1920; drops
+  EXIF/GPS), uploads to public bucket `profile-images` under `<uid>/`, then `set_profile_image(kind, path)` checks the
+  path is the caller's own uploaded object. `growth_snapshot().images` → `person.coverUrl/backgroundUrl`. Views render
+  only `isImageUrl` URLs (https or JPEG/PNG/WebP data). Migration `20261129190000_profile_images.sql`.

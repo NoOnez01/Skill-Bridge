@@ -32,7 +32,13 @@ test('settings: a LINE account with an email can add a password (same account, s
 test('settings: an email account gets "change password"; a LINE account without email is told why it cannot', () => {
   const withPw = settingsFor({ status: 'ready', email: 'a@example.com', identities: [{ provider: 'email', email: 'a@example.com' }] });
   assert.match(withPw, /เปลี่ยนรหัสผ่าน/);
+});
+
+test('settings: a LINE account without email can add an email and a password together', () => {
   const noEmail = settingsFor({ status: 'ready', email: '', identities: [{ provider: 'custom:line', email: '' }] });
   assert.doesNotMatch(noEmail, /data-real="set-password"/);
-  assert.match(noEmail, /ไม่มีอีเมล/);
+  assert.match(noEmail, /<form[^>]+data-real="add-email-password"/);
+  assert.match(noEmail, /<input id="add-email" name="email" type="email"[^>]*required/);
+  assert.equal((noEmail.match(/type="password"[^>]*autocomplete="new-password"/g) ?? []).length, 2);
+  assert.match(noEmail, /ลิงก์ยืนยัน/);
 });

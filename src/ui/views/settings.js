@@ -65,7 +65,18 @@ function passwordForm(linked) {
   const hasPassword = (linked.identities ?? []).some((i) => i.provider === 'email');
   const email = linked.email ?? '';
   if (!email) {
-    return html`<p class="muted small">บัญชีนี้ไม่มีอีเมล (LINE ไม่ได้ส่งอีเมลมาให้) จึงตั้งรหัสผ่านไม่ได้ ใช้ปุ่มเชื่อมบัญชี Google ด้านบนเพื่อเข้าสู่ระบบได้อีกทาง</p>`;
+    return html`<form class="stack-form password-form" data-real="add-email-password">
+      <h3>เพิ่มอีเมลและรหัสผ่าน</h3>
+      <p class="muted small">บัญชีนี้ยังไม่มีอีเมล (LINE ไม่ได้ส่งอีเมลมาให้) ใส่อีเมลและตั้งรหัสผ่าน แล้วกดลิงก์ยืนยันที่ส่งไปในอีเมล จากนั้นเข้าสู่ระบบด้วยอีเมลและรหัสผ่านนี้ได้ ใช้บัญชีเดิม ข้อมูลเดิม</p>
+      <label for="add-email">อีเมล</label>
+      <input id="add-email" name="email" type="email" maxlength="254" autocomplete="email" required>
+      <label for="new-pw">รหัสผ่านใหม่</label>
+      <input id="new-pw" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+      <label for="new-pw2">พิมพ์รหัสผ่านอีกครั้ง</label>
+      <input id="new-pw2" name="confirm" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+      <span class="hint">อย่างน้อย 8 ตัว มีทั้งตัวอักษรภาษาอังกฤษและตัวเลข · อีเมลต้องยังไม่เคยใช้กับบัญชีอื่น</span>
+      <button class="btn small" type="submit">บันทึกและส่งลิงก์ยืนยัน</button>
+    </form>`;
   }
   return html`<form class="stack-form password-form" data-real="set-password">
     <h3>${hasPassword ? 'เปลี่ยนรหัสผ่าน' : 'ตั้งรหัสผ่าน'}</h3>

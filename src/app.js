@@ -782,6 +782,7 @@ document.addEventListener('submit', async (e) => {
     if (kind === 'login-email') { await realPasswordLogin(realForm, fields); return; }
     if (kind === 'signup-email') { await realSignup(realForm, fields); return; }
     if (kind === 'set-password') { await realSetPassword(realForm, fields); return; }
+    if (kind === 'add-email-password') { await realAddEmailPassword(realForm, fields); return; }
     if (kind === 'update-bio') { await saveBio(fields); return; }
     return;
   }
@@ -821,6 +822,22 @@ async function realSetPassword(form, fields) {
   }
   form.reset();
   banner(`ตั้งรหัสผ่านแล้ว ต่อไปเข้าสู่ระบบด้วยอีเมล ${linkedState.email || ''} และรหัสผ่านนี้ได้ (บัญชีเดิม ข้อมูลเดิม)`, false);
+  loadIdentities();
+}
+
+async function realAddEmailPassword(form, fields) {
+  const email = String(fields.email ?? '').trim();
+  if (!isEmail(email)) { banner(ERROR_TEXT.bad_email ?? 'อีเมลไม่ถูกต้อง', true); return; }
+  const problem = passwordProblem(fields.password, fields.confirm);
+  if (problem) { banner(ERROR_TEXT[problem], true); return; }
+  const { error } = await real.addEmailPassword(email, fields.password).catch((e) => ({ error: e }));
+  if (error) {
+    const taken = error.code === 'email_exists' || /already been registered|already registered/i.test(error.message ?? '');
+    banner(taken ? 'อีเมลนี้ใช้กับอีกบัญชีหนึ่งแล้ว ใช้อีเมลอื่น หรือติดต่อทีมงานให้ช่วยรวมบัญชี' : realError(error), true);
+    return;
+  }
+  form.reset();
+  banner(`ตั้งรหัสผ่านแล้ว และส่งลิงก์ยืนยันไปที่ ${email} กดลิงก์ในอีเมลก่อน แล้วจึงเข้าสู่ระบบด้วยอีเมลและรหัสผ่านได้`, false);
   loadIdentities();
 }
 

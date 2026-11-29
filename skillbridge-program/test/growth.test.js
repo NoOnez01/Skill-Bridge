@@ -665,3 +665,19 @@ test('admin AI tab: terminal lines and 24h numbers from ai_runs; no answer text'
   assert.ok(page.includes('class="terminal"') && page.includes('สด') && page.includes('provider_500 &lt;script&gt;'));
   assert.ok(renderAdmin(store.getState(), { tab: 'ai' }, NOW).includes('ยังไม่มีงาน AI'), 'demo: empty terminal with a note');
 });
+
+test('every course has a picture: generated cover per field and level, uploaded picture wins', async () => {
+  const { courseArt, levelOf } = await import('../src/ui/course-art.js');
+  const { renderCourses, renderCourseDetail } = await import('../src/ui/views/courses.js');
+  const s = st('u1');
+  const list = renderCourses(s, { all: '1' });
+  assert.equal((list.match(/class="course-card-img/g) ?? []).length, s.courses.length, 'one picture per course');
+  assert.ok(renderCourseDetail(s, s.courses[0].id, NOW).includes('class="course-art"'));
+  const a = String(courseArt({ id: 'x', fieldId: 'data', title: 'ขั้นสูง: SQL' }));
+  assert.ok(a.startsWith('<svg') && a.includes('#0891b2'));
+  assert.equal(levelOf('พื้นฐาน: x'), 1);
+  assert.equal(levelOf('ขั้นสูง: x'), 3);
+  assert.ok(!String(courseArt({ id: '"><script>', fieldId: 'nope', title: '<b>' }, { label: '<i>' })).includes('<script>'), 'nothing user-supplied is injected');
+  const withPic = { ...s, courses: s.courses.map((c, i) => (i === 0 ? { ...c, imageUrl: 'https://img.test/a.jpg' } : c)) };
+  assert.ok(renderCourseDetail(withPic, s.courses[0].id, NOW).includes('src="https://img.test/a.jpg"') && !renderCourseDetail(withPic, s.courses[0].id, NOW).includes('course-art'));
+});

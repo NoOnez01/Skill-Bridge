@@ -3,6 +3,7 @@
 
 import { terminalLines, aiStats } from '../../domain/ai-log.js';
 import { isImageUrl } from '../../domain/profile-images.js';
+import { courseArt } from '../course-art.js';
 import { html } from '../html.js';
 import { fmtDateTime, verificationBadge } from '../format.js';
 import { me, personOf, eligibilityOf } from '../../selectors.js';
@@ -102,7 +103,7 @@ function courses(state) {
       <div class="actions"><button class="btn primary" type="submit">บันทึกคอร์ส</button></div>
     </form>
     <div class="panel"><h2>คอร์สทั้งหมด (${state.courses.length})</h2><ul class="jobs">${state.courses.map((c) => html`<li class="job-row">
-      ${isImageUrl(c.imageUrl) ? html`<img class="course-thumb" src="${c.imageUrl}" alt="" loading="lazy">` : ''}
+      ${isImageUrl(c.imageUrl) ? html`<img class="course-thumb" src="${c.imageUrl}" alt="" loading="lazy">` : html`<span class="course-thumb art" title="รูปอัตโนมัติ อัปโหลดรูปเองเพื่อแทน">${courseArt(c)}</span>`}
       <span class="grow"><strong>${c.title}</strong><br><span class="muted small">${MODES[c.mode] ?? MODES.online} · ${fieldById(c.fieldId)?.name} · ${c.provider} · ${c.hours} ชม. ${c.free ? '· ฟรี' : ''} · เวิร์กช็อป ${state.workshops.filter((w) => w.courseId === c.id).length}</span></span>
       <button class="btn small warn" type="button" data-action="adminCourseDelete" data-id="${c.id}">ลบ</button></li>`)}</ul></div>
   </div>`;

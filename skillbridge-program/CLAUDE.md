@@ -352,3 +352,6 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
 - Gemini was considered (user asked about the free API) and NOT added: the Gemini API terms bar services likely used by
   under-18s (this app is 15+) and the free tier allows human review/training on inputs. Don't add it without the user
   accepting that. PDPA notice v`2026-11-29-pilot-3` names Anthropic as the AI processor.
+- Every course shows a picture: `ui/course-art.js` `courseArt(course)` draws an original SVG cover (colour + line icon per
+  field, 1–3 rings by level from the title prefix). An uploaded `course.imageUrl` always replaces it. Used on course
+  cards, the course page hero and admin thumbnails.

@@ -1,4 +1,5 @@
-// Profile cover (banner on top of the profile) and back cover (background behind the profile page). Pure rules:
+// "รูปหน้าปก" = profile picture (avatar, next to the name everywhere) and "ปกหลัง" = cover banner on top of the
+// portfolio. Pure rules:
 // sizes, crop maths and URL checks. The browser resizes to JPEG before upload, which also drops EXIF/GPS data.
 
 export const BUCKET = 'profile-images';
@@ -6,15 +7,16 @@ export const MAX_SOURCE_BYTES = 15 * 1024 * 1024; // before resizing
 export const ACCEPT = 'image/jpeg,image/png,image/webp';
 
 export const IMAGE_KINDS = {
-  cover: { label: 'รูปหน้าปก', hint: 'แบนเนอร์ด้านบนโปรไฟล์ แนะนำแนวนอน 3:1', w: 1500, h: 500, crop: true },
-  background: { label: 'รูปปกหลัง', hint: 'ภาพพื้นหลังของหน้าโปรไฟล์', max: 1920, crop: false },
+  avatar: { label: 'รูปหน้าปก (รูปโปรไฟล์)', hint: 'รูปสี่เหลี่ยมจัตุรัส แสดงข้างชื่อของคุณทุกหน้า', w: 400, h: 400, crop: true },
+  cover: { label: 'รูปปกหลัง (ปกพอร์ตโฟลิโอ)', hint: 'แบนเนอร์ด้านบนพอร์ตโฟลิโอ แนะนำแนวนอน 3:1', w: 1500, h: 500, crop: true },
 };
+export const URL_FIELD = { avatar: 'avatarUrl', cover: 'coverUrl' };
 
 export const isImageKind = (k) => Object.hasOwn(IMAGE_KINDS, k);
 export const allowedSource = (file) => ACCEPT.split(',').includes(file?.type) && file.size > 0 && file.size <= MAX_SOURCE_BYTES;
 
-// Where to read from the source and how big to draw. Cover: centre-crop to exactly w×h. Background: scale down so the
-// long side is at most `max` (never up).
+// Where to read from the source and how big to draw: centre-crop to exactly w×h (or, for a kind with `max`, scale
+// down so the long side is at most `max`, never up).
 export function fitBox(srcW, srcH, kind) {
   const spec = IMAGE_KINDS[kind];
   if (spec.crop) {
@@ -31,5 +33,5 @@ export function fitBox(srcW, srcH, kind) {
 export const isImageUrl = (u) => /^https:\/\/[^\s"'<>()\\]+$/.test(String(u ?? '')) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(u ?? ''));
 
 export const imagePath = (uid, kind, stamp) => `${uid}/${kind}-${stamp}.jpg`;
-export const ownsPath = (uid, path) => typeof path === 'string' && new RegExp(`^${uid}/(cover|background)-[a-z0-9]+\\.jpg$`).test(path);
+export const ownsPath = (uid, path) => typeof path === 'string' && new RegExp(`^${uid}/(avatar|cover)-[a-z0-9]+\\.jpg$`).test(path);
 export const publicImageUrl = (supabaseUrl, path) => `${supabaseUrl}/storage/v1/object/public/${BUCKET}/${path}`;

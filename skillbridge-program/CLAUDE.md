@@ -294,8 +294,10 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
 - Settings "วิธีเข้าสู่ระบบ" lists identities (`myIdentities` → `auth.getUserIdentities`); accounts without Google get
   "เชื่อมบัญชี Google" (`linkGoogle` → `auth.linkIdentity`). Needs **Allow manual linking** in Supabase Auth. The Gmail
   function falls back to a linked identity's email when `auth.users.email` is empty (LINE accounts).
-- Cover = banner on top of the profile hero; back cover = fixed page background behind the profile
-  (`domain/profile-images.js`). The browser resizes to JPEG (cover centre-crop 1500×500, back cover long side ≤1920; drops
-  EXIF/GPS), uploads to public bucket `profile-images` under `<uid>/`, then `set_profile_image(kind, path)` checks the
-  path is the caller's own uploaded object. `growth_snapshot().images` → `person.coverUrl/backgroundUrl`. Views render
-  only `isImageUrl` URLs (https or JPEG/PNG/WebP data). Migration `20261129190000_profile_images.sql`.
+- User's meaning (don't swap back): **รูปหน้าปก = profile picture** (`avatar`, 400×400, shown by `avatarOf` everywhere,
+  before the discovery character) and **ปกหลัง = portfolio cover banner** (`cover`, 1500×500, top of `#/profile/:id`).
+  The page-background image from the first version was removed (`background_path` left unused in the DB).
+  `domain/profile-images.js`: the browser centre-crops to JPEG (drops EXIF/GPS), uploads to public bucket
+  `profile-images` under `<uid>/`, then `set_profile_image(kind, path)` checks it is the caller's own uploaded object.
+  `growth_snapshot().images` → `person.avatarUrl/coverUrl`. Views render only `isImageUrl` URLs. Migrations
+  `20261129190000_profile_images.sql`, `20261129200000_profile_avatar.sql`.

@@ -4,6 +4,7 @@
 import { html } from './html.js';
 import { avatar } from './format.js';
 import { AVATAR_PARTS, isAvatarSpec } from '../domain/avatar.js';
+import { isImageUrl } from '../domain/profile-images.js';
 
 const EYES = {
   round: html`<circle cx="40" cy="52" r="5" fill="#13294b"/><circle cx="60" cy="52" r="5" fill="#13294b"/><circle cx="42" cy="50" r="1.6" fill="#fff"/><circle cx="62" cy="50" r="1.6" fill="#fff"/>`,
@@ -42,6 +43,9 @@ export const discoveryOf = (state, userId) => (state.discoveries ?? []).filter((
 
 const PX = { '': 40, md: 48, lg: 96, xl: 160 };
 export function avatarOf(state, person, size = '') {
+  if (isImageUrl(person?.avatarUrl)) {
+    return html`<span class="avatar photo ${size}" aria-hidden="true"><img src="${person.avatarUrl}" alt="" width="${PX[size] ?? 40}" height="${PX[size] ?? 40}" loading="lazy"></span>`;
+  }
   const d = person ? discoveryOf(state, person.id) : null;
   if (!d || !isAvatarSpec(d.avatar)) return avatar(person, size);
   return html`<span class="avatar art ${size}" aria-hidden="true">${avatarSvg(d.avatar, { size: PX[size] ?? 40 })}</span>`;

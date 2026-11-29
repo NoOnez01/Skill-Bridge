@@ -5,7 +5,7 @@ import { html } from '../html.js';
 import { arrow, fmtDate } from '../format.js';
 import { me, eligibilityOf } from '../../selectors.js';
 import { emailNotifyPanel, dataPanel } from './privacy.js';
-import { IMAGE_KINDS, ACCEPT, isImageUrl } from '../../domain/profile-images.js';
+import { IMAGE_KINDS, ACCEPT, isImageUrl, URL_FIELD } from '../../domain/profile-images.js';
 
 const KIND_TH = { user: 'ผู้ใช้', employer: 'นายจ้าง', admin: 'ผู้ดูแลระบบ' };
 const TIER_TH = { minor: 'อายุ 15–17 ปี', young: 'อายุ 18–19 ปี', adult: 'อายุ 20 ปีขึ้นไป', blocked: 'อายุต่ำกว่า 15 ปี' };
@@ -61,7 +61,7 @@ function imagesPanel(p) {
   return html`<div class="panel" id="profile-images"><h2>รูปหน้าปกและปกหลัง</h2>
     <p class="muted small">แสดงในหน้าโปรไฟล์ให้ทุกคนที่เข้าระบบเห็น ระบบย่อรูปและลบข้อมูลตำแหน่ง (GPS) ในรูปให้ก่อนอัปโหลด</p>
     ${Object.entries(IMAGE_KINDS).map(([kind, spec]) => {
-      const url = kind === 'cover' ? p.coverUrl : p.backgroundUrl;
+      const url = p[URL_FIELD[kind]];
       return html`<form class="image-form" data-action="setProfileImage">
         <input type="hidden" name="kind" value="${kind}">
         <strong>${spec.label}</strong> <span class="muted small">${spec.hint}</span>

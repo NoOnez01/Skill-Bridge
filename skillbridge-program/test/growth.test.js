@@ -484,17 +484,18 @@ test('reviews: employer and worker get different forms, both can write a comment
   assert.ok(renderChat(store.getState(), chatId, {}, NOW).includes(REVIEW_FORMS.employer.title));
 });
 
-test('profile images: cover crop maths, safe URLs only, settings upload forms, profile shows cover and back cover', async () => {
+test('profile images: รูปหน้าปก = profile picture everywhere, ปกหลัง = portfolio cover; safe URLs only', async () => {
   const { fitBox, isImageUrl, ownsPath, imagePath, allowedSource } = await import('../src/domain/profile-images.js');
   const { renderProfile: profileView } = await import('../src/ui/views/profile.js');
+  const { renderSidebar } = await import('../src/ui/views/sidebar.js');
   assert.deepEqual(fitBox(3000, 3000, 'cover'), { sx: 0, sy: 1000, sw: 3000, sh: 1000, dw: 1500, dh: 500 });
-  assert.deepEqual(fitBox(4000, 2000, 'background'), { sx: 0, sy: 0, sw: 4000, sh: 2000, dw: 1920, dh: 960 });
-  assert.deepEqual(fitBox(800, 600, 'background').dw, 800, 'never upscaled');
-  assert.equal(isImageUrl('https://x.supabase.co/storage/v1/object/public/profile-images/a/cover-1.jpg'), true);
+  assert.deepEqual(fitBox(1000, 500, 'avatar'), { sx: 250, sy: 0, sw: 500, sh: 500, dw: 400, dh: 400 });
+  assert.equal(isImageUrl('https://x.supabase.co/storage/v1/object/public/profile-images/a/avatar-1.jpg'), true);
   assert.equal(isImageUrl('javascript:alert(1)'), false);
   assert.equal(isImageUrl('https://x.com/a.jpg" onerror="x'), false);
   assert.equal(isImageUrl('data:image/svg+xml;base64,PHN2Zz4='), false, 'no SVG');
-  assert.equal(ownsPath('abc', imagePath('abc', 'cover', 'k1')), true);
+  assert.equal(ownsPath('abc', imagePath('abc', 'avatar', 'k1')), true);
+  assert.equal(ownsPath('abc', 'abc/background-k1.jpg'), false);
   assert.equal(ownsPath('abc', 'other/cover-k1.jpg'), false);
   assert.equal(allowedSource({ type: 'image/gif', size: 10 }), false);
   assert.equal(allowedSource({ type: 'image/png', size: 10 }), true);
@@ -502,19 +503,21 @@ test('profile images: cover crop maths, safe URLs only, settings upload forms, p
   const store = make();
   as(store, 'u1');
   const page = renderSettings(store.getState(), NOW, { status: 'ready', identities: [{ provider: 'custom:line', email: '' }] });
-  assert.ok(page.includes('รูปหน้าปก') && page.includes('รูปปกหลัง') && page.includes('type="file"'));
+  assert.ok(page.includes('รูปหน้าปก (รูปโปรไฟล์)') && page.includes('รูปปกหลัง (ปกพอร์ตโฟลิโอ)') && page.includes('type="file"'));
   assert.ok(page.includes('data-real="link-google"'), 'LINE account can link Google');
   const linked = renderSettings(store.getState(), NOW, { status: 'ready', identities: [{ provider: 'custom:line' }, { provider: 'google', email: 'me@gmail.com' }] });
   assert.ok(!linked.includes('data-real="link-google"') && linked.includes('me@gmail.com'));
   assert.ok(!renderSettings(store.getState(), NOW).includes('sign-in-methods'), 'demo accounts: no sign-in panel');
 
   assert.equal(store.dispatch({ type: 'setProfileImage', kind: 'cover', url: 'javascript:x' }).error, 'bad_image');
-  assert.equal(store.dispatch({ type: 'setProfileImage', kind: 'avatar', url: '' }).error, 'bad_image');
+  assert.equal(store.dispatch({ type: 'setProfileImage', kind: 'background', url: '' }).error, 'bad_image', 'old kind gone');
+  assert.equal(store.dispatch({ type: 'setProfileImage', kind: 'avatar', url: 'https://img.test/a.jpg' }).ok, true);
   assert.equal(store.dispatch({ type: 'setProfileImage', kind: 'cover', url: 'https://img.test/c.jpg' }).ok, true);
-  assert.equal(store.dispatch({ type: 'setProfileImage', kind: 'background', url: 'https://img.test/b.jpg' }).ok, true);
   const prof = profileView(store.getState(), 'u1', NOW);
-  assert.ok(prof.includes('class="profile-cover" src="https://img.test/c.jpg"'));
-  assert.ok(prof.includes('profile-backdrop') && prof.includes('https://img.test/b.jpg'));
+  assert.ok(prof.includes('class="profile-cover" src="https://img.test/c.jpg"'), 'cover banner on the portfolio');
+  assert.ok(prof.includes('avatar photo xl') && prof.includes('src="https://img.test/a.jpg"'), 'profile picture in the header');
+  assert.ok(renderSidebar(store.getState(), 'dashboard', NOW).includes('src="https://img.test/a.jpg"'), 'profile picture in the sidebar too');
+  assert.ok(!prof.includes('profile-backdrop'));
   assert.equal(store.dispatch({ type: 'setProfileImage', kind: 'cover', url: '' }).ok, true);
   assert.ok(!profileView(store.getState(), 'u1', NOW).includes('profile-cover'));
 });

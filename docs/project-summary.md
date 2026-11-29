@@ -221,7 +221,7 @@ git push origin "$(git subtree split --prefix skillbridge-program)":refs/heads/g
    - ประกาศ PDPA เปลี่ยนเป็นฉบับ `2026-11-29-pilot-2` (เพิ่มเรื่องอีเมล) ทุกคนจะถูกถามยินยอมใหม่หลัง push
 10. **Push migration ใหม่ (จ่ายเงินหลังส่งงาน + ฟอร์มรีวิว 2 แบบ):** รัน `supabase db push` อีกครั้ง เพื่อขึ้น `20261129170000_pay_after_submit.sql` และ `20261129180000_review_forms.sql` (ถ้ายังไม่ push รีวิวจะถูกบันทึกแบบคำถามเดิม 3 ข้อ และไม่เก็บข้อความที่เขียน) ถ้ายังไม่ push หน้าเว็บจะซ่อนปุ่มจ่ายจนกว่าจะส่งงานอยู่แล้ว แต่ฐานข้อมูลยังยอมให้จ่ายก่อนส่งงานได้
 11. **เชื่อม Google จากหน้าตั้งค่า + รูปหน้าปก/ปกหลัง:**
-   1. รัน `supabase db push` (ขึ้น `20261129190000_profile_images.sql` สร้าง bucket `profile-images`)
+   1. รัน `supabase db push` อีกครั้ง (ขึ้น `20261129200000_profile_avatar.sql`: รูปหน้าปก = รูปโปรไฟล์, ปกหลัง = ปกพอร์ตโฟลิโอ)
    2. Supabase → Authentication → Sign In / Providers (หรือ Settings) → เปิด **Allow manual linking**
    3. Deploy function อีเมลใหม่: `supabase functions deploy notify-email --use-api` (ให้บัญชี LINE ที่เชื่อม Google ได้รับอีเมล)
 12. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร

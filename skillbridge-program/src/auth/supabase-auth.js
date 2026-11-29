@@ -53,6 +53,13 @@ export async function setPassword(password) {
   return sb.auth.updateUser({ password });
 }
 
+// Account without an email (e.g. LINE that shared none): add email + password. Supabase emails a confirmation link;
+// once it is clicked, email + password sign-in reaches this same account.
+export async function addEmailPassword(email, password) {
+  const sb = await client();
+  return sb.auth.updateUser({ email, password }, { emailRedirectTo: redirectTo() });
+}
+
 export async function uploadProfileImage(path, blob) {
   const sb = await client();
   const { error } = await sb.storage.from('profile-images').upload(path, blob, { contentType: 'image/jpeg', upsert: false });

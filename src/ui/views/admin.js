@@ -12,7 +12,7 @@ import { bestGrade } from '../../domain/workshop.js';
 import { FIELDS, LEVELS, fieldById } from '../../data/skills/fields.js';
 import { PROBLEMS } from '../../data/skills/problems.js';
 import { atRiskUsers } from '../../domain/gamify.js';
-import { MODES, FILE_KINDS, RULE_LEVELS } from '../../domain/course.js';
+import { MODES, FILE_KINDS, RULE_LEVELS, DEFAULT_RULES, rulesOf } from '../../domain/course.js';
 import { DATA_REQUESTS } from '../../domain/pdpa.js';
 
 const TABS = [
@@ -135,34 +135,65 @@ function courses(state, _now, query = {}) {
   </div>`;
 }
 
-function workshops(state, now) {
+// Bangkok calendar date (YYYY-MM-DD) of an ISO time, for the date input.
+const bkkDate = (iso) => new Date(Date.parse(iso) + 7 * 3600e3).toISOString().slice(0, 10);
+
+// Create form, or the edit form for an existing workshop (?edit=<id>): every field prefilled.
+function workshopForm(state, w = null, now) {
+  const rules = w ? rulesOf(w) : DEFAULT_RULES;
+  const field = fieldById(w?.fieldId ?? FIELDS[0].id);
+  const last = w?.cohorts.at(-1);
+  const rubricText = (w?.rubric ?? []).map((r) => `${r.label}|${r.weight}|${r.keywords.join(',')}`).join('\n');
+  return html`<form class="panel admin-form" data-action="adminWorkshopSave" id="workshop-form">
+    <div class="row between wrap"><h2>${w ? 'แก้ไขเวิร์กช็อป' : 'สร้างเวิร์กช็อป'}</h2>${w ? html`<a class="linkish cancel" href="#/admin?tab=workshops">ยกเลิกการแก้ไข</a>` : ''}</div>
+    ${w ? html`<input type="hidden" name="id" value="${w.id}">` : ''}
+    <fieldset class="form-group"><legend>1. ข้อมูลโจทย์</legend>
+      <div class="field"><label for="w-title">ชื่อโจทย์ <span class="req">*</span></label><input id="w-title" name="title" required maxlength="120" value="${w?.title ?? ''}" placeholder="เช่น ออกแบบโปสเตอร์ประชาสัมพันธ์ร้านชุมชน"></div>
+      <div class="grid-2">
+        <div class="field"><label for="w-track">ชื่อสายที่แสดง <span class="req">*</span></label><input id="w-track" name="track" required maxlength="40" value="${w?.track ?? ''}" placeholder="เช่น กราฟิก"></div>
+        <div class="field"><label for="w-course">อยู่ในคอร์ส <span class="req">*</span></label><select id="w-course" name="courseId" required>${opt('', 'เลือกคอร์ส', !w?.courseId)}${state.courses.map((c) => opt(c.id, `${c.title} (${MODES[c.mode] ?? MODES.online})`, c.id === w?.courseId))}</select></div>
+      </div>
+      <div class="field"><label for="w-ref">อ้างอิงบทเรียน (ไม่บังคับ)</label><input id="w-ref" name="courseRef" value="${w?.courseRef ?? ''}" placeholder="เช่น บทที่ 3–5"></div>
+      <div class="field"><label for="w-out">สิ่งที่จะได้ฝึก</label><textarea id="w-out" name="outcomes" rows="3" placeholder="บรรทัดละข้อ">${(w?.learningOutcomes ?? []).join('\n')}</textarea><span class="hint">บรรทัดละข้อ</span></div>
+    </fieldset>
+    <fieldset class="form-group"><legend>2. ทักษะและเกณฑ์ให้คะแนน</legend>
+      <div class="field"><label for="w-field">สายงาน (สำหรับกราฟทักษะ)</label><select id="w-field" name="fieldId">${FIELDS.map((f) => opt(f.id, f.name, f.id === field.id))}</select>
+        ${w ? html`<span class="hint">ถ้าเปลี่ยนสายงาน ให้บันทึกก่อน แล้วเปิดแก้ไขอีกครั้งเพื่อเลือกทักษะของสายใหม่</span>` : ''}</div>
+      ${w ? html`<div class="field"><span class="field-label">ทักษะที่ฝึก</span><div class="check-grid">${field.axes.map((a) => html`<label class="check"><input type="checkbox" name="axes" value="${a.id}" ${(w.axes ?? []).includes(a.id) ? 'checked' : ''}> ${a.name}</label>`)}</div></div>`
+        : html`<div class="field"><label for="w-axes">ทักษะที่ฝึก</label><input id="w-axes" name="axes" placeholder="เช่น design.principles, design.color"><span class="hint">ใส่ id ทักษะคั่นด้วยจุลภาค · แก้เป็นช่องติ๊กได้หลังสร้าง</span></div>`}
+      <div class="field"><label for="w-rubric">เกณฑ์ให้คะแนน <span class="req">*</span></label>
+        <textarea id="w-rubric" name="rubric" rows="4" required placeholder="องค์ประกอบภาพ|60|กริด,ช่องว่าง&#10;การใช้สี|40|โทนสี,คอนทราสต์">${rubricText}</textarea>
+        <span class="hint">บรรทัดละข้อ: ชื่อ|คะแนน|คำสำคัญ,คำสำคัญ · คะแนนรวมต้องเท่ากับ 100</span></div>
+    </fieldset>
+    <fieldset class="form-group"><legend>3. ผู้เรียนต้องส่งอะไร</legend>
+      <div class="grid-3">${[['ruleText', 'คำอธิบายผลงาน', rules.text], ['ruleLink', 'ลิงก์ผลงาน', rules.link], ['ruleFiles', 'ไฟล์', rules.files]].map(([n, label, cur]) => html`<div class="field"><label for="w-${n}">${label}</label><select id="w-${n}" name="${n}">${Object.entries(RULE_LEVELS).map(([k, v]) => opt(k, v, k === cur))}</select></div>`)}</div>
+      <div class="field"><span class="field-label">ชนิดไฟล์ที่รับ</span><div class="check-grid">${Object.entries(FILE_KINDS).map(([k, v]) => html`<label class="check"><input type="checkbox" name="kinds" value="${k}" ${rules.fileKinds.includes(k) ? 'checked' : ''}> ${v}</label>`)}</div></div>
+      <div class="field"><label for="w-prompt">คำแนะนำการส่ง (ไม่บังคับ)</label><input id="w-prompt" name="prompt" maxlength="200" value="${rules.prompt ?? ''}" placeholder="เช่น แนบไฟล์โปสเตอร์และอธิบายแนวคิด"></div>
+    </fieldset>
+    <fieldset class="form-group"><legend>4. เวลา</legend>
+      <div class="grid-2">
+        <div class="field"><label for="w-limit">เวลาส่วนตัวหลังกดเริ่ม (วัน)</label><input id="w-limit" name="timeLimitDays" type="number" min="1" max="60" value="${w?.timeLimitDays ?? 7}"></div>
+        <div class="field"><label for="w-deadline">${w ? 'ปิดรับรอบปัจจุบัน' : 'ส่งภายใน'} <span class="req">*</span></label><input id="w-deadline" name="deadline" type="date" required value="${last ? bkkDate(last.deadline) : ''}"></div>
+      </div>
+      ${w ? html`<span class="hint">เลื่อนวันออกไปเพื่อขยายเวลาหรือเปิดรอบนี้ใหม่</span>` : ''}
+    </fieldset>
+    <div class="actions"><button class="btn primary" type="submit">${w ? 'บันทึกการแก้ไข' : 'สร้างเวิร์กช็อป'}</button>${w ? html`<a class="btn ghost" href="#/workshops/${w.id}">ดูหน้าเวิร์กช็อป</a>` : ''}</div>
+  </form>`;
+}
+
+function workshops(state, now, query = {}) {
+  const editing = query.edit ? state.workshops.find((w) => w.id === query.edit) : null;
   return html`<div class="two-col">
-    <form class="panel stack-form" data-action="adminWorkshopSave"><h2>สร้างเวิร์กช็อป</h2>
-      <label for="w-title">ชื่อโจทย์</label><input id="w-title" name="title" required maxlength="120">
-      <label for="w-track">ชื่อสายที่แสดง</label><input id="w-track" name="track" required maxlength="40" placeholder="เช่น กราฟิก">
-      <label for="w-field">สายงาน (สำหรับกราฟทักษะ)</label><select id="w-field" name="fieldId">${fieldOptions()}</select>
-      <label for="w-axes">ทักษะที่ฝึก (ใส่ id คั่นด้วยจุลภาค เช่น design.principles)</label><input id="w-axes" name="axes">
-      <label for="w-course">อยู่ในคอร์ส</label><select id="w-course" name="courseId" required><option value="">เลือกคอร์ส</option>${state.courses.map((c) => html`<option value="${c.id}">${c.title} (${MODES[c.mode] ?? MODES.online})</option>`)}</select>
-      <label for="w-ref">อ้างอิงบทเรียน (ไม่บังคับ)</label><input id="w-ref" name="courseRef" placeholder="เช่น บทที่ 3–5">
-      <label for="w-out">สิ่งที่จะได้ฝึก (บรรทัดละข้อ)</label><textarea id="w-out" name="outcomes" rows="3"></textarea>
-      <label for="w-rubric">เกณฑ์ (บรรทัดละข้อ: ชื่อ|คะแนน|คำสำคัญ,คำสำคัญ — รวม 100)</label>
-      <textarea id="w-rubric" name="rubric" rows="4" placeholder="องค์ประกอบภาพ|60|กริด,ช่องว่าง&#10;การใช้สี|40|โทนสี,คอนทราสต์"></textarea>
-      <fieldset class="rules"><legend>ผู้เรียนต้องส่งอะไร</legend>
-        ${[['ruleText', 'คำอธิบายผลงาน', 'required'], ['ruleLink', 'ลิงก์ผลงาน', 'optional'], ['ruleFiles', 'ไฟล์', 'optional']].map(([n, label, def]) => html`<label>${label} <select name="${n}">${Object.entries(RULE_LEVELS).map(([k, v]) => html`<option value="${k}" ${k === def ? 'selected' : ''}>${v}</option>`)}</select></label>`)}
-        <p class="small">ชนิดไฟล์ที่รับ</p><div class="row wrap">${Object.entries(FILE_KINDS).map(([k, v]) => html`<label class="radio"><input type="checkbox" name="kinds" value="${k}" checked> ${v}</label>`)}</div>
-        <label for="w-prompt">คำแนะนำการส่ง (ไม่บังคับ)</label><input id="w-prompt" name="prompt" maxlength="200" placeholder="เช่น แนบไฟล์โปสเตอร์และอธิบายแนวคิด">
-      </fieldset>
-      <label for="w-limit">เวลาส่วนตัวหลังกดเริ่ม (วัน)</label><input id="w-limit" name="timeLimitDays" type="number" min="1" max="60" value="7">
-      <label for="w-deadline">ส่งภายใน</label><input id="w-deadline" name="deadline" type="date" required>
-      <button class="btn primary" type="submit">สร้างเวิร์กช็อป</button>
-    </form>
-    <div class="panel"><h2>เวิร์กช็อปทั้งหมด</h2><ul class="jobs">${state.workshops.map((w) => {
+    ${workshopForm(state, editing, now)}
+    <div class="panel"><h2>เวิร์กช็อปทั้งหมด (${state.workshops.length})</h2><ul class="jobs ws-admin-list">${state.workshops.map((w) => {
       const c = w.cohorts.at(-1);
       const open = Date.parse(c.deadline) > Date.parse(now);
       const subs = state.submissions.filter((s) => s.workshopId === w.id).length;
-      return html`<li class="job-row"><span><a href="#/workshops/${w.id}"><strong>${w.title}</strong></a><br>
-        <span class="muted small">${w.track} · ส่งแล้ว ${subs} คน · ${open ? `ปิดรับ ${fmtDateTime(c.deadline)}` : 'ปิดรับแล้ว'}</span></span>
-        ${open ? html`<button class="btn small warn" type="button" data-action="adminWorkshopClose" data-id="${w.id}">ปิดรุ่นนี้</button>` : html`<span class="status mute">ปิดแล้ว</span>`}</li>`;
+      const course = state.courses.find((x) => x.id === w.courseId);
+      return html`<li class="job-row ${editing?.id === w.id ? 'editing' : ''}"><span class="grow"><a href="#/workshops/${w.id}"><strong>${w.title}</strong></a><br>
+        <span class="muted small">${w.track} · ${course?.title ?? 'ยังไม่อยู่ในคอร์ส'} · ส่งแล้ว ${subs} คน · ${open ? `ปิดรับ ${fmtDateTime(c.deadline)}` : 'ปิดรับแล้ว'}</span></span>
+        <span class="row wrap"><a class="btn small ghost" href="#/admin?tab=workshops&edit=${encodeURIComponent(w.id)}">แก้ไข</a>
+          ${open ? html`<button class="btn small warn" type="button" data-action="adminWorkshopClose" data-id="${w.id}">ปิดรุ่นนี้</button>` : html`<span class="status mute">ปิดแล้ว</span>`}</span></li>`;
     })}</ul></div>
   </div>`;
 }

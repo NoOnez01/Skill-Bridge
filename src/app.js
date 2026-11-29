@@ -443,6 +443,7 @@ function payloadFrom(el, form) {
     for (const [k, v] of fd) if (k !== 'messageIndexes' && !(typeof File !== 'undefined' && v instanceof File)) payload[k] = v;
     payload.messageIndexes = fd.getAll('messageIndexes').map(Number);
     if (fd.has('axes')) payload.axes = fd.getAll('axes');
+    if (fd.has('kinds')) payload.kinds = fd.getAll('kinds');
     if (action === 'review') {
       payload.answers = Object.fromEntries(REVIEW_KEYS.filter((k) => fd.has(k)).map((k) => [k, fd.get(k) === 'yes']));
       payload.answers.comment = String(fd.get('comment') ?? '');
@@ -474,6 +475,7 @@ const AFTER = {
   issueCertificate: (r) => { if (r.code) location.hash = `#/verify/${r.code}`; },
   verifyAge: () => { location.hash = '#/dashboard'; },
   adminCourseSave: () => { if (location.hash.includes('edit=')) location.hash = '#/admin?tab=courses'; },
+  adminWorkshopSave: () => { if (location.hash.includes('edit=')) location.hash = '#/admin?tab=workshops'; },
   acceptPdpa: () => { location.hash = returnTo(location.hash) === '#/dashboard' ? '#/dashboard' : returnTo(location.hash); },
 };
 

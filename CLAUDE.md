@@ -358,3 +358,7 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
 - Admins edit existing courses: "แก้ไข" on each course → `#/admin?tab=courses&edit=<id>` prefills `courseForm` (all
   fields, picture preview, "ลบรูปที่อัปโหลด", up to 3 skill rows parsed by `axesFromForm` in `domain/course.js`).
   `admin_course_save` now takes `p_axes` (migration `20261129240000_course_edit.sql`, replaces the 13-arg version).
+- Admins edit existing workshops too: "แก้ไข" → `#/admin?tab=workshops&edit=<id>` prefills `workshopForm` (title, track,
+  course, lesson ref, outcomes, field + skills as checkboxes, rubric lines, submission rules, file kinds, time limit,
+  current round deadline). SQL `admin_workshop_update` (migration `20261129250000_workshop_edit.sql`); rubric ids stay
+  positional so grades still line up. `payloadFrom` now collects every ticked `kinds` (only the last one survived before).

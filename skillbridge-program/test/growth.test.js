@@ -722,3 +722,26 @@ test('landing numbers come from the data: all courses, open workshops, career fi
   assert.ok(page.includes(`<dt>คอร์สทั้งหมด</dt><dd>${s.courses.length}</dd>`));
   assert.ok(page.includes(`<dt>สายงาน</dt><dd>${n.fields}</dd>`));
 });
+
+test('admin edits an existing workshop: prefilled form, all settings, deadline of the current round', async () => {
+  const { renderAdmin } = await import('../src/ui/views/admin.js');
+  const store = make();
+  as(store, 'admin');
+  const w = store.getState().workshops[0];
+  const list = renderAdmin(store.getState(), { tab: 'workshops' }, NOW);
+  assert.ok(list.includes(`edit=${encodeURIComponent(w.id)}`));
+  const form = renderAdmin(store.getState(), { tab: 'workshops', edit: w.id }, NOW);
+  assert.ok(form.includes('แก้ไขเวิร์กช็อป') && form.includes(`name="id" value="${w.id}"`) && form.includes(`value="${w.title}"`));
+  assert.ok(form.includes(`${w.rubric[0].label}|${w.rubric[0].weight}|`), 'rubric prefilled as lines');
+  assert.ok(form.includes(`value="${w.axes[0]}" checked`), 'skills as ticked boxes');
+  const before = store.getState().workshops.length;
+  const res = store.dispatch({ type: 'adminWorkshopSave', id: w.id, title: 'โจทย์ใหม่', track: 'กราฟิก', fieldId: w.fieldId, axes: w.axes, courseId: w.courseId,
+    outcomes: 'ข้อ 1\nข้อ 2', rubric: 'ภาพ|70|กริด\nสี|30|โทนสี', deadline: '2027-01-31', timeLimitDays: 10, ruleText: 'required', ruleLink: 'optional', ruleFiles: 'required', kinds: ['image', 'pdf'], prompt: 'แนบไฟล์' });
+  assert.equal(res.ok, true);
+  const saved = store.getState().workshops.find((x) => x.id === w.id);
+  assert.equal(store.getState().workshops.length, before, 'edited in place');
+  assert.deepEqual([saved.title, saved.timeLimitDays, saved.learningOutcomes.length, saved.rubric.length], ['โจทย์ใหม่', 10, 2, 2]);
+  assert.deepEqual(saved.submitRules.fileKinds, ['image', 'pdf'], 'every ticked file kind kept');
+  assert.equal(saved.cohorts.at(-1).deadline, '2027-01-31T16:59:59Z');
+  assert.equal(store.dispatch({ type: 'adminWorkshopSave', id: 'nope', title: 'x', track: 'x', fieldId: w.fieldId, courseId: w.courseId, rubric: 'a|100|b', deadline: '2027-01-01' }).error, 'not_found');
+});

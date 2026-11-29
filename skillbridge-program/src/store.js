@@ -624,7 +624,9 @@ const HANDLERS = {
 
   // Rubric lines: "label|weight|keyword1,keyword2"; weights must add up to 100.
   // Every workshop belongs to a course; the owner sets what a submission must contain and the personal time limit.
-  adminWorkshopSave(s, { title, track, fieldId, axes = [], courseId, courseRef = '', outcomes = '', rubric = '', deadline, timeLimitDays = 7, ...rest }, now) {
+  adminWorkshopSave(s, { id: editId = '', title, track, fieldId, axes = [], courseId, courseRef = '', outcomes = '', rubric = '', deadline, timeLimitDays = 7, ...rest }, now) {
+    const existing = editId ? s.workshops.find((w) => w.id === editId) : null;
+    if (editId && !existing) return fail('not_found');
     if (!s.courses.some((c) => c.id === courseId)) return fail('need_course');
     const limit = Number(timeLimitDays);
     if (!Number.isInteger(limit) || limit < 1 || limit > 60) return fail('bad_range');
@@ -637,6 +639,17 @@ const HANDLERS = {
     const axisList = (Array.isArray(axes) ? axes : String(axes).split(',')).map((a) => String(a).trim()).filter(Boolean);
     if (!axisList.every((a) => field.axes.some((x) => x.id === a))) return fail('not_found');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(String(deadline ?? ''))) return fail('bad_birthdate');
+    if (existing) {
+      Object.assign(existing, {
+        title: text(title).slice(0, 120), track: text(track).slice(0, 40), courseRef: text(courseRef),
+        learningOutcomes: String(outcomes).split('\n').map((o) => o.trim()).filter(Boolean),
+        rubric: parsed.map((r) => ({ ...r, id: `${existing.id}${r.id}` })), fieldId, axes: axisList,
+        courseId, timeLimitDays: limit, submitRules: rulesFromForm(rest),
+      });
+      const last = existing.cohorts.at(-1);
+      if (last) last.deadline = `${deadline}T16:59:59Z`;
+      return { ok: true, workshopId: existing.id };
+    }
     const id = newId(s, 'w');
     s.workshops.push({
       id, title: text(title).slice(0, 120), track: text(track).slice(0, 40), cover: 1 + (s.workshops.length % 3), courseRef: text(courseRef),

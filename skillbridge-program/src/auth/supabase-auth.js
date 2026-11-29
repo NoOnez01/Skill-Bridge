@@ -351,6 +351,14 @@ export async function adminWorkshopSave({ title, track, fieldId, axes, courseRef
   });
 }
 
+export async function adminWorkshopUpdate({ id, title, track, fieldId, axes, courseRef, outcomes, rubric, deadline, courseId, timeLimitDays = 7, submitRules }) {
+  return rpc('admin_workshop_update', {
+    p_id: id, p_course_id: courseId, p_time_limit_days: timeLimitDays, p_submit_rules: submitRules,
+    p_title: String(title ?? ''), p_track: String(track ?? ''), p_field_id: fieldId,
+    p_axes: axes, p_course_ref: String(courseRef ?? ''), p_outcomes: outcomes, p_rubric: rubric, p_deadline: deadline,
+  });
+}
+
 export async function adminWorkshopClose(id) {
   return rpc('admin_workshop_close', { p_id: id });
 }

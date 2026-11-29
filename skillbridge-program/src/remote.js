@@ -374,7 +374,7 @@ export async function adminCourseDelete(id) {
   return { ok: true };
 }
 
-export async function adminWorkshopSave({ title, track, fieldId, axes = [], courseId = '', courseRef = '', outcomes = '', rubric = '', deadline, timeLimitDays = 7, ...rest }) {
+export async function adminWorkshopSave({ id = '', title, track, fieldId, axes = [], courseId = '', courseRef = '', outcomes = '', rubric = '', deadline, timeLimitDays = 7, ...rest }) {
   if (!courseId) return { ok: false, error: 'need_course' };
   const rows = String(rubric).split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((r) => r[0]);
   const parsed = rows.map(([label, weight, kws = ''], i) => ({
@@ -386,10 +386,20 @@ export async function adminWorkshopSave({ title, track, fieldId, axes = [], cour
   const axisList = [].concat(axes).flatMap((x) => String(x).split(',')).map((x) => x.trim()).filter(Boolean);
   const outcomeList = String(outcomes).split('\n').map((o) => o.trim()).filter(Boolean);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(deadline ?? ''))) return { ok: false, error: 'bad_birthdate' };
-  const workshopId = await sb.adminWorkshopSave({
+  const args = {
     title, track, fieldId, axes: axisList, courseRef, outcomes: outcomeList, rubric: parsed, deadline,
     courseId, timeLimitDays: Number(timeLimitDays), submitRules: rulesFromForm(rest),
-  });
+  };
+  if (id) {
+    try {
+      await sb.adminWorkshopUpdate({ id, ...args });
+    } catch (e) {
+      if (e?.code === 'PGRST202' || /schema cache|Could not find the function/i.test(e?.message ?? '')) return { ok: false, error: 'need_db_update' };
+      throw e;
+    }
+    return { ok: true, workshopId: id };
+  }
+  const workshopId = await sb.adminWorkshopSave(args);
   return { ok: true, workshopId };
 }
 

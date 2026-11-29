@@ -1221,3 +1221,13 @@ a.chip:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
   background: rgba(255, 255, 255, .92); border: 1px solid #dbeafe; color: var(--ink); font-size: 14px; box-shadow: 0 4px 12px -8px rgba(15, 23, 42, .25); }
 .list-meta a { color: var(--blue); font-weight: 600; text-decoration: none; }
 .list-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Admin workshop form */
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .grid-3 { grid-template-columns: 1fr; } }
+.admin-form .field-label { font-weight: 600; font-size: 14px; color: var(--ink); }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; }
+.ws-admin-list .job-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+/* The old ".field label { color: #fff }" (from the dark search bar) hid checkbox labels inside admin fields */
+.admin-form .field label, .admin-form .check-grid label { color: var(--ink); font: 500 14px var(--display); }
+.admin-form .check-grid .check { font-weight: 500; }

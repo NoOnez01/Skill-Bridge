@@ -6,7 +6,9 @@ export const isConfigured = () => Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 let clientPromise = null;
 export function client() {
-  clientPromise ??= import(SUPABASE_JS_URL).then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  // The SDK is a UMD bundle served from this site (src/vendor), so no third-party script runs with the session.
+  // Imported as a module it registers itself on globalThis.supabase.
+  clientPromise ??= import(SUPABASE_JS_URL).then((m) => (m?.createClient ? m : globalThis.supabase).createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true },
   }));
   return clientPromise;
@@ -324,21 +326,9 @@ export async function jobAction(jobId, action, from = null) {
   return rpc('job_action', { p_job_id: jobId, p_action: action, p_from: from });
 }
 
-// Two review forms + comment (add_review(uuid, jsonb)). If the database is older than that migration, fall back to
-// the three original questions so reviews keep working during rollout.
+// Two review forms + comment (add_review(uuid, jsonb)).
 export async function addReview(jobId, answers = {}) {
-  try {
-    return await rpc('add_review', { p_job_id: jobId, p_answers: answers });
-  } catch (e) {
-    if (!/PGRST202|Could not find the function|schema cache/i.test(`${e?.code ?? ''} ${e?.message ?? ''}`)) throw e;
-    const a = (k) => answers[k] === true;
-    return rpc('add_review', {
-      p_job_id: jobId,
-      p_rehire: a('rehire') || a('workAgain'),
-      p_on_time: a('onTime') || a('paidOnTime'),
-      p_as_agreed: a('quality') || a('clearBrief'),
-    });
-  }
+  return rpc('add_review', { p_job_id: jobId, p_answers: answers });
 }
 
 export async function disputeReview(reviewId) {

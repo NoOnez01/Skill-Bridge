@@ -43,6 +43,12 @@ import { fitBox, isImageKind, allowedSource, imagePath } from './domain/profile-
 import { checkShowcase, showcaseOf, IMAGE_SPEC as SHOWCASE_IMAGE } from './domain/showcase.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
+// Anti-clickjacking: GitHub Pages cannot send X-Frame-Options / CSP frame-ancestors, so refuse to run inside a frame.
+if ((() => { try { return window.top !== window.self; } catch { return true; } })()) {
+  document.body.textContent = 'SkillBridge ต้องเปิดในหน้าต่างของตัวเอง';
+  throw new Error('SkillBridge refuses to run inside a frame');
+}
+
 const storage = (() => {
   try { return window.localStorage; } catch { return { getItem: () => null, setItem() {}, removeItem() {} }; }
 })();

@@ -30,6 +30,7 @@ UI copy is Thai.
   `src/auth/supabase-auth.js` holds every network call; `app.js` runs the flows. A real account becomes a person
   with id `sb:<uuid>` through the `externalLogin` store action. Passwords go straight from the field to Supabase.
 - `src/config.js` holds only the public URL and anon key. Never put the service_role key or LINE secrets in the repo.
+- Web security: index.html has a CSP meta (`script-src 'self'`, connect only to the Supabase project). The Supabase SDK is vendored in `src/vendor/` (npm package dist/umd), not loaded from a CDN. A new external host (script, font, API) must be added to the CSP or it is blocked; `test/web-security.test.js` checks this. app.js refuses to run inside a frame (Pages cannot send frame-ancestors).
 - Workshops, jobs, chats and reviews are still stored per browser (localStorage); moving them to Supabase is phase 2.
 
 ## Guardian consent (real accounts aged 15–19)

@@ -10,6 +10,10 @@ UI copy is Thai.
 - `npm test` — all unit/view tests (`node --test`, Node 18+; developed on Node 22). Must stay green.
 - `npm start` — static dev server at http://localhost:5173 (`scripts/serve.js`, no dependencies).
 - Optional browser check: `python test/e2e/e2e.py` with the dev server running (needs Playwright; see the file header).
+- Deploy (GitHub Pages, branch `gh-pages`): from the repo root,
+  `git push origin "$(git subtree split --prefix skillbridge-program)":refs/heads/gh-pages`. **Bump the `?v=` tag on
+  `styles.css` and `src/app.js` in `index.html` first** — Pages caches files for 10 minutes, and without a new tag
+  browsers mix the new page with the old stylesheet.
 - There is **no build step and no npm dependency**. Don't add frameworks, bundlers or packages. The one runtime
   exception is supabase-js, imported from the jsDelivr CDN at a pinned version (`src/config.js`) only when real
   sign-in is used.

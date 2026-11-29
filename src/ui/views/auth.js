@@ -64,7 +64,7 @@ export function renderSignup(state) {
         <div class="field"><label for="su-email">อีเมล</label><input id="su-email" name="email" type="email" required autocomplete="email"></div>
         <div class="field"><label for="su-birth">วันเกิด</label><input id="su-birth" name="birthDate" type="date" required>
           <span class="muted small">เก็บแค่วันเกิด ไม่เก็บรูปบัตร อายุต่ำกว่า 20 ปีต้องมีผู้ปกครองยืนยัน · อายุ 20 ปีขึ้นไปเห็นเมนูนายจ้าง</span></div>
-        <label class="radio small"><input type="checkbox" name="pdpa" required> ยินยอมให้เก็บและใช้ข้อมูลตาม<a href="#/privacy" target="_blank">ประกาศความเป็นส่วนตัว (PDPA)</a></label>
+        <label class="radio small"><input type="checkbox" name="pdpa" required> ยินยอมให้เก็บและใช้ข้อมูลตาม<a href="#/privacy" target="_blank" rel="noopener">ประกาศความเป็นส่วนตัว (PDPA)</a></label>
         <div class="field"><label for="su-pass">รหัสผ่าน</label><input id="su-pass" type="password" autocomplete="new-password" required minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร"></div>
         <button class="btn primary block" type="submit">สมัครสมาชิก ${arrow()}</button>
         <p class="muted small center">มีบัญชีแล้ว? <a href="#/login">เข้าสู่ระบบ</a></p>
@@ -84,7 +84,7 @@ export function renderOnboarding(state, { name = '', email = '' } = {}) {
         <div class="field"><label for="ob-name">ชื่อที่แสดง</label><input id="ob-name" name="name" required value="${name}"></div>
         <div class="field"><label for="ob-birth">วันเกิด</label><input id="ob-birth" name="birthDate" type="date" required>
           <span class="muted small">เก็บแค่วันเกิดเพื่อใช้กติกาอายุ อายุต่ำกว่า 20 ปีต้องมีผู้ปกครองยืนยัน · อายุ 20 ปีขึ้นไปเห็นเมนูนายจ้าง</span></div>
-        <label class="radio small"><input type="checkbox" name="pdpa" required> ยินยอมให้เก็บและใช้ข้อมูลตาม<a href="#/privacy" target="_blank">ประกาศความเป็นส่วนตัว (PDPA)</a></label>
+        <label class="radio small"><input type="checkbox" name="pdpa" required> ยินยอมให้เก็บและใช้ข้อมูลตาม<a href="#/privacy" target="_blank" rel="noopener">ประกาศความเป็นส่วนตัว (PDPA)</a></label>
         <button class="btn primary block" type="submit">เริ่มใช้งาน <span class="arrow" aria-hidden="true">↗</span></button>
         <button class="linkish" type="button" data-real="signout">ออกจากระบบ</button>
       </form>

@@ -1,12 +1,11 @@
 // Credit from spec §4: unique reviewers (not jobs), verified reviewers weigh more, method shown to all.
 
+import { yesFraction, breakdownOf } from './review.js';
+
 const VERIFIED_WEIGHT = 1;
 const UNVERIFIED_WEIGHT = 0.5;
 const AUTO_CLOSED = new Set(['auto_closed', 'disputed']);
 
-const yesFraction = ({ rehire, onTime, asAgreed }) => [rehire, onTime, asAgreed].filter(Boolean).length / 3;
-
-const pct = (list, key) => Math.round((100 * list.filter((r) => r.answers[key]).length) / list.length);
 
 export function computeCredit(subjectId, { reviews, jobs, people }) {
   const active = reviews.filter((r) => r.toId === subjectId && r.status !== 'removed');
@@ -47,8 +46,7 @@ export function computeCredit(subjectId, { reviews, jobs, people }) {
     uniqueReviewers,
     verifiedReviewers,
     autoClosedCount: autoClosed.length,
-    breakdown: active.length === 0 ? null
-      : { rehire: pct(active, 'rehire'), onTime: pct(active, 'onTime'), asAgreed: pct(active, 'asAgreed') },
+    breakdown: active.length === 0 ? null : breakdownOf(active),
     explanation,
   };
 }

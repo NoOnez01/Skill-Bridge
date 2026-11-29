@@ -1,7 +1,7 @@
 // Profiles: portfolio, hire history, transparent credit with method, reviews, contact/hire, report/block.
 
 import { html } from '../html.js';
-import { fmtDate, avatar, aiLabel, scoreBox, notFound, verificationBadge, REVIEW_QUESTIONS, arrow } from '../format.js';
+import { fmtDate, avatar, aiLabel, scoreBox, notFound, verificationBadge, reviewAnswers, arrow } from '../format.js';
 import { me, personOf, eligibilityOf, creditOf, isBlocked, iBlocked, isVerified, canEmploy } from '../../selectors.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
 import { STATUS_LABEL } from '../../domain/hire.js';
@@ -14,6 +14,7 @@ import { LETTER_TH } from '../../domain/discovery.js';
 import { topLetters, AVATAR_PARTS } from '../../domain/avatar.js';
 import { certificateFor } from '../../domain/certificate.js';
 import { ageCheckNotice } from './identity.js';
+import { REVIEW_FORMS } from '../../domain/review.js';
 
 // Skill graph next to the portfolio, with a switcher for every assessed field.
 // Others don't see it when the owner hid it; the owner always does, with a note.
@@ -67,14 +68,15 @@ function creditPanel(state, p) {
         <span class="muted small">${p.kind === 'user' ? 'ยังไม่มีรีวิวจากการจ้างงาน ใช้คะแนนเวิร์กช็อปเป็นสัญญาณหลักแทน' : 'เครดิตจะขึ้นหลังมีรีวิวหรือมีงานที่ปิดแล้ว'}</span></div>
         ${work.length ? html`<ul class="plain">${work.map((s) => html`<li>${state.workshops.find((w) => w.id === s.workshopId)?.title}: ${bestGrade(s)}/100 (ประเมินโดย AI)</li>`)}</ul>` : ''}`
       : html`<div class="credit-score">${scoreBox(c.score, true)}</div>
-        <ul class="breakdown">${REVIEW_QUESTIONS.map(([k, q]) => html`<li><div class="crit-row"><span class="small">${q}</span><span class="num small">ใช่ ${c.breakdown[k]}%</span></div>
-          <div class="bar"><span style="width:${c.breakdown[k]}%"></span></div></li>`)}</ul>`}
+        ${c.breakdown.map((g) => html`<h3 class="small">${g.label} · ${g.count} รีวิว</h3><ul class="breakdown">${g.rows.map((row) => html`<li><div class="crit-row"><span class="small">${row.question}</span><span class="num small">ใช่ ${row.pct}%</span></div>
+          <div class="bar"><span style="width:${row.pct}%"></span></div></li>`)}</ul>`)}`}
     <details class="how" ${c.isNew ? '' : 'open'}><summary>วิธีคิดเครดิต</summary><ul>${c.explanation.map((l) => html`<li>${l}</li>`)}</ul></details>
     ${reviews.length ? html`<h3>รีวิวที่ได้รับ</h3><ul class="reviews">${reviews.map((r) => html`<li class="review">
       <div class="row between wrap"><a href="#/profile/${r.fromId}">${personOf(state, r.fromId)?.name ?? 'ผู้ใช้ที่ลบบัญชีแล้ว'}</a>
         ${r.status === 'disputed' ? html`<span class="badge warn">อยู่ระหว่างโต้แย้ง</span>`
           : (state.session === r.fromId || state.session === r.toId) ? html`<button class="linkish" type="button" data-action="disputeReview" data-review-id="${r.id}">โต้แย้ง</button>` : ''}</div>
-      <ul class="answers">${REVIEW_QUESTIONS.map(([k, q]) => html`<li class="${r.answers[k] ? 'yes' : 'no'}">${r.answers[k] ? '✓' : '✗'} ${q}</li>`)}</ul></li>`)}</ul>` : ''}
+      ${REVIEW_FORMS[r.answers?.role] ? html`<span class="muted small">${REVIEW_FORMS[r.answers.role].as}</span>` : ''}
+      ${reviewAnswers(r)}</li>`)}</ul>` : ''}
   </div>`;
 }
 

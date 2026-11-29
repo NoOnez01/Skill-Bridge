@@ -996,3 +996,7 @@ fieldset.rules legend { font-weight: 600; padding: 0 6px; }
 .pdpa-list dt { font-weight: 600; }
 .pdpa-list dd { margin: 2px 0 0; color: var(--muted); }
 input.narrow { max-width: 160px; }
+
+/* Review forms: written comment */
+.review-form textarea { width: 100%; }
+.review-comment { margin: .4rem 0 0; padding: .5rem .75rem; border-left: 3px solid #6366f1; background: rgba(99,102,241,.06); border-radius: 8px; font-size: .92rem; overflow-wrap: anywhere; }

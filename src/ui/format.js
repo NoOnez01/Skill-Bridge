@@ -1,5 +1,6 @@
 // Shared view pieces and Thai copy. Everything returns html`` (SafeHtml) so it nests without double-escaping.
 
+import { questionsOf } from '../domain/review.js';
 import { html } from './html.js';
 
 const TZ = 'Asia/Bangkok';
@@ -21,12 +22,9 @@ export const VERIFICATION_LABEL = { juristic: 'นิติบุคคล', ind
 export const verificationBadge = (p) =>
   html`<span class="badge ${p.verification === 'pending' ? 'warn' : 'ok'}">${p.verification === 'pending' ? 'รอตรวจเอกสาร' : `ยืนยันแล้ว · ${VERIFICATION_LABEL[p.verification]}`}</span>`;
 
-// Review questions, verbatim from spec §4.
-export const REVIEW_QUESTIONS = [
-  ['rehire', 'จะจ้างหรือทำงานกับคนนี้อีกไหม'],
-  ['onTime', 'ส่งงาน (หรือจ่ายงาน) ตรงเวลาไหม'],
-  ['asAgreed', 'งานตรงตามที่ตกลงไหม'],
-];
+// One review's answers (one line per question of its own form) and the reviewer's comment.
+export const reviewAnswers = (r) => html`<ul class="answers">${questionsOf(r.answers).map(([k, q]) => html`<li class="${r.answers[k] ? 'yes' : 'no'}">${r.answers[k] ? '✓' : '✗'} ${q}</li>`)}</ul>
+  ${r.answers?.comment ? html`<blockquote class="review-comment">“${r.answers.comment}”</blockquote>` : ''}`;
 
 export const arrow = () => html`<span class="arrow" aria-hidden="true">↗</span>`;
 export const back = (href, label) => html`<a class="back" href="${href}">← ${label}</a>`;

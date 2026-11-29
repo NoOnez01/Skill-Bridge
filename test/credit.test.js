@@ -78,6 +78,7 @@ test('breakdown gives the yes-rate per question across active reviews', () => {
     review('r1', 'e1', 'u1', yes),
     review('r2', 'e2', 'u1', { rehire: true, onTime: false, asAgreed: true }),
   ];
-  assert.deepEqual(computeCredit('u1', { reviews, jobs: [], people }).breakdown, { rehire: 100, onTime: 50, asAgreed: 100 });
+  const [legacy] = computeCredit('u1', { reviews, jobs: [], people }).breakdown;
+  assert.deepEqual(legacy.rows.map((r) => [r.key, r.pct]), [['rehire', 100], ['onTime', 50], ['asAgreed', 100]]);
   assert.equal(computeCredit('u2', { reviews: [], jobs: [], people }).breakdown, null);
 });

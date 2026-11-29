@@ -277,3 +277,14 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   handler; real accounts update `profiles.name` directly under the own-row RLS policy), sign-in email, frozen birth
   date, identity status (20+ → `#/verify-age`, 15–19 → `#/guardian-invite`), browser notifications, Gmail panel,
   PDPA "ข้อมูลของฉัน" and sign-out. The own profile shows a link here instead of those panels.
+
+## Review forms (29 Nov 2569 — user request)
+
+- `domain/review.js`: the employer reviews the worker with the **worker** form (quality, onTime, communication, rehire);
+  the worker reviews the employer with the **employer** form (clearBrief, paidOnTime, respectful, workAgain). Both may
+  write a comment (≤500 chars, whitespace collapsed, escaped on display). Stored as `answers = { role, …, comment? }`;
+  reviews without `role` use the original three spec §4 questions (`LEGACY_QUESTIONS`).
+- Credit uses `yesFraction(answers)` over that review's own questions; `breakdown` is a list of groups per form
+  (`breakdownOf`) shown separately on the profile. SQL `add_review(uuid, jsonb)` (migration
+  `20261129180000_review_forms.sql`) builds the same shape; the client falls back to the old 3-boolean RPC if missing.
+- Schema version 7.

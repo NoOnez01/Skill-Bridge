@@ -444,3 +444,42 @@ test('account settings page: name, identity status, Gmail, PDPA, sign-out; name 
   as(store, 'admin');
   assert.ok(!renderSettings(store.getState(), NOW).includes('setEmailNotify'));
 });
+
+test('reviews: employer and worker get different forms, both can write a comment; credit uses each form', async () => {
+  const { REVIEW_FORMS, cleanAnswers, yesFraction, breakdownOf, formRoleFor } = await import('../src/domain/review.js');
+  const { renderChat } = await import('../src/ui/views/chat.js');
+  const job = { employerId: 'u5', userId: 'u1' };
+  assert.equal(formRoleFor(job, 'u5'), 'worker', 'employer reviews the worker');
+  assert.equal(formRoleFor(job, 'u1'), 'employer', 'worker reviews the employer');
+  const a = cleanAnswers('worker', { quality: 'yes', onTime: true, clearBrief: true, comment: '  งานดี\n\nมาก  ' + 'x'.repeat(600) });
+  assert.equal(a.role, 'worker');
+  assert.equal(a.clearBrief, undefined, 'keys from the other form are dropped');
+  assert.equal(a.communication, false);
+  assert.ok(a.comment.startsWith('งานดี มาก') && a.comment.length === 500);
+  assert.equal(yesFraction(a), 0.5);
+  assert.equal(yesFraction({ rehire: true, onTime: false, asAgreed: true }), 2 / 3, 'old reviews still count');
+  const groups = breakdownOf([{ answers: a }, { answers: cleanAnswers('employer', { workAgain: true }) }]);
+  assert.deepEqual(groups.map((g) => g.role), ['worker', 'employer']);
+
+  const store = make();
+  as(store, 'u5');
+  const { jobId } = store.dispatch({ type: 'hire', userId: 'u1', title: 'โปสเตอร์' });
+  const chatId = store.dispatch({ type: 'startChat', userId: 'u1' }).chatId;
+  as(store, 'u1');
+  store.dispatch({ type: 'jobAction', jobId, action: 'accept', from: 'offered' });
+  store.dispatch({ type: 'jobAction', jobId, action: 'submit', from: 'accepted' });
+  as(store, 'u5');
+  store.dispatch({ type: 'jobAction', jobId, action: 'close', from: 'submitted' });
+  as(store, 'u1');
+  store.dispatch({ type: 'jobAction', jobId, action: 'confirmClose', from: 'closed' });
+  assert.equal(store.getState().jobs.find((j) => j.id === jobId).status, 'completed');
+  as(store, 'u5');
+  const page = renderChat(store.getState(), chatId, {}, NOW);
+  assert.ok(page.includes(REVIEW_FORMS.worker.title) && page.includes('name="comment"'));
+  assert.equal(store.dispatch({ type: 'review', jobId, answers: { quality: true, onTime: true, communication: true, rehire: true, comment: 'ส่งไว <b>ดี</b>' } }).ok, true);
+  const r = store.getState().reviews.at(-1);
+  assert.equal(r.answers.role, 'worker');
+  assert.ok(renderChat(store.getState(), chatId, {}, NOW).includes('ส่งไว &lt;b&gt;ดี&lt;/b&gt;'), 'comment is escaped');
+  as(store, 'u1');
+  assert.ok(renderChat(store.getState(), chatId, {}, NOW).includes(REVIEW_FORMS.employer.title));
+});

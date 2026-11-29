@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { REVIEW_FORMS } from '../src/domain/review.js';
 import assert from 'node:assert/strict';
 import { seed } from '../src/data/seed.js';
 import { renderHome } from '../src/ui/views/home.js';
@@ -17,7 +18,8 @@ const as = (id, mutate = (s) => s) => {
   s.jobs = s.jobs.map((j) => tick(j, NOW));
   return mutate(s);
 };
-const QUESTIONS = ['จะจ้างหรือทำงานกับคนนี้อีกไหม', 'ส่งงาน (หรือจ่ายงาน) ตรงเวลาไหม', 'งานตรงตามที่ตกลงไหม'];
+const WORKER_QS = REVIEW_FORMS.worker.questions.map(([, q]) => q);
+const EMPLOYER_QS = REVIEW_FORMS.employer.questions.map(([, q]) => q);
 
 test('every page starts with a hero', () => {
   const pages = [
@@ -80,7 +82,8 @@ test('profile: new-user badge instead of 0, credit method, contact rules', () =>
   assert.ok(u2.includes('ผู้ใช้ใหม่') && !u2.includes('class="credit-score"'));
   const u1 = renderProfile(as('u1'), 'u1', NOW);
   assert.ok(u1.includes('วิธีคิดเครดิต') && u1.includes('คิดจากผู้รีวิว 2 รายที่ไม่ซ้ำกัน'));
-  for (const q of QUESTIONS) assert.ok(u1.includes(q));
+  for (const q of WORKER_QS) assert.ok(u1.includes(q), q);
+  assert.ok(u1.includes('review-comment'), 'written comments are shown');
   assert.ok(!u1.includes('data-action="block"'), 'no block on own profile');
   assert.ok(renderProfile(as('e1'), 'u1', NOW).includes('data-action="hire"'));
   assert.ok(renderProfile(as('e1'), 'u3', NOW).includes('ผู้ใช้อายุต่ำกว่า 18 ปี ดูผลงานได้อย่างเดียว'));
@@ -102,7 +105,8 @@ test('chat: notice, party-specific buttons with data-from, stepper order, review
   const submitted = (s) => { let j = createJob({ id: 'jy', employerId: 'e1', userId: 'u1', title: 'ส่งแล้ว' }, NOW); j = applyAction(j, 'accept', 'u1', NOW).job; j = applyAction(j, 'submit', 'u1', NOW).job; s.jobs.push(j); return s; };
   assert.ok(renderChat(as('e1', submitted), 'ch1', {}, NOW).includes('นายจ้างมีเวลายืนยันอีก 14 วัน'));
   const unreviewed = renderChat(as('u1', (s) => { s.reviews = s.reviews.filter((r) => r.id !== 'r2'); return s; }), 'ch1', {}, NOW);
-  for (const q of QUESTIONS) assert.ok(unreviewed.includes(q));
+  for (const q of EMPLOYER_QS) assert.ok(unreviewed.includes(q), 'worker reviews the employer with the employer form');
+  assert.ok(unreviewed.includes('name="comment"'));
   assert.ok(unreviewed.includes('data-action="review"'));
   assert.ok(renderChat(as('u5'), 'ch2', {}, NOW).includes('data-step="dispute"'));
   assert.equal((renderChat(as('u1'), 'ch1', { report: '1' }, NOW).match(/name="messageIndexes"/g) ?? []).length, 2);

@@ -36,6 +36,7 @@ import { checkPicked, contentTypeFor, safeFileName } from './domain/media.js';
 import { certifiedVersion, isCode } from './domain/certificate.js';
 import { mascot } from './domain/gamify.js';
 import { rulesOf, checkSubmission } from './domain/course.js';
+import { ALL_KEYS as REVIEW_KEYS } from './domain/review.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
 const storage = (() => {
@@ -386,7 +387,10 @@ function payloadFrom(el, form) {
     for (const [k, v] of fd) if (k !== 'messageIndexes' && !(typeof File !== 'undefined' && v instanceof File)) payload[k] = v;
     payload.messageIndexes = fd.getAll('messageIndexes').map(Number);
     if (fd.has('axes')) payload.axes = fd.getAll('axes');
-    if (action === 'review') payload.answers = Object.fromEntries(['rehire', 'onTime', 'asAgreed'].map((k) => [k, fd.get(k) === 'yes']));
+    if (action === 'review') {
+      payload.answers = Object.fromEntries(REVIEW_KEYS.filter((k) => fd.has(k)).map((k) => [k, fd.get(k) === 'yes']));
+      payload.answers.comment = String(fd.get('comment') ?? '');
+    }
   }
   return { payload, then };
 }

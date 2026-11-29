@@ -234,10 +234,21 @@ export async function jobAction(jobId, action, from = null) {
   return rpc('job_action', { p_job_id: jobId, p_action: action, p_from: from });
 }
 
-export async function addReview(jobId, { rehire, onTime, asAgreed }) {
-  return rpc('add_review', {
-    p_job_id: jobId, p_rehire: Boolean(rehire), p_on_time: Boolean(onTime), p_as_agreed: Boolean(asAgreed),
-  });
+// Two review forms + comment (add_review(uuid, jsonb)). If the database is older than that migration, fall back to
+// the three original questions so reviews keep working during rollout.
+export async function addReview(jobId, answers = {}) {
+  try {
+    return await rpc('add_review', { p_job_id: jobId, p_answers: answers });
+  } catch (e) {
+    if (!/PGRST202|Could not find the function|schema cache/i.test(`${e?.code ?? ''} ${e?.message ?? ''}`)) throw e;
+    const a = (k) => answers[k] === true;
+    return rpc('add_review', {
+      p_job_id: jobId,
+      p_rehire: a('rehire') || a('workAgain'),
+      p_on_time: a('onTime') || a('paidOnTime'),
+      p_as_agreed: a('quality') || a('clearBrief'),
+    });
+  }
 }
 
 export async function disputeReview(reviewId) {

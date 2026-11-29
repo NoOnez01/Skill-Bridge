@@ -9,7 +9,7 @@ import { discoveryProfile } from '../domain/discovery.js';
 import { certifiedVersion, evidenceHash, certificateHash } from '../domain/certificate.js';
 import { PDPA_VERSION } from '../domain/pdpa.js';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 export const DEMO_NOW = '2026-11-28T09:00:00Z';
 
 const DAY = 86_400_000;
@@ -78,7 +78,6 @@ const SUBMISSIONS = [
   ['s5', 'w2', 'u5', 8, 'กลุ่มเป้าหมายแม่บ้านอายุ 30–45 พฤติกรรมดูไลฟ์ตอนเย็น ปฏิทินโพสต์ทุกสัปดาห์ วัดยอดขายและยอดเข้าถึง'],
 ];
 
-const yes = { rehire: true, onTime: true, asAgreed: true };
 
 export function seed(now = DEMO_NOW) {
   const t = Date.parse(now);
@@ -135,10 +134,10 @@ export function seed(now = DEMO_NOW) {
   ];
 
   const reviews = [
-    { id: 'r1', jobId: 'j1', fromId: 'e1', toId: 'u1', answers: yes, status: 'active', at: ago(17) },
-    { id: 'r2', jobId: 'j1', fromId: 'u1', toId: 'e1', answers: yes, status: 'active', at: ago(17) },
-    { id: 'r3', jobId: 'j2', fromId: 'e2', toId: 'u1', answers: { rehire: true, onTime: true, asAgreed: false }, status: 'active', at: ago(34) },
-    { id: 'r4', jobId: 'j2', fromId: 'u1', toId: 'e2', answers: { rehire: true, onTime: false, asAgreed: true }, status: 'active', at: ago(34) },
+    { id: 'r1', jobId: 'j1', fromId: 'e1', toId: 'u1', answers: { role: 'worker', quality: true, onTime: true, communication: true, rehire: true, comment: 'งานเรียบร้อย ส่งก่อนกำหนด แก้ตามคอมเมนต์ไวมาก' }, status: 'active', at: ago(17) },
+    { id: 'r2', jobId: 'j1', fromId: 'u1', toId: 'e1', answers: { role: 'employer', clearBrief: true, paidOnTime: true, respectful: true, workAgain: true, comment: 'บรีฟชัด มีตัวอย่างให้ดู จ่ายตรงเวลา' }, status: 'active', at: ago(17) },
+    { id: 'r3', jobId: 'j2', fromId: 'e2', toId: 'u1', answers: { role: 'worker', quality: false, onTime: true, communication: true, rehire: true, comment: 'ตรงเวลา แต่โทนสียังไม่ตรงบรีฟ ต้องแก้หนึ่งรอบ' }, status: 'active', at: ago(34) },
+    { id: 'r4', jobId: 'j2', fromId: 'u1', toId: 'e2', answers: { role: 'employer', clearBrief: true, paidOnTime: false, respectful: true, workAgain: true }, status: 'active', at: ago(34) },
   ];
 
   const chats = [

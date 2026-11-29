@@ -1,7 +1,8 @@
 // Mock chat with the two-sided hire flow, reviews, disputes, report/block; chat list; notifications.
 
 import { html } from '../html.js';
-import { fmtDateTime, avatar, back, notFound, REVIEW_QUESTIONS } from '../format.js';
+import { fmtDateTime, avatar, back, notFound, reviewAnswers } from '../format.js';
+import { REVIEW_FORMS, formRoleFor, MAX_COMMENT } from '../../domain/review.js';
 import { me, personOf, isBlocked, iBlocked, chatsOf, otherPartyId, jobsBetween, myNotifications } from '../../selectors.js';
 import { nextActions, daysLeft, ACTION_LABEL, STATUS_LABEL } from '../../domain/hire.js';
 import { paymentState, canPay, breakdown, fmtBaht, mockPayPayload, PAY_LABEL, waitingForWork } from '../../domain/payment.js';
@@ -24,11 +25,17 @@ function stepper(status) {
   })}</ol>`;
 }
 
-function reviewForm(job) {
-  return html`<form class="review-form" data-action="review" data-job-id="${job.id}"><strong>รีวิวงานนี้</strong>
-    ${REVIEW_QUESTIONS.map(([k, q]) => html`<fieldset><legend>${q}</legend>
+// The employer gets the "worker" form, the worker gets the "employer" form; both can add their own words.
+function reviewForm(job, uid) {
+  const role = formRoleFor(job, uid);
+  const form = REVIEW_FORMS[role];
+  return html`<form class="review-form ${role}" data-action="review" data-job-id="${job.id}"><strong>${form.title}</strong>
+    ${form.questions.map(([k, q]) => html`<fieldset><legend>${q}</legend>
       <label class="radio"><input type="radio" name="${k}" value="yes" required> ใช่</label>
       <label class="radio"><input type="radio" name="${k}" value="no"> ไม่</label></fieldset>`)}
+    <label for="review-comment-${job.id}">เขียนรีวิวเพิ่มเติม (ไม่บังคับ)</label>
+    <textarea id="review-comment-${job.id}" name="comment" rows="3" maxlength="${MAX_COMMENT}" placeholder="${form.placeholder}"></textarea>
+    <p class="muted small">รีวิวจะแสดงในโปรไฟล์ของอีกฝ่าย ห้ามใส่เบอร์โทร ที่อยู่ หรือข้อมูลส่วนตัว</p>
     <button class="btn primary" type="submit">ส่งรีวิว</button></form>`;
 }
 
@@ -65,8 +72,8 @@ function jobCard(state, job, now) {
     ${reviews.length || job.status === 'completed' ? html`<div class="reviews-box">
       ${reviews.map((r) => html`<div class="review"><div class="row between wrap"><span>${personOf(state, r.fromId)?.name ?? '-'} รีวิวแล้ว</span>
         ${r.status === 'disputed' ? html`<span class="badge warn">อยู่ระหว่างโต้แย้ง</span>` : html`<button class="linkish" type="button" data-action="disputeReview" data-review-id="${r.id}">โต้แย้ง</button>`}</div>
-        <ul class="answers">${REVIEW_QUESTIONS.map(([k, q]) => html`<li class="${r.answers[k] ? 'yes' : 'no'}">${r.answers[k] ? '✓' : '✗'} ${q}</li>`)}</ul></div>`)}
-      ${job.status === 'completed' && !reviews.some((r) => r.fromId === uid) ? reviewForm(job) : ''}</div>` : ''}
+        ${reviewAnswers(r)}</div>`)}
+      ${job.status === 'completed' && !reviews.some((r) => r.fromId === uid) ? reviewForm(job, uid) : ''}</div>` : ''}
   </div>`;
 }
 

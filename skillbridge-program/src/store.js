@@ -18,6 +18,7 @@ import { rulesOf, checkSubmission, rulesFromForm, MODES } from './domain/course.
 import { isValidThaiId } from './auth/guardian.js';
 import { PDPA_VERSION, DATA_REQUESTS } from './domain/pdpa.js';
 import { parseAmount, canPay } from './domain/payment.js';
+import { cleanAnswers, formRoleFor } from './domain/review.js';
 import { isEmail } from '../supabase/functions/_shared/email.js';
 import { certEligibility, certifiedVersion, evidenceHash, certificateHash, CODE_ALPHABET } from './domain/certificate.js';
 
@@ -349,7 +350,7 @@ const HANDLERS = {
     if (s.reviews.some((r) => r.jobId === jobId && r.fromId === uid)) return fail('already_reviewed');
     if (job.status !== 'completed') return fail('not_completed');
     const toId = uid === job.employerId ? job.userId : job.employerId;
-    const clean = { rehire: Boolean(answers?.rehire), onTime: Boolean(answers?.onTime), asAgreed: Boolean(answers?.asAgreed) };
+    const clean = cleanAnswers(formRoleFor(job, uid), answers ?? {});
     s.reviews.push({ id: newId(s, 'r'), jobId, fromId: uid, toId, answers: clean, status: 'active', at: now });
     notify(s, toId, `${s.people[uid].name} รีวิวงาน "${job.title}" แล้ว`, now);
     return OK;

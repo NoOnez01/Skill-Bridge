@@ -14,7 +14,6 @@ import { LETTER_TH } from '../../domain/discovery.js';
 import { topLetters, AVATAR_PARTS } from '../../domain/avatar.js';
 import { certificateFor } from '../../domain/certificate.js';
 import { ageCheckNotice } from './identity.js';
-import { dataPanel, emailNotifyPanel } from './privacy.js';
 
 // Skill graph next to the portfolio, with a switcher for every assessed field.
 // Others don't see it when the owner hid it; the owner always does, with a note.
@@ -155,6 +154,6 @@ export function renderProfile(state, id, now, fieldId = null) {
     ${state.session === p.id ? ageCheckNotice(state, now) : ''}
     <div class="two-col">
       <div class="col">${bioEditor(state, p)}${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? html`${competencyPanel(state, p.id)}${certificatesPanel(state, p.id)}${portfolio(state, p.id)}` : ''}${history(state, p)}</div>
-      <div class="col">${creditPanel(state, p)}${emailNotifyPanel(state, p)}${dataPanel(state, p)}${safety(state, p)}</div>
+      <div class="col">${creditPanel(state, p)}${state.session === p.id ? html`<div class="panel"><h2>บัญชีของฉัน</h2><p class="muted small">ชื่อ การแจ้งเตือนทาง Gmail การยืนยันตัวตน และข้อมูลส่วนบุคคล (PDPA)</p><a class="btn small" href="#/settings">ตั้งค่าบัญชี ${arrow()}</a></div>` : ''}${safety(state, p)}</div>
     </div>`);
 }

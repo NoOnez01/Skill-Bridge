@@ -203,7 +203,7 @@ git push origin "$(git subtree split --prefix skillbridge-program)":refs/heads/g
 1. **Push migration 5 ไฟล์ขึ้น Supabase:** ในโฟลเดอร์ `skillbridge-program` รัน `supabase db push` ไฟล์ที่จะขึ้นคือ `20261129120000_growth_features.sql`, `20261129130000_courses_rules_roles.sql`, `20261129140000_age_check.sql` `20261129150000_chat_pdpa_payment.sql` และ `20261129160000_email_notify.sql`
 2. **หลัง push แล้ว บัญชีจริงที่อายุ 20 ปีขึ้นไปต้องยืนยันอายุใหม่ทุกบัญชี** ที่ `#/verify-age` ก่อนจะแชทหรือรับงานได้ และทุกคนจะถูกถามความยินยอม PDPA หนึ่งครั้ง
 3. **เปิด Google login:** Supabase → Authentication → Providers → Google ใส่ Client ID และ Secret จาก Google Cloud Console (OAuth client แบบ Web) แล้วตั้ง redirect URI ใน Google เป็น `https://xcxvcuqhwmqbhpmpjqku.supabase.co/auth/v1/callback`
-4. **เปิด login ด้วยเบอร์โทร:** Supabase → Authentication → Providers → Phone แล้วเลือกผู้ให้บริการ SMS (เช่น Twilio หรือ MessageBird) พร้อมใส่ key **ค่าส่ง SMS คิดต่อข้อความ**
+4. ~~เปิด login ด้วยเบอร์โทร~~ **ยกเลิกแล้ว** (เอาการเข้าสู่ระบบด้วยเบอร์โทรออกจากแอป ไม่ต้องตั้ง SMS)
 5. **ตรวจ Storage:** migration สร้าง bucket `portfolio` ให้เอง ให้เปิด Storage ใน dashboard ดูว่ามี bucket และ policy "portfolio upload own folder"
 6. **ให้นักกฎหมายตรวจข้อความ** ประกาศ PDPA (`src/domain/pdpa.js`) และข้อความยินยอมของผู้ปกครอง (`src/auth/guardian.js`) ถ้าแก้ข้อความ ต้องเปลี่ยนเลขเวอร์ชันด้วย
 7. **ตอบคำขอ PDPA ภายใน 30 วัน** ที่แท็บ "คำขอข้อมูล (PDPA)" ในหน้าแอดมิน ถ้าต้องลบบัญชี ให้ลบใน Supabase → Authentication → Users
@@ -217,6 +217,6 @@ git push origin "$(git subtree split --prefix skillbridge-program)":refs/heads/g
       `select vault.create_secret('ข้อความสุ่มเดียวกัน', 'notify_email_secret');`
    5. ทดสอบ: ส่งแชทหาบัญชีที่มีอีเมล แล้วดู log ที่ Edge Functions → notify-email
    - Gmail ส่งได้ราว 500 ฉบับต่อวัน ถ้าผู้ใช้เยอะให้เปลี่ยนเป็นบริการส่งอีเมล (เช่น Resend) ภายหลัง
-   - ผู้ใช้ที่เข้าระบบด้วยเบอร์โทรหรือ LINE จะไม่ได้รับอีเมลจนกว่าจะใส่อีเมลที่โปรไฟล์
+   - ผู้ใช้ที่เข้าระบบด้วย LINE จะไม่ได้รับอีเมลจนกว่าจะใส่อีเมลที่หน้า "ตั้งค่าบัญชี"
    - ประกาศ PDPA เปลี่ยนเป็นฉบับ `2026-11-29-pilot-2` (เพิ่มเรื่องอีเมล) ทุกคนจะถูกถามยินยอมใหม่หลัง push
 10. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร

@@ -220,6 +220,8 @@ export async function loadSnapshot() {
   return snap?.me ? { ...snap, growth } : snap;
 }
 
+export const updateName = (name) => sb.updateName(name);
+
 export async function updateBio(bio) {
   return sb.updateBio(bio);
 }

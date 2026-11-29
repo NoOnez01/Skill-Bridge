@@ -228,9 +228,9 @@ Migration `supabase/migrations/20261129130000_courses_rules_roles.sql`.
 
 Migration `supabase/migrations/20261129140000_age_check.sql`.
 
-- Login/sign-up pages offer LINE, **Google** (`signInWithGoogle`, provider `google`), **phone OTP** (`sendPhoneOtp` /
-  `verifyPhoneOtp`; `auth/phone.js` normalises Thai mobiles to +66…) and email. Every new sign-in without a profile
-  goes to onboarding (name + birth date). Google and Phone must be enabled in Supabase Auth (phone needs an SMS provider).
+- Login/sign-up pages offer LINE, **Google** (`signInWithGoogle`, provider `google`) and email. Phone/SMS sign-in was
+  **removed** at the user's request (29 Nov) — don't add it back. Every new sign-in without a profile goes to
+  onboarding (name + birth date). Google must be enabled in Supabase Auth.
 - **Guardian (15–19):** unchanged — 13-digit Thai ID checksum + the guardian's birth date must be 20+ (an ID number
   doesn't encode age, so the birth date is still needed). Stored as peppered hash + last 4.
 - **20+ age check:** `eligibility()` returns `needsAgeCheck` for adults without `ageVerified`; they keep workshops and
@@ -267,5 +267,12 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   `NOTIFY_EMAIL_SECRET`. `verify_jwt = false` in config.toml because the shared secret is the auth.
 - Pure helpers (`isEmail`, `emailTarget`, `buildEmail`, `linkFor`) live in `supabase/functions/_shared/email.js` and are
   imported by the app too. Links in emails are restricted to `#/` routes; body is HTML-escaped; subject has no newlines.
-- People opt out / set another address with `set_email_notify` (profile panel "การแจ้งเตือนทาง Gmail"); the
+- People opt out / set another address with `set_email_notify` (settings panel "การแจ้งเตือนทาง Gmail"); the
   `profiles_zz_protect_notify` trigger blocks direct updates. Default: on, sign-in email.
+
+## Account settings page (29 Nov 2569)
+
+- `#/settings` (`views/settings.js`, sidebar link "ตั้งค่าบัญชี" above sign-out): display name (`updateName` — store
+  handler; real accounts update `profiles.name` directly under the own-row RLS policy), sign-in email, frozen birth
+  date, identity status (20+ → `#/verify-age`, 15–19 → `#/guardian-invite`), browser notifications, Gmail panel,
+  PDPA "ข้อมูลของฉัน" and sign-out. The own profile shows a link here instead of those panels.

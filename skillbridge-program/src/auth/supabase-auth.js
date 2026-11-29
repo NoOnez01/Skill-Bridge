@@ -26,18 +26,6 @@ export async function signInWithGoogle() {
   return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } });
 }
 
-// Phone sign-in with a one-time SMS code (needs an SMS provider in Supabase Auth → Phone).
-export async function sendPhoneOtp(phone) {
-  const sb = await client();
-  return sb.auth.signInWithOtp({ phone });
-}
-
-export async function verifyPhoneOtp(phone, token) {
-  const sb = await client();
-  return sb.auth.verifyOtp({ phone, token, type: 'sms' });
-}
-
-// 20+ age check: the ID number goes over HTTPS to the database, which keeps only a peppered hash + last 4 digits.
 export async function verifyMyAge(idNumber) {
   return rpc('verify_my_age', { p_id_number: String(idNumber ?? '') });
 }
@@ -124,6 +112,16 @@ export async function publicLanding() {
 
 export async function mySnapshot() {
   return rpc('my_snapshot');
+}
+
+// Display name: the "update own profile" RLS policy allows it; triggers keep birth date and checks frozen.
+export async function updateName(name) {
+  const sb = await client();
+  const user = await currentUser();
+  if (!user) throw new Error('signed_out');
+  const { error } = await sb.from('profiles').update({ name: String(name).trim().slice(0, 120) }).eq('id', user.id);
+  if (error) throw error;
+  return true;
 }
 
 export async function updateBio(bio) {

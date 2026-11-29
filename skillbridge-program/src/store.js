@@ -311,6 +311,13 @@ const HANDLERS = {
     return OK;
   },
 
+  updateName(s, { name }) {
+    const clean = text(name);
+    if (!clean || clean.length > 120) return fail('bad_name');
+    s.people[s.session].name = clean;
+    return OK;
+  },
+
   // Gmail notifications: on/off and an optional address other than the sign-in email.
   setEmailNotify(s, { on, email = '' }) {
     const addr = text(email);

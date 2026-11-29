@@ -257,3 +257,15 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   (age check, PDPA) instead of locking people out, `linkCourses` attaches course-less workshops to a course, and RPC
   calls send new arguments only when used.
 - Schema version 6 (`dataRequests`; people `pdpaVersion`, `ageVerified`; jobs `amount`, `payment`).
+
+## Gmail notifications (29 Nov 2569)
+
+- Every insert into `notifications` for an account (not `guardian:` copies) fires `private.email_notification()` →
+  pg_net POST `{id}` to the `notify-email` Edge Function with header `x-notify-secret`. URL and secret come from
+  Vault (`notify_email_url`, `notify_email_secret`); missing → no-op. Errors never block the original action.
+- The function sends through Gmail SMTP port 465 (Edge blocks 25/587) with secrets `GMAIL_USER`, `GMAIL_APP_PASSWORD`,
+  `NOTIFY_EMAIL_SECRET`. `verify_jwt = false` in config.toml because the shared secret is the auth.
+- Pure helpers (`isEmail`, `emailTarget`, `buildEmail`, `linkFor`) live in `supabase/functions/_shared/email.js` and are
+  imported by the app too. Links in emails are restricted to `#/` routes; body is HTML-escaped; subject has no newlines.
+- People opt out / set another address with `set_email_notify` (profile panel "การแจ้งเตือนทาง Gmail"); the
+  `profiles_zz_protect_notify` trigger blocks direct updates. Default: on, sign-in email.

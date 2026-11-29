@@ -177,6 +177,7 @@ export function growthToState(growth) {
     certificates: (growth?.certificates ?? []).map((c) => ({ ...c, userId: toAppId(c.userId) })),
     ageVerifiedIds: (growth?.ageVerified ?? []).map(toAppId),
     myConsent: growth?.myConsent ?? null,
+    myNotify: growth?.myNotify ?? null,
     jobPayments: growth?.jobPayments ?? [],
     dataRequests: (growth?.dataRequests ?? []).map((r) => ({ ...r, userId: toAppId(r.userId) })),
   };
@@ -186,12 +187,13 @@ export function growthToState(growth) {
 function growthRest(growth, people, session, jobs) {
   if (!growth) {
     for (const p of Object.values(people)) Object.assign(p, { ageVerified: true, pdpaVersion: PDPA_VERSION });
-    const { ageVerifiedIds: _a, myConsent: _m, jobPayments: _j, ...empty } = growthToState(null);
+    const { ageVerifiedIds: _a, myConsent: _m, myNotify: _n, jobPayments: _j, ...empty } = growthToState(null);
     return empty;
   }
-  const { ageVerifiedIds, myConsent, jobPayments, ...lists } = growthToState(growth);
+  const { ageVerifiedIds, myConsent, myNotify, jobPayments, ...lists } = growthToState(growth);
   for (const id of ageVerifiedIds) if (people[id]) people[id].ageVerified = true;
   if (session && people[session] && myConsent) Object.assign(people[session], { pdpaVersion: myConsent.version ?? null, pdpaAt: myConsent.at ?? null });
+  if (session && people[session] && myNotify) Object.assign(people[session], { emailNotify: myNotify.on !== false, notifyEmail: myNotify.email ?? '' });
   for (const pay of jobPayments) {
     const j = jobs.find((x) => x.id === pay.jobId);
     if (j) Object.assign(j, { amount: Number(pay.amount) || 0, payment: pay.payment ?? { status: 'unpaid' } });
@@ -202,6 +204,7 @@ function growthRest(growth, people, session, jobs) {
 export const payJob = (jobId) => sb.payJob(jobId);
 export const acceptPdpa = (version) => sb.acceptPdpa(version);
 export const requestData = (kind, note) => sb.requestData(kind, note);
+export const setEmailNotify = (on, email) => sb.setEmailNotify(on, email);
 export const adminCloseDataRequest = (id) => sb.adminCloseDataRequest(id);
 
 export async function verifyMyAge(idNumber) {

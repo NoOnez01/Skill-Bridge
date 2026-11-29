@@ -5,9 +5,7 @@ import { createStore } from '../src/store.js';
 import { seed } from '../src/data/seed.js';
 import { sha256Hex } from '../src/domain/sha256.js';
 import { qrMatrix, qrSvg } from '../src/ui/qr.js';
-import { SCENARIOS } from '../src/data/discovery.js';
-import { scoreScenarios, analyzeOpenText, discoveryProfile, discoveryInput, recommendWorkshops, discoveryComplete } from '../src/domain/discovery.js';
-import { avatarSpec, isAvatarSpec } from '../src/domain/avatar.js';
+import { avatarSpec, isAvatarSpec, AVATAR_PRESETS, presetSpec, presetIdOf } from '../src/domain/avatar.js';
 import { avatarSvg, avatarOf } from '../src/ui/avatar-svg.js';
 import { semanticSearch, tokenize, conceptsIn } from '../src/domain/semantic.js';
 import { personalDeadline, fmtLeft, timerState } from '../src/domain/timer.js';
@@ -15,7 +13,6 @@ import { certificateHash, evidenceHash, certEligibility, isCode, verifyUrl } fro
 import { checkAttached, checkPicked, fileKind, publicFileUrl } from '../src/domain/media.js';
 import { xpOf, levelOf, streakOf, badgesOf, mascot, atRiskUsers, inProgress } from '../src/domain/gamify.js';
 import { competencies, levelFromScore } from '../src/domain/competency.js';
-import { renderDiscover } from '../src/ui/views/discover.js';
 import { renderVerify } from '../src/ui/views/verify.js';
 import { renderWorkshopDetail } from '../src/ui/views/workshops.js';
 import { renderSettings } from '../src/ui/views/settings.js';
@@ -31,7 +28,6 @@ const memoryStorage = () => { const data = {}; return { getItem: (k) => data[k] 
 const make = (now = NOW) => createStore({ storage: memoryStorage(), now: () => now });
 const as = (store, id) => assert.equal(store.dispatch({ type: 'login', personId: id }).ok, true);
 const st = (id) => { const s = seed(NOW); s.session = id; return s; };
-const allAnswers = (choice = 0) => Object.fromEntries(SCENARIOS.map((x) => [x.id, String(choice)]));
 
 test('sha256 matches node:crypto, including Thai text and multi-block input', () => {
   for (const t of ['', 'abc', 'ใบรับรอง SkillBridge', 'x'.repeat(1000)]) {
@@ -53,46 +49,45 @@ test('qr: version grows with length, finder patterns sit in three corners, too l
   assert.match(String(qrSvg('HELLO')), /^<svg class="qr"/);
 });
 
-test('discovery: story answers + open text (negation skipped) → profile, fit, avatar', () => {
-  assert.equal(scoreScenarios([{ itemId: 'd1', choice: 2 }]).A, 1);
-  const t = analyzeOpenText('ชอบวาดรูปและออกแบบโปสเตอร์ แต่ไม่ชอบขายของ');
-  assert.ok(t.weights.A >= 2);
-  assert.equal(t.weights.E, 0);
-  assert.equal(discoveryComplete([{ itemId: 'd1', choice: 0 }]), false);
-  const input = discoveryInput({ ...allAnswers(2), o1: 'ชอบวาดการ์ตูน' });
-  assert.equal(input.answers.length, SCENARIOS.length);
-  const prof = discoveryProfile(input);
-  assert.equal(prof.fit.length, 3);
-  assert.ok(isAvatarSpec(prof.avatar));
-  assert.deepEqual(avatarSpec(prof.riasec), prof.avatar, 'same profile, same character');
-  assert.ok(prof.keywords.some((k) => k.word === 'วาด'));
-  assert.match(String(avatarSvg(prof.avatar)), /<svg class="avatar-svg"/);
+test('avatar presets: six valid characters, each id maps back to itself', () => {
+  assert.equal(AVATAR_PRESETS.length, 6);
+  for (const pr of AVATAR_PRESETS) {
+    assert.ok(isAvatarSpec(pr.spec), pr.id);
+    assert.equal(presetIdOf(pr.spec), pr.id);
+    assert.match(String(avatarSvg(pr.spec)), /<svg class="avatar-svg"/);
+  }
+  assert.equal(presetSpec('nope'), null);
+  assert.ok(isAvatarSpec(avatarSpec({ R: 1, I: 0.5, A: 0, S: 0, E: 0, C: 0 })));
 });
 
-test('discovery: hybrid recommendations skip workshops already started and explain why', () => {
-  const s = st('u1');
-  const d = s.discoveries.find((x) => x.userId === 'u1');
-  const recs = recommendWorkshops(s, 'u1', d);
-  assert.ok(recs.every((r) => !s.submissions.some((x) => x.userId === 'u1' && x.workshopId === r.workshopId)));
-  assert.ok(recs.length && recs[0].reasons.length);
-});
-
-test('store: saveDiscovery needs every story answer and keeps only keywords, not the open text', () => {
+test('store: chooseAvatar picks a character (and drops the uploaded photo), empty choice removes it', () => {
   const store = make();
   as(store, 'u2');
-  assert.deepEqual(store.dispatch({ type: 'saveDiscovery', d1: '0' }), { ok: false, error: 'discovery_incomplete' });
-  assert.equal(store.dispatch({ type: 'saveDiscovery', ...allAnswers(1), o1: 'ชอบเขียนโค้ดและทดลอง' }).ok, true);
-  const d = store.getState().discoveries.find((x) => x.userId === 'u2');
-  assert.ok(d && isAvatarSpec(d.avatar));
-  assert.ok(!JSON.stringify(d).includes('ชอบเขียนโค้ดและทดลอง'));
-  as(store, 'e1');
-  assert.deepEqual(store.dispatch({ type: 'saveDiscovery', ...allAnswers() }), { ok: false, error: 'wrong_role' });
+  store.dispatch({ type: 'setProfileImage', kind: 'avatar', url: 'https://img.test/me.jpg' });
+  assert.deepEqual(store.dispatch({ type: 'chooseAvatar', preset: 'X' }), { ok: false, error: 'bad_image' });
+  assert.equal(store.dispatch({ type: 'chooseAvatar', preset: 'I' }).ok, true);
+  const s = store.getState();
+  assert.equal(presetIdOf(s.discoveries.find((x) => x.userId === 'u2').avatar), 'I');
+  assert.equal(s.people.u2.avatarUrl, '', 'the cartoon replaces the photo');
+  assert.match(String(avatarOf(s, s.people.u2, 'md')), /avatar art/);
+  assert.equal(store.dispatch({ type: 'chooseAvatar', preset: '' }).ok, true);
+  assert.equal(store.getState().discoveries.some((x) => x.userId === 'u2'), false);
+  assert.match(String(avatarOf(store.getState(), store.getState().people.u2, 'md')), /avatar usr/);
 });
 
-test('avatarOf: character when a discovery exists, initial circle otherwise', () => {
+test('avatarOf: photo first, then chosen character, otherwise the initial circle', () => {
   const s = st('u1');
   assert.match(String(avatarOf(s, s.people.u1, 'md')), /avatar art/);
   assert.match(String(avatarOf(s, s.people.u2, 'md')), /avatar usr/);
+  assert.match(String(avatarOf(s, { ...s.people.u1, avatarUrl: 'https://img.test/a.jpg' }, 'md')), /avatar photo/);
+});
+
+test('settings: avatar picker offers the six characters and the photo upload; no discovery quiz anywhere', () => {
+  const out = renderSettings(st('u1'), NOW, { status: 'off' });
+  assert.equal((out.match(/name="preset" value="[RIASEC]"/g) ?? []).length, 6);
+  assert.match(out, /name="preset" value="A" checked/);
+  assert.match(out, /data-action="setProfileImage"/);
+  assert.doesNotMatch(renderDashboard(st('u2'), {}, NOW), /#\/discover|ค้นหาตัวตน/);
 });
 
 test('semantic search: synonyms find related work; empty need gives nothing', () => {
@@ -181,7 +176,7 @@ test('gamification: XP, level, streak, badges, mascot moods, drop-off risk', () 
   assert.equal(levelOf(450).level, 3);
   assert.equal(streakOf(s, 'u1', NOW).days, 0);
   const earned = badgesOf(s, 'u1', NOW).filter((b) => b.earned).map((b) => b.id);
-  for (const id of ['first-step', 'finisher', 'certified', 'self-aware']) assert.ok(earned.includes(id), id);
+  for (const id of ['first-step', 'finisher', 'certified']) assert.ok(earned.includes(id), id);
   assert.equal(mascot(s, 'u3', NOW).mood, 'worried', 'u3 started w2 six days ago with nothing sent: 1 day left');
   assert.equal(mascot(s, 'u4', NOW).mood, 'calm');
   const today = st('u2');
@@ -200,12 +195,7 @@ test('competency profile: finished workshops map rubric scores to levels per axi
   assert.ok(list.some((c) => c.axisId === 'design.principles' && c.sources[0].workshopId === 'w1'));
 });
 
-test('views: discovery quiz then result; verify valid vs tampered; workshop timer + certificate', () => {
-  const quiz = renderDiscover(st('u2'));
-  assert.ok(quiz.includes('data-action="saveDiscovery"') && quiz.includes('name="d8"'));
-  const res = renderDiscover(st('u1'));
-  assert.ok(res.includes('คุณคือ') && res.includes('เวิร์กช็อปแนะนำ'));
-  assert.ok(renderDiscover(st('u1'), { retake: '1' }).includes('data-action="saveDiscovery"'));
+test('views: verify valid vs tampered; workshop timer + certificate', () => {
 
   const s = st(null);
   const cert = s.certificates[0];
@@ -234,8 +224,9 @@ test('views: profile shows character, badges, skill profile, certificates; dashb
 });
 
 test('remote: growth snapshot rows map to app ids; missing snapshot gives empty lists', () => {
-  const g = growthToState({ discoveries: [{ userId: 'abc', riasec: { R: 1 } }], starts: [{ userId: 'abc' }], certificates: [{ userId: 'abc', code: 'X' }] });
+  const g = growthToState({ discoveries: [{ userId: 'abc', avatar: { body: 'R' } }, { userId: 'def' }], starts: [{ userId: 'abc' }], certificates: [{ userId: 'abc', code: 'X' }] });
   assert.equal(g.discoveries[0].userId, 'sb:abc');
+  assert.equal(g.discoveries.length, 1, 'rows without an avatar are dropped');
   assert.equal(g.certificates[0].userId, 'sb:abc');
   assert.deepEqual(growthToState(null), { discoveries: [], starts: [], certificates: [], ageVerifiedIds: [], myConsent: null, myNotify: null, images: [], showcase: [], jobPayments: [], dataRequests: [] });
   assert.ok(timerState({ starts: [] }, 'u', { id: 'w' }, { id: 'c', deadline: later(1) }, NOW).started === false);

@@ -1,5 +1,5 @@
-// Modular SVG character from an avatar spec (domain/avatar.js), plus avatarOf(): the person's character when they
-// have a discovery profile, otherwise the initial-letter circle. Everything returns html`` so it nests.
+// Modular SVG character from an avatar spec (domain/avatar.js), plus avatarOf(): the person's
+// uploaded photo first, then the character picked in Settings, otherwise the initial-letter circle. Returns html`` so it nests.
 
 import { html } from './html.js';
 import { avatar } from './format.js';
@@ -38,7 +38,7 @@ export function avatarSvg(spec, { size = 96, label = 'อวตาร' } = {}) {
   </svg>`;
 }
 
-// state.discoveries holds { userId, avatar } rows; the latest wins.
+// state.discoveries holds the character each person picked in Settings: { userId, avatar } rows; the latest wins.
 export const discoveryOf = (state, userId) => (state.discoveries ?? []).filter((d) => d.userId === userId).at(-1) ?? null;
 
 const PX = { '': 40, md: 48, lg: 96, xl: 160 };

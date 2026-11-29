@@ -8,9 +8,10 @@ import { nextActions } from '../../domain/hire.js';
 import { guardianInviteButton } from './guardian.js';
 import { assessedFields } from './skills.js';
 import { bestGrade, isComplete } from '../../domain/workshop.js';
-import { avatarOf, discoveryOf } from '../avatar-svg.js';
+import { avatarOf } from '../avatar-svg.js';
 import { mascotCard, progressPanel, countdownPanel, semanticResults } from './growth.js';
 import { ageCheckNotice } from './identity.js';
+import { workshopCover } from '../workshop-cover.js';
 
 const cohortOf = (state, s) => state.workshops.find((w) => w.id === s.workshopId)?.cohorts.find((c) => c.id === s.cohortId);
 
@@ -26,10 +27,9 @@ function tiles(state, p) {
       <a class="tile b-blue" href="#/workshops"><p class="eyebrow">เวิร์กช็อป</p><span class="big">${mine.length - done}</span><p>กำลังทำอยู่ ดูโจทย์ที่เปิดรับ</p></a>
       <a class="tile b-lime" href="#/profile/${p.id}"><p class="eyebrow">พอร์ตของฉัน</p><span class="big">${done}</span><p>ผลงานที่ทำจบ ${credit.isNew ? '· ผู้ใช้ใหม่' : `· เครดิต ${credit.score}`}</p></a>
       <a class="tile b-black" href="#/chats"><p class="eyebrow">งานและแชท</p><span class="big">${waiting}</span><p>งานที่รอคุณดำเนินการ จาก ${chats} แชท</p></a>
-      ${discoveryOf(state, p.id) ? '' : html`<a class="tile b-blue" href="#/discover"><p class="eyebrow">ค้นหาตัวตน</p><span class="big">3′</span><p>ตอบคำถามสั้น ๆ รู้ว่าเหมาะกับสายไหน พร้อมตัวการ์ตูนประจำตัว</p></a>`}
       ${assessedFields(state, p.id).length
         ? html`<a class="tile b-lime" href="#/skills"><p class="eyebrow">ทักษะของฉัน</p><span class="big">${assessedFields(state, p.id).length}</span><p>สายงานที่วัดแล้ว ดูกราฟและคอร์สแนะนำ</p></a>`
-        : html`<a class="tile b-blue" href="#/assessment"><p class="eyebrow">ทักษะของฉัน</p><span class="big">5′</span><p>ประเมินทักษะใน 5 นาที แล้วดูว่าควรเรียนอะไรต่อ</p></a>`}
+        : html`<a class="tile b-blue" href="#/assessment"><p class="eyebrow">ทักษะของฉัน</p><p>ประเมินทักษะสั้น ๆ แล้วดูว่าควรเรียนอะไรต่อ</p><span class="go">เริ่มเลย ${arrow()}</span></a>`}
     </div>`;
   }
   const open = state.jobs.filter((j) => j.employerId === p.id && ['offered', 'accepted', 'submitted', 'closed'].includes(j.status)).length;
@@ -95,7 +95,7 @@ function workshopsSection(state, now) {
       const c = w.cohorts.find((x) => Date.parse(x.deadline) >= Date.parse(now)) ?? w.cohorts.at(-1);
       const open = Date.parse(c.deadline) >= Date.parse(now);
       return html`<a class="card course" href="#/workshops/${w.id}">
-        <div class="course-cover cover-${w.cover ?? 1}"><span class="ws-track">${w.track}</span><span class="live ${open ? '' : 'closed'}">${open ? 'เปิดรับ' : 'ปิดแล้ว'}</span></div>
+        ${workshopCover(w, open)}
         <h3>${w.title}</h3><ul class="meta"><li>ส่งภายใน ${fmtDate(c.deadline)}</li></ul>
         <div class="row between">${c.sponsorEmployerId ? html`<span class="chip sponsor">มีบริษัทสนับสนุน</span>` : html`<span></span>`}<span class="go">ดูโจทย์ ${arrow()}</span></div>
       </a>`;

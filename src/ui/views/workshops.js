@@ -11,6 +11,7 @@ import { ACCEPT, MAX_FILES } from '../../domain/media.js';
 import { filesList } from './growth.js';
 import { renderCourses, modeBadge } from './courses.js';
 import { rulesOf, courseOf, FILE_KINDS, RULE_LEVELS } from '../../domain/course.js';
+import { workshopBanner } from '../workshop-cover.js';
 
 const currentCohort = (w, now) => w.cohorts.find((c) => Date.parse(c.deadline) >= Date.parse(now)) ?? w.cohorts.at(-1);
 const mySub = (state, w, c) => state.submissions.find((s) => s.userId === state.session && s.workshopId === w.id && s.cohortId === c.id);
@@ -124,6 +125,7 @@ export function renderWorkshopDetail(state, id, now) {
       <p class="lede">เวิร์กช็อปในคอร์ส ${course?.title ?? w.courseRef}${w.courseRef ? ` · อ้างอิง ${w.courseRef}` : ''}</p>
       <ul class="meta"><li>รุ่นนี้ส่งภายใน ${fmtDate(c.deadline)}</li><li>ทำพร้อมเพื่อนในรุ่น ${peers} คน</li><li>ตรวจด้วย AI ฟรี ${FREE_GRADES} ครั้ง</li></ul>
       ${sponsor ? html`<p class="sponsor-note">รุ่นนี้สนับสนุนโดย ${sponsor.name} ผู้ทำจบจะได้รับการพิจารณาจ้างก่อน</p>` : ''}
+      ${workshopBanner(w)}
     </header>
     <div class="two-col">
       <div class="col">

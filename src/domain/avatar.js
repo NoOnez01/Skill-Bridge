@@ -38,3 +38,15 @@ export function avatarSpec(riasec) {
 export const isAvatarSpec = (s) => Boolean(s) && typeof s === 'object'
   && Object.hasOwn(AVATAR_PARTS.body, s.body) && Object.values(AVATAR_PARTS.accessory).includes(s.accessory)
   && AVATAR_PARTS.eyes.includes(s.eyes) && AVATAR_PARTS.mouth.includes(s.mouth) && AVATAR_PARTS.bg.includes(s.bg);
+
+// Ready-made characters the user picks in Settings (one per body colour). Ids are the body letters.
+export const AVATAR_PRESETS = [
+  { id: 'R', spec: { body: 'R', accessory: 'wrench', eyes: 'happy', mouth: 'smile', bg: '#dcfce7' } },
+  { id: 'I', spec: { body: 'I', accessory: 'glasses', eyes: 'round', mouth: 'smile', bg: '#dbeafe' } },
+  { id: 'A', spec: { body: 'A', accessory: 'beret', eyes: 'sparkle', mouth: 'grin', bg: '#ede9fe' } },
+  { id: 'S', spec: { body: 'S', accessory: 'heart', eyes: 'happy', mouth: 'grin', bg: '#ffe4e6' } },
+  { id: 'E', spec: { body: 'E', accessory: 'crown', eyes: 'sparkle', mouth: 'open', bg: '#e0f2fe' } },
+  { id: 'C', spec: { body: 'C', accessory: 'clipboard', eyes: 'round', mouth: 'smile', bg: '#cffafe' } },
+];
+export const presetSpec = (id) => AVATAR_PRESETS.find((p) => p.id === id)?.spec ?? null;
+export const presetIdOf = (spec) => AVATAR_PRESETS.find((p) => p.spec.body === spec?.body && p.spec.accessory === spec?.accessory)?.id ?? null;

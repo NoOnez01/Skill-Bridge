@@ -6,6 +6,8 @@ import { arrow, fmtDate } from '../format.js';
 import { me, eligibilityOf } from '../../selectors.js';
 import { emailNotifyPanel, dataPanel } from './privacy.js';
 import { IMAGE_KINDS, ACCEPT, isImageUrl, URL_FIELD } from '../../domain/profile-images.js';
+import { AVATAR_PRESETS, AVATAR_PARTS, presetIdOf } from '../../domain/avatar.js';
+import { avatarSvg, discoveryOf } from '../avatar-svg.js';
 
 const KIND_TH = { user: 'ผู้ใช้', employer: 'นายจ้าง', admin: 'ผู้ดูแลระบบ' };
 const TIER_TH = { minor: 'อายุ 15–17 ปี', young: 'อายุ 18–19 ปี', adult: 'อายุ 20 ปีขึ้นไป', blocked: 'อายุต่ำกว่า 15 ปี' };
@@ -57,6 +59,23 @@ function signInPanel(linked = { status: 'off' }) {
   </div>`;
 }
 
+// Profile picture: pick one of the characters, or upload a photo (the photo form is in imagesPanel below).
+function avatarPanel(state, p) {
+  const current = presetIdOf(discoveryOf(state, p.id)?.avatar);
+  const photo = isImageUrl(p.avatarUrl);
+  return html`<div class="panel" id="avatar-picker"><h2>รูปโปรไฟล์</h2>
+    <p class="muted small">เลือกตัวการ์ตูน หรืออัปโหลดรูปของคุณเองด้านล่าง ${photo ? 'ตอนนี้ใช้รูปที่อัปโหลด เลือกตัวการ์ตูนเพื่อเปลี่ยนแทนรูป' : ''}</p>
+    <form class="stack-form" data-action="chooseAvatar">
+      <fieldset class="avatar-grid"><legend class="sr">เลือกตัวการ์ตูน</legend>
+        ${AVATAR_PRESETS.map((pr) => html`<label class="avatar-choice"><input type="radio" name="preset" value="${pr.id}" ${!photo && current === pr.id ? 'checked' : ''} required>
+          ${avatarSvg(pr.spec, { size: 72 })}<span>${AVATAR_PARTS.body[pr.id].name}</span></label>`)}
+      </fieldset>
+      <div class="row wrap"><button class="btn small" type="submit">ใช้ตัวการ์ตูนนี้</button>
+        ${current && !photo ? html`<button class="btn small ghost" type="button" data-action="chooseAvatar" data-preset="">ไม่ใช้ตัวการ์ตูน</button>` : ''}</div>
+    </form>
+  </div>`;
+}
+
 function imagesPanel(p) {
   return html`<div class="panel" id="profile-images"><h2>รูปหน้าปกและปกหลัง</h2>
     <p class="muted small">แสดงในหน้าโปรไฟล์ให้ทุกคนที่เข้าระบบเห็น ระบบย่อรูปและลบข้อมูลตำแหน่ง (GPS) ในรูปให้ก่อนอัปโหลด</p>
@@ -86,7 +105,7 @@ export function renderSettings(state, now, linked) {
   return String(html`<header class="hero"><p class="eyebrow">บัญชี</p><h1>ตั้งค่าบัญชี</h1>
       <p class="lede">จัดการชื่อ การแจ้งเตือน การยืนยันตัวตน และข้อมูลส่วนบุคคลของคุณ</p></header>
     <div class="two-col">
-      <div class="col">${accountPanel(p)}${signInPanel(linked)}${admin ? '' : imagesPanel(p)}${identityPanel(state, p, now)}${admin ? '' : browserPanel()}</div>
+      <div class="col">${accountPanel(p)}${signInPanel(linked)}${admin ? '' : avatarPanel(state, p)}${admin ? '' : imagesPanel(p)}${identityPanel(state, p, now)}${admin ? '' : browserPanel()}</div>
       <div class="col">${admin ? '' : emailNotifyPanel(state, p)}${admin ? '' : dataPanel(state, p)}
         <div class="panel"><h2>ออกจากระบบ</h2><button class="btn ghost" type="button" data-action="logout">ออกจากระบบ</button></div>
       </div>

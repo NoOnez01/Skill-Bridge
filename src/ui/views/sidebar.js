@@ -16,7 +16,6 @@ export function renderSidebar(state, current, now = new Date().toISOString(), qu
     ? [link('admin', '#/admin', 'ผู้ดูแลระบบ'), link('workshops', '#/workshops', 'เวิร์กช็อป'), link('notifications', '#/notifications', 'การแจ้งเตือน')]
     : [
       link('dashboard', '#/dashboard', 'หน้าหลัก'),
-      p.kind === 'user' ? link('discover', '#/discover', 'ค้นหาตัวตน') : '',
       link('skills', '#/skills', 'ทักษะของฉัน'),
       html`<a class="side-link" href="#/courses" ${current === 'courses' || current === 'workshops' ? html`aria-current="page"` : ''}>คอร์สและเวิร์กช็อป</a>`,
       link('profile', `#/profile/${p.id}`, p.kind === 'user' ? 'พอร์ตของฉัน' : 'โปรไฟล์บริษัท'),

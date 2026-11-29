@@ -176,12 +176,13 @@ Design: `../docs/superpowers/specs/2026-11-28-skill-assessment-design.md` · pla
 
 Design: `../docs/superpowers/specs/2026-11-29-growth-features-design.md` · migration `supabase/migrations/20261129120000_growth_features.sql`.
 
-- **Career discovery** `#/discover` (`views/discover.js`): 8 indirect story questions (`data/discovery.js`, original
-  "เมืองปุยเมฆ" world) + 2 open answers analysed by the mock NLP `analyzeOpenText` (lexicon + negation). Open text is
-  never stored — only matched keywords. `discoveryProfile` → RIASEC, `fieldFit`, avatar spec (`domain/avatar.js`).
-  `recommendWorkshops` = 70% field fit + 30% similarity to people who finished (cosine of RIASEC).
-- **Avatar**: `ui/avatar-svg.js` — `avatarOf(state, person, size)` draws the character when a discovery exists,
-  otherwise the initial circle. Use it instead of `avatar()` wherever a person is shown.
+- **Career discovery quiz was removed** (29 Nov 2569, user request: "only skill"). No `#/discover`, no quiz files,
+  no "รู้จักตัวเอง" badge. Skill assessment (`#/assessment`) is the only quiz.
+- **Avatar**: the user picks one of 6 characters (`AVATAR_PRESETS` in `domain/avatar.js`) or uploads a photo in
+  `#/settings` (panel "รูปโปรไฟล์", action `chooseAvatar`). Picking a character drops the uploaded photo. Stored as a
+  `state.discoveries` row `{ userId, avatar }` — DB table `discovery_profiles`, written only by RPC `set_avatar`
+  (null removes). `ui/avatar-svg.js` `avatarOf(state, person, size)`: photo → character → initial circle. Use it
+  instead of `avatar()` wherever a person is shown.
 - **Search by meaning** (`domain/semantic.js`): TF-IDF over Thai char n-grams + English words + concept tags
   (`CONCEPTS` synonym groups), cosine. Mock for embeddings/pgvector; same in/out. Dashboard search `?need=…`.
 - **Work-based skill profile** (`domain/competency.js`): best rubric score of finished workshops → level per axis.
@@ -355,6 +356,9 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
 - Every course shows a picture: `ui/course-art.js` `courseArt(course)` draws an original SVG cover (colour + line icon per
   field, 1–3 rings by level from the title prefix). An uploaded `course.imageUrl` always replaces it. Used on course
   cards, the course page hero and admin thumbnails.
+- Workshops can have an uploaded cover too (`workshop.imageUrl`; DB `workshops.image_path`, set only through
+  `admin_workshop_media`, file `<admin uid>/workshop-<stamp>.jpg` in `portfolio`). `ui/workshop-cover.js`:
+  `workshopCover(w, open)` for cards (falls back to the `cover-1..3` gradient), `workshopBanner(w)` on the workshop page.
 - Admins edit existing courses: "แก้ไข" on each course → `#/admin?tab=courses&edit=<id>` prefills `courseForm` (all
   fields, picture preview, "ลบรูปที่อัปโหลด", up to 3 skill rows parsed by `axesFromForm` in `domain/course.js`).
   `admin_course_save` now takes `p_axes` (migration `20261129240000_course_edit.sql`, replaces the 13-arg version).

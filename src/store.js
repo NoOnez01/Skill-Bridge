@@ -11,7 +11,7 @@ import { PART1_ITEMS } from './data/skills/part1.js';
 import { problemsFor, problemById } from './data/skills/problems.js';
 import { isAdmin } from './domain/admin.js';
 import { personOf, eligibilityOf, isBlocked, isVerified, canEmploy } from './selectors.js';
-import { discoveryComplete, discoveryProfile, discoveryInput } from './domain/discovery.js';
+import { presetSpec } from './domain/avatar.js';
 import { startOf, personalDeadline } from './domain/timer.js';
 import { checkAttached } from './domain/media.js';
 import { rulesOf, checkSubmission, rulesFromForm, MODES, MAX_SUMMARY, axesFromForm } from './domain/course.js';
@@ -163,15 +163,16 @@ const HANDLERS = {
     return OK;
   },
 
-  // Career discovery: story answers + open text → profile. The open text itself is not kept, only matched keywords.
-  saveDiscovery(s, payload, now) {
+  // Profile character picked in Settings (state.discoveries keeps one { userId, avatar } row per person).
+  // Picking a character replaces an uploaded profile photo; an empty preset removes the character.
+  chooseAvatar(s, { preset = '' }, now) {
     const uid = s.session;
-    if (s.people[uid].kind !== 'user') return fail('wrong_role');
-    const { answers, texts } = discoveryInput(payload);
-    if (!discoveryComplete(answers)) return fail('discovery_incomplete');
-    const profile = discoveryProfile({ answers, texts });
     s.discoveries = s.discoveries.filter((d) => d.userId !== uid);
-    s.discoveries.push({ userId: uid, at: now, riasec: profile.riasec, fit: profile.fit, keywords: profile.keywords, avatar: profile.avatar });
+    if (!preset) return OK;
+    const spec = presetSpec(preset);
+    if (!spec) return fail('bad_image');
+    s.discoveries.push({ userId: uid, at: now, avatar: spec });
+    s.people[uid].avatarUrl = '';
     return OK;
   },
 
@@ -625,9 +626,11 @@ const HANDLERS = {
 
   // Rubric lines: "label|weight|keyword1,keyword2"; weights must add up to 100.
   // Every workshop belongs to a course; the owner sets what a submission must contain and the personal time limit.
-  adminWorkshopSave(s, { id: editId = '', title, track, fieldId, axes = [], courseId, courseRef = '', outcomes = '', rubric = '', deadline, timeLimitDays = 7, ...rest }, now) {
+  adminWorkshopSave(s, { id: editId = '', title, track, fieldId, axes = [], courseId, courseRef = '', outcomes = '', rubric = '', deadline, timeLimitDays = 7, imageUrl = '', removeImage, ...rest }, now) {
     const existing = editId ? s.workshops.find((w) => w.id === editId) : null;
     if (editId && !existing) return fail('not_found');
+    if (imageUrl && !isImageUrl(imageUrl)) return fail('bad_image');
+    const dropImage = removeImage === true || removeImage === 'on' || removeImage === 'true';
     if (!s.courses.some((c) => c.id === courseId)) return fail('need_course');
     const limit = Number(timeLimitDays);
     if (!Number.isInteger(limit) || limit < 1 || limit > 60) return fail('bad_range');
@@ -646,6 +649,7 @@ const HANDLERS = {
         learningOutcomes: String(outcomes).split('\n').map((o) => o.trim()).filter(Boolean),
         rubric: parsed.map((r) => ({ ...r, id: `${existing.id}${r.id}` })), fieldId, axes: axisList,
         courseId, timeLimitDays: limit, submitRules: rulesFromForm(rest),
+        imageUrl: imageUrl || (dropImage ? '' : existing.imageUrl ?? ''),
       });
       const last = existing.cohorts.at(-1);
       if (last) last.deadline = `${deadline}T16:59:59Z`;
@@ -656,7 +660,7 @@ const HANDLERS = {
       id, title: text(title).slice(0, 120), track: text(track).slice(0, 40), cover: 1 + (s.workshops.length % 3), courseRef: text(courseRef),
       learningOutcomes: String(outcomes).split('\n').map((o) => o.trim()).filter(Boolean),
       rubric: parsed.map((r) => ({ ...r, id: `${id}${r.id}` })), fieldId, axes: axisList, targetLevel: 2,
-      courseId, timeLimitDays: limit, ownerId: s.session, submitRules: rulesFromForm(rest),
+      courseId, timeLimitDays: limit, ownerId: s.session, submitRules: rulesFromForm(rest), imageUrl,
       cohorts: [{ id: newId(s, 'c'), startsAt: now, deadline: `${deadline}T16:59:59Z`, sponsorEmployerId: null }],
     });
     return { ok: true, workshopId: id };

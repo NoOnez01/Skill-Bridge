@@ -26,6 +26,31 @@ export async function signInWithGoogle() {
   return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: redirectTo() } });
 }
 
+// Add Google to the signed-in account (e.g. a LINE account). Needs "Allow manual linking" in Supabase Auth.
+export async function linkGoogle() {
+  const sb = await client();
+  return sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: redirectTo() } });
+}
+
+// Sign-in methods on this account: [{ provider, email }].
+export async function myIdentities() {
+  const sb = await client();
+  const { data, error } = await sb.auth.getUserIdentities();
+  if (error) throw error;
+  return (data?.identities ?? []).map((i) => ({ provider: i.provider, email: i.identity_data?.email ?? '' }));
+}
+
+export async function uploadProfileImage(path, blob) {
+  const sb = await client();
+  const { error } = await sb.storage.from('profile-images').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw error;
+  return path;
+}
+
+export async function setProfileImage(kind, path) {
+  return rpc('set_profile_image', { p_kind: kind, p_path: path || null });
+}
+
 export async function verifyMyAge(idNumber) {
   return rpc('verify_my_age', { p_id_number: String(idNumber ?? '') });
 }

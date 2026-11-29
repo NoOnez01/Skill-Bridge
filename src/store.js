@@ -19,6 +19,7 @@ import { isValidThaiId } from './auth/guardian.js';
 import { PDPA_VERSION, DATA_REQUESTS } from './domain/pdpa.js';
 import { parseAmount, canPay } from './domain/payment.js';
 import { cleanAnswers, formRoleFor } from './domain/review.js';
+import { isImageKind, isImageUrl } from './domain/profile-images.js';
 import { isEmail } from '../supabase/functions/_shared/email.js';
 import { certEligibility, certifiedVersion, evidenceHash, certificateHash, CODE_ALPHABET } from './domain/certificate.js';
 
@@ -316,6 +317,14 @@ const HANDLERS = {
     const clean = text(name);
     if (!clean || clean.length > 120) return fail('bad_name');
     s.people[s.session].name = clean;
+    return OK;
+  },
+
+  // Profile cover / back cover. Local mode keeps the URL; real accounts upload to Storage (app.js).
+  setProfileImage(s, { kind, url = '' }) {
+    if (!isImageKind(kind)) return fail('bad_image');
+    if (url && !isImageUrl(url)) return fail('bad_image');
+    s.people[s.session][kind === 'cover' ? 'coverUrl' : 'backgroundUrl'] = url;
     return OK;
   },
 

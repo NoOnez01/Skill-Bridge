@@ -15,6 +15,7 @@ import { topLetters, AVATAR_PARTS } from '../../domain/avatar.js';
 import { certificateFor } from '../../domain/certificate.js';
 import { ageCheckNotice } from './identity.js';
 import { REVIEW_FORMS } from '../../domain/review.js';
+import { isImageUrl } from '../../domain/profile-images.js';
 
 // Skill graph next to the portfolio, with a switcher for every assessed field.
 // Others don't see it when the owner hid it; the owner always does, with a note.
@@ -148,8 +149,11 @@ export function renderProfile(state, id, now, fieldId = null) {
   const badges = p.kind === 'user'
     ? html`${e.tier === 'adult' ? html`<span class="badge ${p.ageVerified ? 'ok' : 'warn'}">${p.ageVerified ? 'ยืนยันอายุด้วยบัตรประชาชนแล้ว' : 'ยังไม่ได้ยืนยันอายุ'}</span>` : ''}${e.needsGuardian ? html`<span class="badge ${p.guardianVerified ? 'ok' : 'warn'}">${p.guardianVerified ? 'ผู้ปกครองยืนยันแล้ว' : 'รอผู้ปกครองยืนยัน'}</span>` : ''}`
     : verificationBadge(p);
+  const cover = isImageUrl(p.coverUrl) ? p.coverUrl : '';
+  const back = isImageUrl(p.backgroundUrl) ? p.backgroundUrl : '';
   return String(html`
-    <header class="hero"><div class="profile-head">${avatarOf(state, p, 'xl')}<div>
+    ${back ? html`<div class="profile-backdrop" aria-hidden="true"><img src="${back}" alt=""></div>` : ''}
+    <header class="hero ${cover ? 'has-cover' : ''}">${cover ? html`<img class="profile-cover" src="${cover}" alt="รูปหน้าปกของ ${p.name}">` : ''}<div class="profile-head">${avatarOf(state, p, 'xl')}<div>
       <p class="eyebrow">${p.kind === 'user' ? 'โปรไฟล์ผู้ใช้' : 'โปรไฟล์นายจ้าง'}</p>
       <h1>${p.name}</h1>${headline(state, p, now)}<div class="row wrap">${badges}</div>
       <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p></div></div></header>

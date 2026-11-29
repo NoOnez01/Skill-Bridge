@@ -33,6 +33,7 @@ export function renderSidebar(state, current, now = new Date().toISOString(), qu
     <div class="side-me">${avatarOf(state, p, 'md')}<span><strong>${p.name}</strong><span class="small">${KIND_TH[p.kind] ?? ''}</span></span></div>
     <nav class="side-nav" aria-label="เมนูหลัก">${links}${employerLinks}</nav>
     <div class="side-foot">
+      ${link('settings', '#/settings', 'ตั้งค่าบัญชี')}
       <button class="side-link danger" type="button" data-action="logout">ออกจากระบบ</button>
     </div>`);
 }

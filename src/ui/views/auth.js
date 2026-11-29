@@ -2,7 +2,6 @@
 
 import { html } from '../html.js';
 import { arrow } from '../format.js';
-import { maskPhone } from '../../auth/phone.js';
 
 function aside(state, title, lede) {
   const users = Object.values(state.people).filter((p) => p.kind === 'user').length;
@@ -20,23 +19,12 @@ function aside(state, title, lede) {
   </div>`;
 }
 
-// Social + phone sign-in, shared by the login and sign-up pages. A first sign-in goes to onboarding (name + birth date).
-// `phone` = { step: 'enter' | 'code', phone } while the SMS code flow is running.
-function otherSignIns(phone = { step: 'enter' }) {
+// LINE / Google sign-in, shared by the login and sign-up pages. A first sign-in goes to onboarding (name + birth date).
+function otherSignIns() {
   return html`<div class="social-row">
       <button class="btn block line-btn" type="button" data-real="line">LINE <span class="arrow" aria-hidden="true">↗</span></button>
       <button class="btn block google-btn" type="button" data-real="google"><span class="g-mark" aria-hidden="true">G</span> Google <span class="arrow" aria-hidden="true">↗</span></button>
-    </div>
-    ${phone.step === 'code'
-      ? html`<form class="auth-form phone-form" data-real="phone-verify">
-          <p class="small">ส่งรหัส 6 หลักไปที่ ${maskPhone(phone.phone)} แล้ว</p>
-          <div class="field"><label for="otp">รหัส OTP</label><input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required pattern="[0-9]{6}"></div>
-          <div class="row wrap"><button class="btn primary" type="submit">ยืนยันรหัส ${arrow()}</button><button class="linkish" type="button" data-real="phone-reset">เปลี่ยนเบอร์</button></div>
-        </form>`
-      : html`<form class="auth-form phone-form" data-real="phone-start">
-          <div class="field"><label for="phone">เบอร์มือถือ</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="081-234-5678"></div>
-          <button class="btn ghost block" type="submit">รับรหัสทาง SMS ${arrow()}</button>
-        </form>`}`;
+    </div>`;
 }
 
 const tabs = (current) => html`<nav class="auth-tabs" aria-label="เข้าสู่ระบบหรือสมัคร">
@@ -44,12 +32,12 @@ const tabs = (current) => html`<nav class="auth-tabs" aria-label="เข้า�
   <a href="#/signup" ${current === 'signup' ? html`aria-current="page"` : ''}>สมัครสมาชิก</a>
 </nav>`;
 
-export function renderLogin(state, query = {}, _now, phone) {
+export function renderLogin(state, query = {}) {
   return String(html`<header class="hero auth-hero"><div class="auth-shell">
     ${aside(state, 'ยินดีต้อนรับกลับ', 'เข้าสู่ระบบเพื่อทำเวิร์กช็อปต่อ ดูพอร์ต หรือคุยกับนายจ้าง')}
     <div class="auth-card">
       ${tabs('login')}
-      ${otherSignIns(phone)}
+      ${otherSignIns()}
       <p class="divider">หรือใช้อีเมล</p>
       <form class="auth-form" data-real="login-email">
         <div class="field"><label for="login-email">อีเมล</label>
@@ -63,12 +51,12 @@ export function renderLogin(state, query = {}, _now, phone) {
 }
 
 // Everyone signs up as a user. Users aged 20+ also get the employer menu (hire, chat, search) in the sidebar.
-export function renderSignup(state, _query = {}, phone) {
+export function renderSignup(state) {
   return String(html`<header class="hero auth-hero"><div class="auth-shell">
     ${aside(state, 'เริ่มต้นใช้งานฟรี', 'สมัครเพื่อทำเวิร์กช็อปและเก็บพอร์ต อายุ 20 ปีขึ้นไปจ้างงานคนอื่นได้ด้วยบัญชีเดียวกัน')}
     <div class="auth-card">
       ${tabs('signup')}
-      ${otherSignIns(phone)}
+      ${otherSignIns()}
       <p class="divider">หรือสมัครด้วยอีเมล</p>
       <form class="auth-form" data-real="signup-email">
         <input type="hidden" name="kind" value="user">

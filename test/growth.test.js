@@ -18,6 +18,7 @@ import { competencies, levelFromScore } from '../src/domain/competency.js';
 import { renderDiscover } from '../src/ui/views/discover.js';
 import { renderVerify } from '../src/ui/views/verify.js';
 import { renderWorkshopDetail } from '../src/ui/views/workshops.js';
+import { renderSettings } from '../src/ui/views/settings.js';
 import { renderProfile } from '../src/ui/views/profile.js';
 import { renderDashboard } from '../src/ui/views/dashboard.js';
 import { renderAdmin } from '../src/ui/views/admin.js';
@@ -294,21 +295,12 @@ test('roles: sign-up is user-only; users aged 20+ get the employer menu, hire an
   assert.ok(!renderProfile(st('u2'), 'u1', NOW).includes('data-action="hire"'));
 });
 
-test('sign-in: Google and phone OTP on login and sign-up; Thai mobile numbers normalise to E.164', async () => {
-  const { normalizeThaiPhone, isOtp, maskPhone } = await import('../src/auth/phone.js');
+test('sign-in: LINE, Google and email only (no phone login)', async () => {
   const { renderLogin, renderSignup } = await import('../src/ui/views/auth.js');
-  assert.equal(normalizeThaiPhone('081-234-5678'), '+66812345678');
-  assert.equal(normalizeThaiPhone('+66 81 234 5678'), '+66812345678');
-  assert.equal(normalizeThaiPhone('66912345678'), '+66912345678');
-  assert.equal(normalizeThaiPhone('02-123-4567'), null, 'landline');
-  assert.equal(normalizeThaiPhone('12345'), null);
-  assert.equal(isOtp('123456'), true);
-  assert.equal(isOtp('12a456'), false);
-  assert.equal(maskPhone('+66812345678'), '081-xxx-5678');
-  const login = renderLogin(st(null), {}, NOW, { step: 'enter' });
-  assert.ok(login.includes('data-real="google"') && login.includes('data-real="phone-start"') && login.includes('data-real="line"'));
-  const code = renderSignup(st(null), {}, { step: 'code', phone: '+66812345678' });
-  assert.ok(code.includes('data-real="phone-verify"') && code.includes('081-xxx-5678'));
+  for (const page of [renderLogin(st(null), {}), renderSignup(st(null))]) {
+    assert.ok(page.includes('data-real="google"') && page.includes('data-real="line"'));
+    assert.ok(!page.includes('phone') && !page.includes('SMS'), 'phone sign-in removed');
+  }
 });
 
 test('age check: 20+ must verify with a valid 13-digit ID before work, chat or hiring', async () => {
@@ -380,7 +372,8 @@ test('PDPA: consent gate page, privacy notice, rights requests handled by the te
   assert.equal(store.getState().people.u2.pdpaVersion, PDPA_VERSION);
   assert.equal(store.dispatch({ type: 'requestData', kind: 'delete', note: 'ลบบัญชี' }).ok, true);
   assert.equal(store.dispatch({ type: 'requestData', kind: 'delete' }).error, 'already_requested');
-  assert.ok(renderProfile(store.getState(), 'u2', NOW).includes('ข้อมูลของฉัน (PDPA)'));
+  assert.ok(renderSettings(store.getState(), NOW).includes('ข้อมูลของฉัน (PDPA)'));
+  assert.ok(renderProfile(store.getState(), 'u2', NOW).includes('href="#/settings"'), 'own profile links to settings');
   as(store, 'admin');
   assert.ok(renderAdmin(store.getState(), { tab: 'pdpa' }, NOW).includes('data-action="adminCloseDataRequest"'));
   const id = store.getState().dataRequests[0].id;
@@ -421,11 +414,27 @@ test('Gmail notifications: address choice, email content, opt-out from the profi
 
   const store = make();
   as(store, 'u2');
-  assert.ok(renderProfile(store.getState(), 'u2', NOW).includes('data-action="setEmailNotify"'));
+  assert.ok(renderSettings(store.getState(), NOW).includes('data-action="setEmailNotify"'));
   assert.equal(store.dispatch({ type: 'setEmailNotify', on: 'on', email: 'nope' }).error, 'bad_email');
   assert.equal(store.dispatch({ type: 'setEmailNotify', email: 'u2@gmail.com' }).ok, true);
   assert.equal(store.getState().people.u2.emailNotify, false, 'unchecked box turns email off');
   assert.equal(store.getState().people.u2.notifyEmail, 'u2@gmail.com');
   as(store, 'u1');
-  assert.ok(!renderProfile(store.getState(), 'u2', NOW).includes('setEmailNotify'), 'only the owner sees it');
+  assert.ok(!renderProfile(store.getState(), 'u2', NOW).includes('#/settings'), 'only the owner gets the settings link');
+});
+
+test('account settings page: name, identity status, Gmail, PDPA, sign-out; name edits are checked', async () => {
+  const { renderSidebar } = await import('../src/ui/views/sidebar.js');
+  const store = make();
+  as(store, 'u1');
+  const page = renderSettings(store.getState(), NOW);
+  for (const part of ['data-action="updateName"', 'id="identity"', 'data-action="setEmailNotify"', 'data-action="requestData"', 'data-action="logout"']) assert.ok(page.includes(part), part);
+  assert.ok(renderSidebar(store.getState(), 'settings', NOW).includes('href="#/settings"'));
+  assert.equal(store.dispatch({ type: 'updateName', name: '   ' }).error, 'bad_name');
+  assert.equal(store.dispatch({ type: 'updateName', name: 'มิ้นท์ใหม่' }).ok, true);
+  assert.equal(store.getState().people.u1.name, 'มิ้นท์ใหม่');
+  as(store, 'u4');
+  assert.ok(renderSettings(store.getState(), NOW).includes('#/guardian-invite'), 'guardian pending → invite link');
+  as(store, 'admin');
+  assert.ok(!renderSettings(store.getState(), NOW).includes('setEmailNotify'));
 });

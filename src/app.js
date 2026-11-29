@@ -27,9 +27,9 @@ import { renderDiscover } from './ui/views/discover.js';
 import { renderCourses, renderCourseDetail } from './ui/views/courses.js';
 import { renderVerifyAge } from './ui/views/identity.js';
 import { renderPrivacy, renderConsent } from './ui/views/privacy.js';
+import { renderSettings } from './ui/views/settings.js';
 import { needsConsent, PDPA_VERSION } from './domain/pdpa.js';
 import { isEmail } from '../supabase/functions/_shared/email.js';
-import { normalizeThaiPhone, isOtp } from './auth/phone.js';
 import { renderVerify } from './ui/views/verify.js';
 import { discoveryInput, discoveryComplete, discoveryProfile } from './domain/discovery.js';
 import { checkPicked, contentTypeFor, safeFileName } from './domain/media.js';
@@ -47,8 +47,9 @@ const $ = (s) => document.querySelector(s);
 // name → [view(state, params, query, now), needsSignIn]
 const ROUTES = {
   home: [(s, _p, q, now) => renderHome(s, q, now), false],
-  login: [(s, _p, q, now) => renderLogin(s, q, now, phoneState), false],
-  signup: [(s, _p, q) => renderSignup(s, q, phoneState), false],
+  login: [(s, _p, q, now) => renderLogin(s, q, now), false],
+  signup: [(s, _p, q) => renderSignup(s, q), false],
+  settings: [(s, _p, _q, now) => renderSettings(s, now), true],
   'verify-age': [(s, _p, _q, now) => renderVerifyAge(s, now), true],
   privacy: [() => renderPrivacy(), false],
   consent: [(s) => renderConsent(s), true],
@@ -75,7 +76,6 @@ let pendingUser = null; // signed in with Supabase but has no profile row yet
 let inviteState = { status: 'loading' };   // the child's guardian link
 let guardianState = { status: 'loading' }; // the guardian's form, keyed by token
 let verifyState = { status: 'loading', code: null }; // public certificate check, keyed by code
-let phoneState = { step: 'enter' }; // SMS sign-in: enter number → enter the 6-digit code
 const appBase = () => `${location.origin}${location.pathname}`;
 
 // Certificate lookup: the public RPC when Supabase is set up, otherwise the local (demo/test) data.
@@ -468,6 +468,12 @@ const REMOTE_HANDLERS = {
     await remote.acceptPdpa(PDPA_VERSION);
     return { ok: true };
   },
+  updateName: async ({ name }) => {
+    const clean = String(name ?? '').trim();
+    if (!clean || clean.length > 120) return { ok: false, error: 'bad_name' };
+    await remote.updateName(clean);
+    return { ok: true };
+  },
   setEmailNotify: async ({ on, email }) => {
     if (String(email ?? '').trim() && !isEmail(email)) return { ok: false, error: 'bad_email' };
     await remote.setEmailNotify(on === 'on' || on === true, email);
@@ -586,9 +592,6 @@ document.addEventListener('click', async (e) => {
       if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
       const { error } = await real.signInWithGoogle().catch((err) => ({ error: err }));
       if (error) banner(realError(error), true);
-    } else if (realBtn.dataset.real === 'phone-reset') {
-      phoneState = { step: 'enter' };
-      render();
     } else if (realBtn.dataset.real === 'guardian-invite') {
       makeInvite();
     } else if (realBtn.dataset.real === 'admin-set') {
@@ -640,8 +643,6 @@ document.addEventListener('submit', async (e) => {
     if (kind === 'onboard') { await finishOnboarding(realForm); return; }
     if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
     if (kind === 'login-email') { await realPasswordLogin(realForm, fields); return; }
-    if (kind === 'phone-start') { await phoneStart(fields); return; }
-    if (kind === 'phone-verify') { await phoneVerify(fields); return; }
     if (kind === 'signup-email') { await realSignup(realForm, fields); return; }
     if (kind === 'update-bio') { await saveBio(fields); return; }
     return;
@@ -660,25 +661,6 @@ async function saveBio({ bio }) {
   } catch (e) {
     banner(errText(e), true);
   }
-}
-
-// Phone sign-in: Supabase sends an SMS code (needs an SMS provider under Auth → Phone in the dashboard).
-async function phoneStart({ phone }) {
-  const e164 = normalizeThaiPhone(phone);
-  if (!e164) { banner(ERROR_TEXT.bad_phone, true); return; }
-  const { error } = await real.sendPhoneOtp(e164).catch((err) => ({ error: err }));
-  if (error) { banner(realError(error), true); return; }
-  phoneState = { step: 'code', phone: e164 };
-  banner('ส่งรหัสทาง SMS แล้ว', false);
-  render();
-}
-
-async function phoneVerify({ otp }) {
-  if (!isOtp(otp)) { banner(ERROR_TEXT.bad_otp, true); return; }
-  const { error } = await real.verifyPhoneOtp(phoneState.phone, String(otp).trim()).catch((err) => ({ error: err }));
-  if (error) { banner(realError(error), true); return; }
-  phoneState = { step: 'enter' };
-  await syncRealSession();
 }
 
 // Passwords are read straight from the field and handed to Supabase only; they never reach the store.

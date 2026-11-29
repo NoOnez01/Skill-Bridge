@@ -35,6 +35,7 @@ import { discoveryInput, discoveryComplete, discoveryProfile } from './domain/di
 import { checkPicked, contentTypeFor, safeFileName } from './domain/media.js';
 import { certifiedVersion, isCode } from './domain/certificate.js';
 import { mascot } from './domain/gamify.js';
+import { runFromRow } from './domain/ai-log.js';
 import { rulesOf, checkSubmission, COURSE_IMAGE, MAX_SUMMARY } from './domain/course.js';
 import { ALL_KEYS as REVIEW_KEYS } from './domain/review.js';
 import { fitBox, isImageKind, allowedSource, imagePath } from './domain/profile-images.js';
@@ -68,7 +69,7 @@ const ROUTES = {
   guardian: [(s) => renderGuardianForm(s, guardianState), false],
   assessment: [(s, _p, _q, now) => renderAssessment(s, now), true],
   skills: [(s, [fieldId], _q, now) => renderSkills(s, fieldId ?? null, now), true],
-  admin: [(s, _p, q, now) => renderAdmin(s, q, now, realAdminState), true],
+  admin: [(s, _p, q, now) => renderAdmin(s, q, now, realAdminState, aiState), true],
   discover: [(s, _p, q) => renderDiscover(s, q), true],
   verify: [(s) => renderVerify(s, verifyState), false],
   onboarding: [(s) => renderOnboarding(s, { name: displayNameFrom(pendingUser), email: pendingUser?.email ?? '' }), false],
@@ -275,6 +276,7 @@ function render() {
   $('#app').innerHTML = String(route[0](state, path.slice(1), query, now));
   if (kept) restoreFields(kept);
   if (name === 'chat' && !query.report) $('.messages')?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+  if (name === 'admin' && query.tab === 'ai') { const term = $('.terminal pre'); if (term) term.scrollTop = term.scrollHeight; }
   document.title = 'SkillBridge';
   syncLayoutVars();
   if (location.hash !== lastRoute) {
@@ -286,6 +288,9 @@ function render() {
   if (name === 'dashboard' && me(state)?.kind === 'user') queueMicrotask(() => browserNudge(state));
   if (name === 'assessment') maybeFinishAssessment();
   if (name === 'admin' && query.tab === 'real') loadRealAdmin();
+  const onAiTab = name === 'admin' && query.tab === 'ai';
+  if (onAiTab && lastRoute !== location.hash) { aiState = { ...aiState, status: aiState.runs.length ? aiState.status : 'loading' }; watchAiRuns(true).then(loadAiRuns); }
+  if (!onAiTab && aiUnsub) watchAiRuns(false);
   // Spec §7 KPI: count once per visit when an employer opens a user's profile.
   const viewer = me(state);
   const viewKey = `${state.session}:${location.hash}`;
@@ -332,6 +337,29 @@ function browserNudge(state) {
 
 // ---------- Admin: real Supabase accounts (only for real accounts flagged is_admin) ----------
 let realAdminState = { status: 'need-real-admin' };
+
+// Admin "AI ทำงาน" tab: the ai_runs log, refreshed live through Realtime while the tab is open.
+let aiState = { status: 'off', runs: [], live: false };
+let aiUnsub = null;
+let aiReloadTimer = null;
+async function loadAiRuns() {
+  const p = me(store.getState());
+  if (!(p?.real && p.admin && real.isConfigured())) { aiState = { status: 'demo', runs: [], live: false }; return; }
+  try {
+    const rows = await real.adminAiRuns();
+    aiState = { status: 'ready', runs: rows.map(runFromRow), live: Boolean(aiUnsub), at: new Date().toISOString() };
+  } catch (e) {
+    aiState = { status: 'error', runs: [], error: errText(e), live: false };
+  }
+  if (location.hash.startsWith('#/admin') && location.hash.includes('tab=ai')) render();
+}
+async function watchAiRuns(on) {
+  if (on && !aiUnsub && real.isConfigured()) {
+    aiUnsub = await real.subscribeAiRuns(() => { clearTimeout(aiReloadTimer); aiReloadTimer = setTimeout(loadAiRuns, 300); }).catch(() => null);
+  } else if (!on && aiUnsub) {
+    aiUnsub(); aiUnsub = null;
+  }
+}
 let realAdminLoading = false;
 async function loadRealAdmin(force = false) {
   const p = me(store.getState());
@@ -696,6 +724,7 @@ document.addEventListener('click', async (e) => {
   }
   const local = e.target.closest('[data-local]');
   if (local?.dataset.local === 'dismiss') { $('#banner').hidden = true; return; }
+  if (local?.dataset.local === 'ai-refresh') { loadAiRuns(); return; }
   if (local?.dataset.local === 'toggle-nav') { document.body.classList.toggle('nav-open'); return; }
   if (local?.dataset.local === 'close-nav') { document.body.classList.remove('nav-open'); return; }
   if (local?.dataset.local === 'print') { window.print(); return; }

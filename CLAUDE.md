@@ -362,3 +362,6 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   course, lesson ref, outcomes, field + skills as checkboxes, rubric lines, submission rules, file kinds, time limit,
   current round deadline). SQL `admin_workshop_update` (migration `20261129250000_workshop_edit.sql`); rubric ids stay
   positional so grades still line up. `payloadFrom` now collects every ticked `kinds` (only the last one survived before).
+- A course's lesson link is optional (user request): empty → `'#'` (store and SQL, migration
+  `20261129260000_course_link_optional.sql`); the course page then says to learn through its workshops. On an older
+  database an empty link raises `need_db_update`. Workshop submission links were already optional (`DEFAULT_RULES`).

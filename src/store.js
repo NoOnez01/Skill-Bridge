@@ -599,14 +599,15 @@ const HANDLERS = {
     const field = fieldById(fieldId);
     if (!field) return fail('not_found');
     if (!text(title) || !text(provider)) return fail('empty');
-    if (!/^https?:\/\/\S+$/i.test(text(url))) return fail('bad_url');
+    const link = text(url);
+    if (link && link !== '#' && !/^https?:\/\/\S+$/i.test(link)) return fail('bad_url');
     const ax = axesFromForm(payload, field);
     if (!ax.ok) return fail(ax.error);
     const h = Number(hours);
     if (!(h > 0)) return fail('bad_range');
     const prev = s.courses.find((c) => c.id === id);
     const drop = removeImage === true || removeImage === 'on' || removeImage === 'true';
-    const course = { id: id || newId(s, 'c-'), fieldId, title: text(title).slice(0, 120), provider: text(provider).slice(0, 80), url: text(url).slice(0, 300),
+    const course = { id: id || newId(s, 'c-'), fieldId, title: text(title).slice(0, 120), provider: text(provider).slice(0, 80), url: link ? link.slice(0, 300) : '#',
       axes: ax.axes, hours: h, free: free === true || free === 'on' || free === 'true',
       mode, location: mode === 'onsite' ? text(location).slice(0, 120) : '', schedule: text(schedule).slice(0, 120),
       summary: text(summary), imageUrl: imageUrl || (drop ? '' : prev?.imageUrl ?? '') };

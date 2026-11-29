@@ -327,6 +327,20 @@ export async function adminCourseSave({ id = null, fieldId, title, provider, url
       throw e;
     }
   }
+  // Empty link → '#'. A database older than migration 20261129260000 still demands a link: say so clearly.
+  if (!String(url ?? '').trim()) {
+    try {
+      return await rpc('admin_course_save', {
+        p_mode: mode, p_location: String(location ?? ''), p_schedule: String(schedule ?? ''),
+        p_id: id ?? null, p_field_id: fieldId, p_title: String(title ?? ''), p_provider: String(provider ?? ''),
+        p_url: '#', p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId, p_from: Number(from), p_to: Number(to),
+        ...(axes && axes.length > 1 ? { p_axes: axes } : {}),
+      });
+    } catch (e) {
+      if (/bad_url/.test(e?.message ?? '') || e?.code === 'PGRST202') throw new Error('need_db_update');
+      throw e;
+    }
+  }
   return rpc('admin_course_save', {
     p_mode: mode, p_location: String(location ?? ''), p_schedule: String(schedule ?? ''),
     p_id: id ?? null, p_field_id: fieldId, p_title: String(title ?? ''), p_provider: String(provider ?? ''),

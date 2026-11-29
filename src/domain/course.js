@@ -61,3 +61,7 @@ export function rulesFromForm({ ruleText, ruleLink, ruleFiles, kinds, prompt } =
 export function linkCourses(workshops, courses) {
   return workshops.map((w) => (w.courseId ? w : { ...w, courseId: courses.find((c) => c.fieldId === w.fieldId)?.id ?? null }));
 }
+
+// Course cover picture (resized in the browser) and the short description shown on the card and the course page.
+export const COURSE_IMAGE = { w: 1200, h: 630, crop: true };
+export const MAX_SUMMARY = 500;

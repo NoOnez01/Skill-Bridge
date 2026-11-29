@@ -70,7 +70,7 @@ function baseLandingToState(landing, prevState) {
   return {
     ...base,
     workshops: Array.isArray(landing?.workshops) ? landing.workshops.map(mapWorkshop) : (prevState?.workshops ?? base.workshops),
-    courses: Array.isArray(landing?.courses) && landing.courses.length ? landing.courses : (prevState?.courses ?? base.courses),
+    courses: Array.isArray(landing?.courses) && landing.courses.length ? withCourseImages(landing.courses) : (prevState?.courses ?? base.courses),
   };
 }
 
@@ -162,7 +162,7 @@ function baseSnapshotToState(snapshot, prevState) {
       at: n.at,
     })),
     skillPrefs,
-    courses: Array.isArray(snapshot?.courses) && snapshot.courses.length ? snapshot.courses : (prevState?.courses?.length ? prevState.courses : base.courses),
+    courses: Array.isArray(snapshot?.courses) && snapshot.courses.length ? withCourseImages(snapshot.courses) : (prevState?.courses?.length ? prevState.courses : base.courses),
     problemReviews: snapshot?.problemReviews ?? {},
     audits: (snapshot?.audits ?? []).map((a) => ({ ...a, by: toAppId(a.by) })),
     views: (snapshot?.views ?? []).map((v) => ({ ...v, employerId: toAppId(v.employerId), userId: toAppId(v.userId) })),
@@ -348,7 +348,7 @@ export async function adminSetGuardian(userId, value) {
 }
 
 export async function adminCourseSave({ id, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '' }) {
-  await sb.adminCourseSave({
+  const savedId = await sb.adminCourseSave({
     mode, location, schedule,
     id: id || null,
     fieldId,
@@ -361,8 +361,13 @@ export async function adminCourseSave({ id, fieldId, title, provider, url, hours
     from: Number(from),
     to: Number(to),
   });
-  return { ok: true };
+  return { ok: true, id: savedId || id };
 }
+
+export const adminCourseMedia = (id, summary, imagePath) => sb.adminCourseMedia(id, summary, imagePath);
+
+// Course rows from the database carry an image path; the app shows its public URL.
+const withCourseImages = (list) => list.map((c) => (c.image && !c.imageUrl ? { ...c, imageUrl: publicFileUrl(SUPABASE_URL, c.image) } : c));
 
 export async function adminCourseDelete(id) {
   await sb.adminCourseDelete(id);

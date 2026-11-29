@@ -1,6 +1,7 @@
 // Courses (#/courses, #/courses/:id): online or onsite. Every workshop lives inside a course, so the workshop list
 // is the course catalogue. Default list shows courses that have workshops; ?all=1 shows the full catalogue.
 
+import { isImageUrl } from '../../domain/profile-images.js';
 import { html } from '../html.js';
 import { fmtDate, back, notFound, arrow } from '../format.js';
 import { MODES, workshopsOf } from '../../domain/course.js';
@@ -14,8 +15,10 @@ export const modeBadge = (c) => html`<span class="mode ${c.mode === 'onsite' ? '
 function courseCard(state, c) {
   const n = workshopsOf(state, c.id).length;
   return html`<a class="card course-card" href="#/courses/${c.id}">
+    ${isImageUrl(c.imageUrl) ? html`<img class="course-card-img" src="${c.imageUrl}" alt="" loading="lazy">` : ''}
     <div class="row between wrap">${modeBadge(c)}${c.free ? html`<span class="chip done">เรียนฟรี</span>` : html`<span class="chip">มีค่าเรียน</span>`}</div>
     <h3>${c.title}</h3>
+    ${c.summary ? html`<p class="small course-summary">${c.summary}</p>` : ''}
     <p class="muted small">${c.provider} · ${fieldById(c.fieldId)?.name ?? ''} · ${c.hours} ชม.</p>
     ${c.mode === 'onsite' && c.location ? html`<p class="small">${c.location}</p>` : ''}
     <div class="row between"><span class="chip ${n ? 'sponsor' : ''}">${n ? `เวิร์กช็อป ${n} โจทย์` : 'ยังไม่มีเวิร์กช็อป'}</span><span class="go">ดูคอร์ส ${arrow()}</span></div>
@@ -42,9 +45,11 @@ export function renderCourseDetail(state, id, now) {
   if (!c) return String(notFound('คอร์สนี้'));
   const ws = workshopsOf(state, c.id);
   const field = fieldById(c.fieldId);
-  return String(html`<header class="hero">${back('#/courses', 'คอร์สทั้งหมด')}
+  const img = isImageUrl(c.imageUrl) ? c.imageUrl : '';
+  return String(html`<header class="hero ${img ? 'has-cover' : ''}">${back('#/courses', 'คอร์สทั้งหมด')}
+      ${img ? html`<img class="course-cover-img" src="${img}" alt="ภาพหน้าปกคอร์ส ${c.title}">` : ''}
       <p class="row wrap">${modeBadge(c)}${c.free ? html`<span class="chip done">เรียนฟรี</span>` : ''}</p>
-      <h1>${c.title}</h1><p class="lede">${c.provider} · ${field?.name ?? ''} · ${c.hours} ชั่วโมง</p></header>
+      <h1>${c.title}</h1>${c.summary ? html`<p class="lede">${c.summary}</p>` : ''}<p class="muted">${c.provider} · ${field?.name ?? ''} · ${c.hours} ชั่วโมง</p></header>
     <div class="two-col">
       <div class="col">
         <div class="panel"><h2>${c.mode === 'onsite' ? 'เรียนที่ไหน เมื่อไร' : 'เรียนออนไลน์'}</h2>

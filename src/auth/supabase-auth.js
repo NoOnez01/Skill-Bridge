@@ -85,6 +85,14 @@ export async function signOut() {
   return sb.auth.signOut();
 }
 
+// The signed-in user's access token (for Edge Functions that must know who is calling).
+export async function accessToken() {
+  if (!isConfigured()) return '';
+  const sb = await client();
+  const { data } = await sb.auth.getSession();
+  return data.session?.access_token ?? '';
+}
+
 export async function currentUser() {
   const sb = await client();
   const { data } = await sb.auth.getSession();
@@ -310,6 +318,10 @@ export async function adminCourseSave({ id = null, fieldId, title, provider, url
     p_url: String(url ?? ''), p_hours: Number(hours), p_free: Boolean(free), p_axis_id: axisId,
     p_from: Number(from), p_to: Number(to),
   });
+}
+
+export async function adminCourseMedia(id, summary, imagePath) {
+  return rpc('admin_course_media', { p_id: id, p_summary: String(summary ?? ''), p_image_path: imagePath ?? null });
 }
 
 export async function adminCourseDelete(id) {

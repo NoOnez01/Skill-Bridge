@@ -14,7 +14,7 @@ import { personOf, eligibilityOf, isBlocked, isVerified, canEmploy } from './sel
 import { discoveryComplete, discoveryProfile, discoveryInput } from './domain/discovery.js';
 import { startOf, personalDeadline } from './domain/timer.js';
 import { checkAttached } from './domain/media.js';
-import { rulesOf, checkSubmission, rulesFromForm, MODES } from './domain/course.js';
+import { rulesOf, checkSubmission, rulesFromForm, MODES, MAX_SUMMARY } from './domain/course.js';
 import { isValidThaiId } from './auth/guardian.js';
 import { PDPA_VERSION, DATA_REQUESTS } from './domain/pdpa.js';
 import { parseAmount, canPay } from './domain/payment.js';
@@ -543,8 +543,10 @@ const HANDLERS = {
     if (!sound) return fail('invalid_result');
     const clean = {
       fieldId: result.fieldId,
-      axes: result.axes.map(({ axisId, level, confidence, evidence, descriptorRef }) => ({
+      engine: typeof result.engine === 'string' ? result.engine.slice(0, 60) : 'mock',
+      axes: result.axes.map(({ axisId, level, confidence, evidence, descriptorRef, note }) => ({
         axisId, level, confidence, descriptorRef: descriptorRef ?? null,
+        ...(typeof note === 'string' && note.trim() ? { note: note.trim().slice(0, 200) } : {}),
         evidence: evidence.map((e) => ({
           problemId: e.problemId == null ? null : String(e.problemId), quote: e.quote.slice(0, 200),
           ...(typeof e.url === 'string' && /^https?:\/\//i.test(e.url) ? { url: e.url.slice(0, 300) } : {}),
@@ -587,7 +589,9 @@ const HANDLERS = {
     return OK;
   },
 
-  adminCourseSave(s, { id, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '' }) {
+  adminCourseSave(s, { id, fieldId, title, provider, url, hours, free, axisId, from, to, mode = 'online', location = '', schedule = '', summary = '', imageUrl = '' }) {
+    if (text(summary).length > MAX_SUMMARY) return fail('too_long');
+    if (imageUrl && !isImageUrl(imageUrl)) return fail('bad_image');
     if (!Object.hasOwn(MODES, mode)) return fail('bad_mode');
     if (mode === 'onsite' && !text(location)) return fail('need_location');
     const field = fieldById(fieldId);
@@ -600,7 +604,8 @@ const HANDLERS = {
     if (!(h > 0)) return fail('bad_range');
     const course = { id: id || newId(s, 'c-'), fieldId, title: text(title).slice(0, 120), provider: text(provider).slice(0, 80), url: text(url).slice(0, 300),
       axes: [{ axisId, from: f, to: t }], hours: h, free: free === true || free === 'on' || free === 'true',
-      mode, location: mode === 'onsite' ? text(location).slice(0, 120) : '', schedule: text(schedule).slice(0, 120) };
+      mode, location: mode === 'onsite' ? text(location).slice(0, 120) : '', schedule: text(schedule).slice(0, 120),
+      summary: text(summary), imageUrl: imageUrl || (s.courses.find((c) => c.id === id)?.imageUrl ?? '') };
     const i = s.courses.findIndex((c) => c.id === course.id);
     if (i >= 0) s.courses[i] = course; else s.courses.push(course);
     return OK;

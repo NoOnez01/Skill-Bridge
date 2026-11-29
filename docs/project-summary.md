@@ -225,4 +225,12 @@ git push origin "$(git subtree split --prefix skillbridge-program)":refs/heads/g
    2. Supabase → Authentication → Sign In / Providers (หรือ Settings) → เปิด **Allow manual linking**
    3. Deploy function อีเมลใหม่: `supabase functions deploy notify-email --use-api` (ให้บัญชี LINE ที่เชื่อม Google ได้รับอีเมล)
 12. **ผลงานที่อยากโชว์ในพอร์ต:** รัน `supabase db push` อีกครั้ง (ขึ้น `20261129210000_showcase.sql`) ถ้ายังไม่ push ปุ่มเพิ่มผลงานจะแสดงแต่บันทึกไม่ได้
-13. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร
+13. **รูปและคำอธิบายคอร์ส:** รัน `supabase db push` อีกครั้ง (ขึ้น `20261129220000_course_media.sql`)
+14. **ให้ Claude ตรวจแบบประเมินทักษะ** (ถ้ายังไม่ทำ ระบบใช้ AI จำลองต่อไปเอง):
+   1. สร้าง API key ที่ https://platform.claude.com (เมนู API Keys) และตั้งวงเงินใช้จ่ายของ workspace ไว้
+   2. `supabase secrets set ANTHROPIC_API_KEY=sk-ant-...`
+   3. `supabase functions deploy assess-skills --use-api`
+   4. ทดสอบ: ทำแบบประเมินด้วยบัญชีจริง หน้าทักษะจะขึ้น "ตรวจโดย Claude (claude-opus-5-5)"
+   - ใช้ AI เจ้าอื่นแทน (OpenAI, Gemini, Typhoon ที่มี API แบบ OpenAI): `supabase secrets set AI_PROVIDER=openai OPENAI_API_KEY=... OPENAI_MODEL=... OPENAI_BASE_URL=...`
+   - จำกัดไว้ 10 ครั้งต่อคนต่อ 30 วัน เพื่อคุมค่าใช้จ่าย
+15. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร

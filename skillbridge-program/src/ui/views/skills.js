@@ -6,6 +6,7 @@ import { radarSvg } from '../radar.js';
 import { FIELDS, LEVELS, LEVEL_TH, fieldById } from '../../data/skills/fields.js';
 import { axisRecord, workshopEvidenceFor, isPreliminary, recommend, quota } from '../../domain/assessment.js';
 import { analyzeSkills, STATUS_TH } from '../../domain/skill-analysis.js';
+import { engineLabel } from '../../domain/assessor.js';
 
 const CONF_TH = { low: 'ความมั่นใจต่ำ', mid: 'ความมั่นใจกลาง', high: 'ความมั่นใจสูง' };
 const SOURCE_TH = { assessment: 'แบบประเมิน', recheck: 'วัดเพิ่ม', workshop: 'เวิร์กช็อป' };
@@ -29,10 +30,11 @@ const recordFor = (state, userId, fieldId) =>
 const meter = (level, aim) => html`<ol class="level-meter" aria-hidden="true">${LEVELS.map((_, i) => html`<li class="${level !== null && i <= level ? 'on' : ''} ${i === aim ? 'aim' : ''}"></li>`)}</ol>`;
 
 // Result analysis under the radar: an overall summary, then per skill: level, what it means, gap to aim, next step.
-function analysisPanel(an, field, rec, fieldId, forViewer) {
+function analysisPanel(an, field, rec, fieldId, forViewer, latest) {
   const names = (list) => list.map((x) => x.name).join(', ');
+  const notes = Object.fromEntries((latest?.result.axes ?? []).filter((a) => a.note).map((a) => [a.axisId, a.note]));
   return html`<div class="skill-analysis">
-    <h3>ผลวิเคราะห์ทักษะ</h3>
+    <div class="row between wrap"><h3>ผลวิเคราะห์ทักษะ</h3>${latest ? html`<span class="chip">ตรวจโดย ${engineLabel(latest.result.engine)}</span>` : ''}</div>
     <div class="analysis-summary">
       <div><span class="label">ภาพรวม</span><strong>${an.overall ? an.overall.label : 'ยังไม่มีผล'}</strong></div>
       <div><span class="label">ถึงเป้าหมายแล้ว</span><strong>${an.reached}/${field.axes.length} ทักษะ</strong></div>
@@ -47,6 +49,7 @@ function analysisPanel(an, field, rec, fieldId, forViewer) {
         ${meter(x.level, x.aim)}
         <p class="small"><span class="muted">ระดับตอนนี้</span> <strong>${x.label}</strong> <span class="muted">· เป้าหมาย ${x.aimLabel}</span></p>
         ${x.now ? html`<p class="small"><strong>แปลว่า:</strong> ${x.now}</p>` : html`<p class="small muted">ยังไม่มีหลักฐานสำหรับทักษะนี้ จึงยังไม่ให้ระดับ</p>`}
+        ${notes[x.axisId] ? html`<p class="small ai-note"><strong>ความเห็นจาก AI:</strong> ${notes[x.axisId]}</p>` : ''}
         ${x.next && x.status !== 'above' ? html`<p class="small"><strong>${x.level === null ? 'เริ่มจาก' : 'ก้าวต่อไป'}:</strong> ${x.next}</p>` : ''}
         ${r?.level !== null && r?.level !== undefined ? html`<details class="evidence"><summary>หลักฐานและที่มา · ${CONF_TH[r.confidence]}</summary>
           <ul class="plain small">${r.evidence.map((e) => html`<li>${e.url ? html`<a href="${e.url}" target="_blank" rel="noopener noreferrer">${e.quote}</a>` : html`"${e.quote}"`}</li>`)}</ul>
@@ -64,7 +67,7 @@ export function skillGraphPanel(state, userId, fieldId, { forViewer = false } = 
   return html`<section class="panel skill-panel">
     <div class="row between wrap"><h2>ทักษะสาย${field.name}</h2>${prelim ? html`<span class="badge warn">ประเมินเบื้องต้น</span>` : html`<span class="badge ok">ยืนยันด้วยหลักฐานแล้ว</span>`}</div>
     ${radarSvg({ axes: field.axes.map((a) => ({ label: a.name, current: rec[a.id].level, aim: a.aim })), title: `กราฟทักษะสาย${field.name}` })}
-    ${analysisPanel(analyzeSkills(rec, field), field, rec, fieldId, forViewer)}
+    ${analysisPanel(analyzeSkills(rec, field), field, rec, fieldId, forViewer, state.assessments.filter((a) => a.userId === userId && a.fieldId === fieldId).at(-1))}
   </section>`;
 }
 

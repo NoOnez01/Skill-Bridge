@@ -620,3 +620,23 @@ test('portfolio showcase: owner adds and removes work to show; visitors see it; 
   assert.equal(store.dispatch({ type: 'removeShowcase', id }).ok, true);
   assert.ok(!profileView(store.getState(), 'u1', NOW).includes('แอปจดรายจ่าย'));
 });
+
+test('courses: admin adds a picture and a short description; card and course page show them', async () => {
+  const { renderAdmin } = await import('../src/ui/views/admin.js');
+  const { renderCourses, renderCourseDetail } = await import('../src/ui/views/courses.js');
+  const store = make();
+  as(store, 'admin');
+  const form = renderAdmin(store.getState(), { tab: 'courses' }, NOW);
+  assert.ok(form.includes('name="summary"') && form.includes('type="file"') && form.includes('1. ข้อมูลคอร์ส'));
+  const c0 = store.getState().courses[0];
+  const base = { id: c0.id, fieldId: c0.fieldId, title: c0.title, provider: c0.provider, url: 'https://ex.com', hours: 6, axisId: c0.axes[0].axisId, from: 0, to: 2 };
+  assert.equal(store.dispatch({ type: 'adminCourseSave', ...base, summary: 'x'.repeat(501) }).error, 'too_long');
+  assert.equal(store.dispatch({ type: 'adminCourseSave', ...base, imageUrl: 'javascript:x' }).error, 'bad_image');
+  assert.equal(store.dispatch({ type: 'adminCourseSave', ...base, summary: 'เรียนจัดหน้า <b>โปสเตอร์</b>', imageUrl: 'https://img.test/c.jpg' }).ok, true);
+  const s = store.getState();
+  const page = renderCourseDetail(s, c0.id, NOW);
+  assert.ok(page.includes('class="course-cover-img" src="https://img.test/c.jpg"') && page.includes('&lt;b&gt;โปสเตอร์&lt;/b&gt;'));
+  assert.ok(renderCourses(s, { all: '1' }).includes('course-card-img'));
+  assert.equal(store.dispatch({ type: 'adminCourseSave', ...base, summary: 'ใหม่' }).ok, true);
+  assert.equal(store.getState().courses.find((c) => c.id === c0.id).imageUrl, 'https://img.test/c.jpg', 'saving without a new picture keeps the old one');
+});

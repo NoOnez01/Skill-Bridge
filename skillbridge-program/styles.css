@@ -1115,3 +1115,25 @@ fieldset.scene .step-no { flex: none; margin-top: 2px; }
 .showcase-body p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .showcase-add summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 6px 0; }
 .showcase-add form { margin-top: 10px; }
+
+/* Admin forms: numbered groups, labels tight to their inputs, short fields side by side */
+.admin-form { display: grid; gap: 18px; align-content: start; }
+.admin-form h2 { margin: 0; }
+.form-group { border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 0; display: grid; gap: 14px; background: #fbfdff; }
+.form-group > legend { padding: 0 8px; font-weight: 700; color: #1e3a8a; font-size: 15px; }
+.admin-form .field { display: grid; gap: 6px; }
+.admin-form .field > label { font-weight: 600; font-size: 14px; color: var(--ink); }
+.admin-form .req { color: #be123c; }
+.admin-form .hint { font-size: 13px; color: var(--muted); }
+.admin-form input:not([type=checkbox]):not([type=radio]):not([type=file]), .admin-form select, .admin-form textarea { background: #fff; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+.admin-form .check { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.course-thumb { width: 72px; height: 40px; object-fit: cover; border-radius: 8px; flex: none; }
+.job-row .grow { flex: 1; min-width: 0; }
+
+/* Course pictures */
+.course-card { overflow: hidden; }
+.course-card-img { width: calc(100% + 44px); margin: -22px -22px 4px; aspect-ratio: 1200 / 630; object-fit: cover; display: block; background: #e0ecff; }
+.course-summary { margin: 0; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.course-cover-img { display: block; width: 100%; aspect-ratio: 1200 / 630; max-height: 360px; object-fit: cover; border-radius: 16px; margin: 6px 0 14px; background: #e0ecff; }

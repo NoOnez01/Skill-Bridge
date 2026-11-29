@@ -1,6 +1,7 @@
 // Team pages: pilot KPIs, users, courses, workshops, problem review, safety (reports/disputes), AI spot checks,
 // and real Supabase accounts. Everything except the "real" tab works on the prototype's local data.
 
+import { isImageUrl } from '../../domain/profile-images.js';
 import { html } from '../html.js';
 import { fmtDateTime, verificationBadge } from '../format.js';
 import { me, personOf, eligibilityOf } from '../../selectors.js';
@@ -70,23 +71,38 @@ function users(state, now) {
 
 function courses(state) {
   return html`<div class="two-col">
-    <form class="panel stack-form" data-action="adminCourseSave"><h2>เพิ่มคอร์ส</h2>
-      <label for="c-title">ชื่อคอร์ส</label><input id="c-title" name="title" required maxlength="120">
-      <label for="c-provider">เว็บไซต์ผู้สอน</label><input id="c-provider" name="provider" required maxlength="80">
-      <label for="c-url">ลิงก์</label><input id="c-url" name="url" type="url" required placeholder="https://">
-      <label for="c-field">สายงาน</label><select id="c-field" name="fieldId">${fieldOptions()}</select>
-      <label for="c-axis">ทักษะที่สอน</label><select id="c-axis" name="axisId">${axisOptions()}</select>
-      <div class="row wrap"><label>จากระดับ <select name="from">${LEVELS.map((l, i) => html`<option value="${i}">${l}</option>`)}</select></label>
-        <label>ถึงระดับ <select name="to">${LEVELS.map((l, i) => html`<option value="${i}" ${i === 2 ? 'selected' : ''}>${l}</option>`)}</select></label></div>
-      <label for="c-mode">รูปแบบการเรียน</label><select id="c-mode" name="mode">${Object.entries(MODES).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>
-      <label for="c-loc">สถานที่ (ออนไซต์)</label><input id="c-loc" name="location" maxlength="120" placeholder="เช่น ห้องเรียน SkillBridge นิมมานฯ">
-      <label for="c-sched">วันเวลาเรียน</label><input id="c-sched" name="schedule" maxlength="120" placeholder="เช่น เสาร์ 09:00–16:00 หรือ เรียนได้ทุกเวลา">
-      <label for="c-hours">ชั่วโมง</label><input id="c-hours" name="hours" type="number" min="1" value="6">
-      <label class="radio"><input type="checkbox" name="free"> เรียนฟรี</label>
-      <button class="btn primary" type="submit">บันทึกคอร์ส</button>
+    <form class="panel admin-form" data-action="adminCourseSave"><h2>เพิ่มคอร์ส</h2>
+      <fieldset class="form-group"><legend>1. ข้อมูลคอร์ส</legend>
+        <div class="field"><label for="c-title">ชื่อคอร์ส <span class="req">*</span></label><input id="c-title" name="title" required maxlength="120" placeholder="เช่น พื้นฐานออกแบบโปสเตอร์"></div>
+        <div class="field"><label for="c-summary">คำอธิบายสั้น ๆ</label><textarea id="c-summary" name="summary" rows="3" maxlength="500" placeholder="เรียนอะไร เหมาะกับใคร จบแล้วทำอะไรได้"></textarea><span class="hint">แสดงบนการ์ดและหน้าคอร์ส ไม่เกิน 500 ตัวอักษร</span></div>
+        <div class="field"><label for="c-image">รูปหน้าปกคอร์ส</label><input id="c-image" name="file" type="file" accept="image/jpeg,image/png,image/webp"><span class="hint">แนวนอน ระบบตัดเป็น 1200×630 ให้</span></div>
+        <div class="grid-2">
+          <div class="field"><label for="c-provider">ผู้สอน / เว็บไซต์ <span class="req">*</span></label><input id="c-provider" name="provider" required maxlength="80"></div>
+          <div class="field"><label for="c-url">ลิงก์บทเรียน <span class="req">*</span></label><input id="c-url" name="url" type="url" required placeholder="https://"></div>
+        </div>
+      </fieldset>
+      <fieldset class="form-group"><legend>2. ทักษะที่สอน</legend>
+        <div class="field"><label for="c-field">สายงาน</label><select id="c-field" name="fieldId">${fieldOptions()}</select></div>
+        <div class="field"><label for="c-axis">ทักษะ</label><select id="c-axis" name="axisId">${axisOptions()}</select></div>
+        <div class="grid-2">
+          <div class="field"><label for="c-from">จากระดับ</label><select id="c-from" name="from">${LEVELS.map((l, i) => html`<option value="${i}">${l}</option>`)}</select></div>
+          <div class="field"><label for="c-to">ถึงระดับ</label><select id="c-to" name="to">${LEVELS.map((l, i) => html`<option value="${i}" ${i === 2 ? 'selected' : ''}>${l}</option>`)}</select></div>
+        </div>
+      </fieldset>
+      <fieldset class="form-group"><legend>3. การเรียน</legend>
+        <div class="grid-2">
+          <div class="field"><label for="c-mode">รูปแบบ</label><select id="c-mode" name="mode">${Object.entries(MODES).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select></div>
+          <div class="field"><label for="c-hours">จำนวนชั่วโมง</label><input id="c-hours" name="hours" type="number" min="1" value="6"></div>
+        </div>
+        <div class="field"><label for="c-loc">สถานที่</label><input id="c-loc" name="location" maxlength="120" placeholder="เช่น ห้องเรียน SkillBridge นิมมานฯ"><span class="hint">ต้องกรอกเมื่อเลือกออนไซต์</span></div>
+        <div class="field"><label for="c-sched">วันเวลาเรียน</label><input id="c-sched" name="schedule" maxlength="120" placeholder="เช่น เสาร์ 09:00–16:00 หรือ เรียนได้ทุกเวลา"></div>
+        <label class="check"><input type="checkbox" name="free"> เรียนฟรี</label>
+      </fieldset>
+      <div class="actions"><button class="btn primary" type="submit">บันทึกคอร์ส</button></div>
     </form>
     <div class="panel"><h2>คอร์สทั้งหมด (${state.courses.length})</h2><ul class="jobs">${state.courses.map((c) => html`<li class="job-row">
-      <span><strong>${c.title}</strong><br><span class="muted small">${MODES[c.mode] ?? MODES.online} · ${fieldById(c.fieldId)?.name} · ${c.provider} · ${c.hours} ชม. ${c.free ? '· ฟรี' : ''} · เวิร์กช็อป ${state.workshops.filter((w) => w.courseId === c.id).length}</span></span>
+      ${isImageUrl(c.imageUrl) ? html`<img class="course-thumb" src="${c.imageUrl}" alt="" loading="lazy">` : ''}
+      <span class="grow"><strong>${c.title}</strong><br><span class="muted small">${MODES[c.mode] ?? MODES.online} · ${fieldById(c.fieldId)?.name} · ${c.provider} · ${c.hours} ชม. ${c.free ? '· ฟรี' : ''} · เวิร์กช็อป ${state.workshops.filter((w) => w.courseId === c.id).length}</span></span>
       <button class="btn small warn" type="button" data-action="adminCourseDelete" data-id="${c.id}">ลบ</button></li>`)}</ul></div>
   </div>`;
 }

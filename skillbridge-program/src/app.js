@@ -35,7 +35,7 @@ import { discoveryInput, discoveryComplete, discoveryProfile } from './domain/di
 import { checkPicked, contentTypeFor, safeFileName } from './domain/media.js';
 import { certifiedVersion, isCode } from './domain/certificate.js';
 import { mascot } from './domain/gamify.js';
-import { rulesOf, checkSubmission } from './domain/course.js';
+import { rulesOf, checkSubmission, COURSE_IMAGE, MAX_SUMMARY } from './domain/course.js';
 import { ALL_KEYS as REVIEW_KEYS } from './domain/review.js';
 import { fitBox, isImageKind, allowedSource, imagePath } from './domain/profile-images.js';
 import { checkShowcase, showcaseOf, IMAGE_SPEC as SHOWCASE_IMAGE } from './domain/showcase.js';
@@ -365,7 +365,11 @@ async function markNotificationsRead() {
 }
 
 // ---------- Skill assessment: once all problems are answered, run the assessor (mock or real) once ----------
-const assessor = createAssessor({ mode: ASSESSOR_MODE, baseUrl: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, functionName: ASSESSOR_FUNCTION });
+// Real accounts send their own access token; demo accounts have none, so 'auto' grades them with the mock.
+const assessor = createAssessor({
+  mode: ASSESSOR_MODE, baseUrl: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY, functionName: ASSESSOR_FUNCTION,
+  getToken: async () => (isRemoteSession() ? real.accessToken() : ''),
+});
 let assessing = false;
 async function maybeFinishAssessment() {
   const d = store.getState().drafts?.[store.getState().session];
@@ -597,7 +601,21 @@ const REMOTE_HANDLERS = {
   },
   adminApproveEmployer: ({ employerId }, state) => remote.adminApproveEmployer(employerId, state),
   adminSetGuardian: ({ userId, value }) => remote.adminSetGuardian(userId, value),
-  adminCourseSave: (payload) => remote.adminCourseSave(payload),
+  adminCourseSave: async (payload, state, _now, form) => {
+    if (String(payload.summary ?? '').trim().length > MAX_SUMMARY) return { ok: false, error: 'too_long' };
+    const file = form?.querySelector?.('input[type=file]')?.files?.[0];
+    if (file && !allowedSource(file)) return { ok: false, error: 'bad_image' };
+    const saved = await remote.adminCourseSave(payload);
+    let imagePath = null;
+    if (file) {
+      let blob;
+      try { blob = await resizeImage(file, COURSE_IMAGE); } catch { return { ok: false, error: 'bad_image' }; }
+      imagePath = `${remote.toDbId(state.session)}/course-${Date.now().toString(36)}.jpg`;
+      try { await remote.uploadShowcaseImage(imagePath, blob); } catch { return { ok: false, error: 'upload_failed' }; }
+    }
+    if (saved.id) await remote.adminCourseMedia(saved.id, String(payload.summary ?? '').trim(), imagePath);
+    return { ok: true };
+  },
   adminCourseDelete: ({ id }) => remote.adminCourseDelete(id),
   adminWorkshopSave: (payload) => remote.adminWorkshopSave(payload),
   adminWorkshopClose: ({ id }) => remote.adminWorkshopClose(id),

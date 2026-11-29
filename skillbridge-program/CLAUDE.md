@@ -325,3 +325,18 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   visitors see them. SQL `add_showcase` / `remove_showcase`, table `showcase_items`, `growth_snapshot().showcase`
   (migration `20261129210000_showcase.sql`). Schema version 8 (`showcase` list).
 - `#/discover` quiz: the question legend used to sit on the panel border over the sky; it is floated inside the panel now.
+
+## AI grading (Claude or another model), course pictures, admin form (29 Nov 2569 — user requests)
+
+- `ASSESSOR_MODE = 'auto'` (`src/config.js`): signed-in real accounts are graded by the Edge Function `assess-skills`
+  with their own access token; demo accounts, a missing function or any error fall back to the mock. Results carry
+  `engine` (shown as "ตรวจโดย Claude (…)" / "AI จำลอง") and an optional Thai `note` per axis.
+- `supabase/functions/assess-skills`: signed-in only, ≤10 gradings per user per 30 days (counts `skill_assessments`).
+  `AI_PROVIDER=anthropic` (default; `npm:@anthropic-ai/sdk`, `claude-opus-5-5` unless `ANTHROPIC_MODEL`, effort medium,
+  structured output via `output_config.format` json_schema, server-side `fallbacks: "default"`) or `openai` (any
+  OpenAI-compatible endpoint: `OPENAI_BASE_URL`, `OPENAI_MODEL`, `OPENAI_API_KEY`). Pure prompt/schema/mapping in
+  `supabase/functions/_shared/grading.js` (tested). The model grades axes only; RIASEC/field fit stay in the app.
+  Candidate text is fenced as data (`<<<…>>>`) and the system prompt says to ignore instructions inside it.
+- Courses have `summary` (≤500) and a cover picture (`COURSE_IMAGE` 1200×630, uploaded to `portfolio` as
+  `<admin uid>/course-*.jpg`, set with `admin_course_media`; `courses_json` returns `summary`, `image`). Migration
+  `20261129220000_course_media.sql`. The admin course form is grouped (`.admin-form`, `.form-group`, `.grid-2`).

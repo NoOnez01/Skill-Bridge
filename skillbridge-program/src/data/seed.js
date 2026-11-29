@@ -180,7 +180,7 @@ export function seed(now = DEMO_NOW) {
   const PAY = { j1: [1500, true], j2: [800, true], j3: [2000, true] };
   for (const j of jobs) {
     const [amount, paid] = PAY[j.id] ?? [0, false];
-    Object.assign(j, { amount, payment: paid ? { status: 'held', paidAt: j.history[1]?.at ?? j.history[0].at, ref: `MOCK-${j.id.toUpperCase()}` } : { status: 'unpaid' } });
+    Object.assign(j, { amount, payment: paid ? { status: 'held', paidAt: (j.history.find((h) => h.action === 'submit') ?? j.history.at(-1)).at, ref: `MOCK-${j.id.toUpperCase()}` } : { status: 'unpaid' } });
   }
 
   return structuredClone({

@@ -1,5 +1,5 @@
-// Mock payment / escrow for a hire (pure). No real money moves: the employer "pays" into a held balance after the
-// worker accepts; it is released to the worker when the job completes (or auto-closes after the worker delivered),
+// Mock payment / escrow for a hire (pure). No real money moves: the employer "pays" into a held balance only after the
+// worker has submitted the work; it is released to the worker when the job completes (or auto-closes after the worker delivered),
 // frozen while disputed, and refunded if the job ends without delivery. Same states a real gateway would report.
 
 export const MAX_AMOUNT = 1_000_000;
@@ -31,7 +31,10 @@ export function paymentState(job) {
   return 'held';
 }
 
-export const canPay = (job, uid) => uid === job?.employerId && paymentState(job) === 'unpaid' && ['accepted', 'submitted', 'closed'].includes(job.status);
+// Pay only once the work is delivered (submitted or later). Before that the employer sees "waiting for the work".
+export const PAYABLE = ['submitted', 'closed', 'completed', 'auto_closed'];
+export const canPay = (job, uid) => uid === job?.employerId && paymentState(job) === 'unpaid' && PAYABLE.includes(job.status);
+export const waitingForWork = (job) => paymentState(job) === 'unpaid' && ['offered', 'accepted'].includes(job?.status);
 
 export const breakdown = (amount) => {
   const fee = Math.round(amount * FEE_RATE);

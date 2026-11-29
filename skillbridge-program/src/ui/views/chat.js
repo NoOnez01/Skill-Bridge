@@ -4,7 +4,7 @@ import { html } from '../html.js';
 import { fmtDateTime, avatar, back, notFound, REVIEW_QUESTIONS } from '../format.js';
 import { me, personOf, isBlocked, iBlocked, chatsOf, otherPartyId, jobsBetween, myNotifications } from '../../selectors.js';
 import { nextActions, daysLeft, ACTION_LABEL, STATUS_LABEL } from '../../domain/hire.js';
-import { paymentState, canPay, breakdown, fmtBaht, mockPayPayload, PAY_LABEL } from '../../domain/payment.js';
+import { paymentState, canPay, breakdown, fmtBaht, mockPayPayload, PAY_LABEL, waitingForWork } from '../../domain/payment.js';
 import { qrSvg } from '../qr.js';
 
 const STEPS = ['ยืนยันจ้าง', 'รับงาน', 'ส่งงานแล้ว', 'ปิดงาน', 'ยืนยันปิดงาน'];
@@ -44,7 +44,8 @@ function paymentBox(state, job) {
       <div><p class="small">สแกนจ่ายไม่ได้จริง (QR จำลอง) กดปุ่มเพื่อจำลองการชำระ เงินจะถูกถือไว้จนปิดงาน</p>
       <button class="btn primary" type="button" data-action="payJob" data-job-id="${job.id}">ชำระค่าจ้าง (จำลอง)</button></div></div>` : ''}
     ${job.payment?.ref ? html`<p class="muted small">เลขอ้างอิง ${job.payment.ref}</p>` : ''}
-    ${st === 'unpaid' && state.session === job.userId ? html`<p class="muted small">ผู้จ้างจะชำระเข้าระบบหลังคุณกดรับงาน เริ่มทำงานเมื่อเห็นสถานะ "ชำระแล้ว"</p>` : ''}
+    ${waitingForWork(job) && state.session === job.employerId ? html`<p class="muted small">ชำระได้หลังผู้รับงานส่งงานแล้ว</p>` : ''}
+    ${waitingForWork(job) && state.session === job.userId ? html`<p class="muted small">ผู้จ้างจะชำระเข้าระบบหลังคุณส่งงาน ระบบถือเงินไว้จนปิดงานแล้วโอนให้คุณ</p>` : ''}
   </div>`;
 }
 

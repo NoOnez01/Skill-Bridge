@@ -250,8 +250,9 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
   and onboarding (`onboardingRow` requires `pdpa`, row carries `pdpa_version`); signed-in people without the current
   `PDPA_VERSION` are sent to `#/consent` (`accept_pdpa`). Profile "ข้อมูลของฉัน" sends rights requests
   (`request_data`: export/correct/delete/withdraw); admin tab "คำขอข้อมูล (PDPA)". Text is a sample — lawyer review.
-- **Mock payment** (`domain/payment.js`): `hire` takes `amount` (THB); after the worker accepts, the employer pays into
-  escrow with a mock QR (`pay_job`, payment `{status:'held', ref}`); released when the job completes or auto-closes,
+- **Mock payment** (`domain/payment.js`): `hire` takes `amount` (THB); only **after the worker submits the work**
+  (`PAYABLE`: submitted/closed/completed/auto_closed — user request, migration `20261129170000_pay_after_submit.sql`)
+  the employer pays into escrow with a mock QR (`pay_job`, payment `{status:'held', ref}`); released when the job completes or auto-closes,
   frozen while disputed. No real money and the QR isn't a real PromptPay payload.
 - **Rollout safety**: if `growth_snapshot()` is missing (migrations not pushed), `remote.js` turns the new gates off
   (age check, PDPA) instead of locking people out, `linkCourses` attaches course-less workshops to a course, and RPC

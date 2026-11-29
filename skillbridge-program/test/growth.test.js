@@ -326,7 +326,7 @@ test('age check: 20+ must verify with a valid 13-digit ID before work, chat or h
   assert.equal(store.dispatch({ type: 'verifyAge', idNumber: '1103702345679' }).error, 'not_needed_age');
 });
 
-test('mock payment: amount on hire, pay after accept, held → released on completion, frozen on dispute', async () => {
+test('mock payment: amount on hire, pay only after the work is submitted, held → released on completion, frozen on dispute', async () => {
   const { paymentState, canPay, parseAmount, mockPayPayload } = await import('../src/domain/payment.js');
   const { renderChat } = await import('../src/ui/views/chat.js');
   assert.equal(parseAmount('1,500'), 1500);
@@ -341,10 +341,16 @@ test('mock payment: amount on hire, pay after accept, held → released on compl
   assert.equal(store.dispatch({ type: 'payJob', jobId }).error, 'cannot_pay', 'not before the worker accepts');
   as(store, 'u1');
   store.dispatch({ type: 'jobAction', jobId, action: 'accept', from: 'offered' });
+  as(store, 'u5');
+  assert.equal(store.dispatch({ type: 'payJob', jobId }).error, 'cannot_pay', 'accepted but not delivered yet');
+  const chatId = store.dispatch({ type: 'startChat', userId: 'u1' }).chatId;
+  assert.ok(!renderChat(store.getState(), chatId, {}, NOW).includes('data-action="payJob"'));
+  assert.ok(renderChat(store.getState(), chatId, {}, NOW).includes('ชำระได้หลังผู้รับงานส่งงานแล้ว'));
+  as(store, 'u1');
+  store.dispatch({ type: 'jobAction', jobId, action: 'submit', from: 'accepted' });
   assert.equal(store.dispatch({ type: 'payJob', jobId }).error, 'wrong_role');
   as(store, 'u5');
   assert.equal(canPay(job(), 'u5'), true);
-  const chatId = store.dispatch({ type: 'startChat', userId: 'u1' }).chatId;
   assert.ok(renderChat(store.getState(), chatId, {}, NOW).includes('data-action="payJob"'));
   assert.equal(store.dispatch({ type: 'payJob', jobId }).ok, true);
   assert.equal(paymentState(job()), 'held');

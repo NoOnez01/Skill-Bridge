@@ -1209,3 +1209,15 @@ fieldset.scene .step-no { flex: none; margin-top: 2px; }
 /* Final call-to-action band */
 .cta-sky .soft { color: #dbeafe; }
 @media (min-width: 900px) { .hero .fc-job { top: 196px; } .hero .fc-port { z-index: 1; } }
+
+/* Link chips (field switchers on the skills page and profile): no underline, clear selected state, hover feedback */
+a.chip { text-decoration: none; font-weight: 600; border: 1px solid #bfdbfe; background: #fff; color: var(--blue); padding: 6px 14px; }
+a.chip.sponsor { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 6px 14px -8px rgba(37, 99, 235, .7); }
+a.chip:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { a.chip:not(.sponsor):hover { background: var(--blue-soft); border-color: var(--blue); } }
+
+/* Small info lines that sit directly on the sky background: put them on a light pill so they stay readable */
+.list-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; padding: 7px 14px; border-radius: 999px;
+  background: rgba(255, 255, 255, .92); border: 1px solid #dbeafe; color: var(--ink); font-size: 14px; box-shadow: 0 4px 12px -8px rgba(15, 23, 42, .25); }
+.list-meta a { color: var(--blue); font-weight: 600; text-decoration: none; }
+.list-meta a:hover { text-decoration: underline; text-underline-offset: 3px; }

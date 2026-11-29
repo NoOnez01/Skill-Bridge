@@ -340,3 +340,15 @@ Migration `supabase/migrations/20261129150000_chat_pdpa_payment.sql`.
 - Courses have `summary` (≤500) and a cover picture (`COURSE_IMAGE` 1200×630, uploaded to `portfolio` as
   `<admin uid>/course-*.jpg`, set with `admin_course_media`; `courses_json` returns `summary`, `image`). Migration
   `20261129220000_course_media.sql`. The admin course form is grouped (`.admin-form`, `.form-group`, `.grid-2`).
+
+## Admin "AI ทำงาน" terminal (29 Nov 2569 — user request)
+
+- `assess-skills` writes one `public.ai_runs` row per request (status running → ok/error/denied, short Thai `steps`,
+  levels, tokens, duration; never the answer text). Admin read only (RLS `private.is_admin()`), in the Realtime
+  publication. Migration `20261129230000_ai_runs.sql`.
+- Admin tab `?tab=ai` (`aiTab` in `views/admin.js`, pure helpers `domain/ai-log.js`): 24-hour numbers + a terminal-style
+  log (`.terminal`), loaded with `adminAiRuns` and refreshed live through `subscribeAiRuns` while the tab is open
+  (`watchAiRuns` in `app.js` unsubscribes when leaving). Demo admins see an empty terminal with a note.
+- Gemini was considered (user asked about the free API) and NOT added: the Gemini API terms bar services likely used by
+  under-18s (this app is 15+) and the free tier allows human review/training on inputs. Don't add it without the user
+  accepting that. PDPA notice v`2026-11-29-pilot-3` names Anthropic as the AI processor.

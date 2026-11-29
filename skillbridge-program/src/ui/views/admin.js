@@ -1,6 +1,7 @@
 // Team pages: pilot KPIs, users, courses, workshops, problem review, safety (reports/disputes), AI spot checks,
 // and real Supabase accounts. Everything except the "real" tab works on the prototype's local data.
 
+import { terminalLines, aiStats } from '../../domain/ai-log.js';
 import { isImageUrl } from '../../domain/profile-images.js';
 import { html } from '../html.js';
 import { fmtDateTime, verificationBadge } from '../format.js';
@@ -15,7 +16,7 @@ import { DATA_REQUESTS } from '../../domain/pdpa.js';
 
 const TABS = [
   ['overview', 'ภาพรวม'], ['users', 'ผู้ใช้'], ['courses', 'คอร์ส'], ['workshops', 'เวิร์กช็อป'],
-  ['problems', 'โจทย์ประเมิน'], ['safety', 'รายงานและโต้แย้ง'], ['audit', 'สุ่มตรวจ AI'], ['dropoff', 'ผู้เรียนเสี่ยงหลุด'], ['certs', 'เกียรติบัตร'], ['pdpa', 'คำขอข้อมูล (PDPA)'], ['real', 'บัญชีจริง (Supabase)'],
+  ['problems', 'โจทย์ประเมิน'], ['safety', 'รายงานและโต้แย้ง'], ['ai', 'AI ทำงาน'], ['audit', 'สุ่มตรวจ AI'], ['dropoff', 'ผู้เรียนเสี่ยงหลุด'], ['certs', 'เกียรติบัตร'], ['pdpa', 'คำขอข้อมูล (PDPA)'], ['real', 'บัญชีจริง (Supabase)'],
 ];
 const TIER_TH = { blocked: 'ต่ำกว่า 15', minor: '15–17', young: '18–19', adult: '20+' };
 const name = (state, id) => personOf(state, id)?.name ?? id;
@@ -246,7 +247,30 @@ function real(realState) {
   </li>`)}</ul>` : html`<p class="empty">ยังไม่มีบัญชีจริง</p>`}</div>`;
 }
 
-export function renderAdmin(state, query = {}, now = new Date().toISOString(), realState = { status: 'need-real-admin' }) {
+// "AI ทำงาน": live terminal of what the grading AI is doing (from public.ai_runs), plus 24-hour numbers.
+function aiTab(state, now, ai = { status: 'demo', runs: [] }) {
+  const runs = (ai.runs ?? []).map((r) => ({ ...r, userName: personOf(state, `sb:${r.userId}`)?.name ?? '' }));
+  const st = aiStats(runs, now);
+  const lines = terminalLines(runs);
+  const tile = (label, value) => html`<div><span class="label">${label}</span><strong>${value}</strong></div>`;
+  return html`<div class="panel ai-panel">
+    <div class="row between wrap"><h2>AI กำลังทำอะไร</h2>
+      <span class="row wrap">${ai.live ? html`<span class="live-dot">สด</span>` : ''}<button class="btn small ghost" type="button" data-local="ai-refresh">โหลดใหม่</button></span></div>
+    <div class="analysis-summary ai-stats">${tile('งาน 24 ชม.', st.total)}${tile('สำเร็จ', st.ok)}${tile('ผิดพลาด', st.error)}${tile('ถูกจำกัดโควตา', st.denied)}
+      ${tile('กำลังทำ', st.running)}${tile('เวลาเฉลี่ย', st.avgSeconds === null ? '-' : `${st.avgSeconds} วิ`)}${tile('tokens 24 ชม.', st.tokens.toLocaleString('en-US'))}${tile('โมเดลล่าสุด', st.model || '-')}</div>
+    ${ai.status === 'demo' ? html`<p class="notice">ดูได้เมื่อเข้าสู่ระบบด้วยบัญชีแอดมินจริง และ push migration ai_runs แล้ว · บัญชีสาธิตใช้ AI จำลองในเบราว์เซอร์ จึงไม่มีบันทึก</p>` : ''}
+    ${ai.status === 'error' ? html`<p class="notice warn">${ai.error}</p>` : ''}
+    <div class="terminal" role="log" aria-live="polite" aria-label="บันทึกการทำงานของ AI">
+      <div class="terminal-bar"><span></span><span></span><span></span><code>assess-skills · ai_runs</code></div>
+      <pre>${ai.status === 'loading' ? html`<span class="t-step">กำลังโหลด…</span>` : lines.length
+        ? lines.map((l) => html`<span class="t-line t-${l.kind}"><span class="t-time">[${l.time}]</span> ${l.text}</span>`)
+        : html`<span class="t-step">ยังไม่มีงาน AI · รอคำขอแรก…</span>`}<span class="t-cursor">▌</span></pre>
+    </div>
+    <p class="muted small">เก็บเฉพาะจำนวนคำตอบ ระดับที่ได้ เวลา และจำนวน token ไม่เก็บข้อความที่ผู้ใช้ตอบ · แสดง 150 งานล่าสุด</p>
+  </div>`;
+}
+
+export function renderAdmin(state, query = {}, now = new Date().toISOString(), realState = { status: 'need-real-admin' }, aiState = { status: 'demo', runs: [] }) {
   if (!isAdmin(me(state))) {
     return String(html`<header class="hero"><h1>สำหรับทีมงานเท่านั้น</h1><p class="lede">หน้านี้เปิดได้เฉพาะบัญชีผู้ดูแลระบบ</p></header>`);
   }
@@ -255,5 +279,5 @@ export function renderAdmin(state, query = {}, now = new Date().toISOString(), r
   return String(html`<header class="hero"><p class="eyebrow">ผู้ดูแลระบบ</p><h1>${TABS.find(([t]) => t === current)[1]}</h1>
       <nav class="tabs admin-tabs" aria-label="หมวดผู้ดูแลระบบ">${TABS.map(([t, label]) => html`<a href="#/admin?tab=${t}" ${t === current ? html`aria-current="page"` : ''}>${label}</a>`)}</nav>
     </header>
-    ${current === 'real' ? real(realState) : body(state, now)}`);
+    ${current === 'real' ? real(realState) : current === 'ai' ? aiTab(state, now, aiState) : body(state, now)}`);
 }

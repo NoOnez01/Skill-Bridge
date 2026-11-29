@@ -1137,3 +1137,29 @@ fieldset.scene .step-no { flex: none; margin-top: 2px; }
 .course-card-img { width: calc(100% + 44px); margin: -22px -22px 4px; aspect-ratio: 1200 / 630; object-fit: cover; display: block; background: #e0ecff; }
 .course-summary { margin: 0; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .course-cover-img { display: block; width: 100%; aspect-ratio: 1200 / 630; max-height: 360px; object-fit: cover; border-radius: 16px; margin: 6px 0 14px; background: #e0ecff; }
+
+/* Admin "AI ทำงาน": terminal-style live log */
+.ai-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0; }
+@media (max-width: 720px) { .ai-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.terminal { border-radius: 14px; overflow: hidden; background: #0b1220; border: 1px solid #1e293b; box-shadow: var(--shadow); }
+.terminal-bar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #111a2e; border-bottom: 1px solid #1e293b; }
+.terminal-bar > span { width: 10px; height: 10px; border-radius: 50%; background: #f87171; }
+.terminal-bar > span:nth-child(2) { background: #fbbf24; }
+.terminal-bar > span:nth-child(3) { background: #34d399; }
+.terminal-bar code { margin-inline-start: 8px; color: #94a3b8; font-size: 12px; }
+.terminal pre { margin: 0; padding: 14px 16px; max-height: 460px; overflow: auto; color: #e2e8f0; font: 13px/1.7 ui-monospace, "Cascadia Code", Consolas, "IBM Plex Sans Thai", monospace; white-space: pre-wrap; word-break: break-word; }
+.t-line { display: block; }
+.t-time { color: #64748b; }
+.t-start { color: #93c5fd; font-weight: 600; }
+.t-step { color: #cbd5e1; }
+.t-ok { color: #4ade80; }
+.t-error { color: #f87171; }
+.t-denied { color: #fbbf24; }
+.t-running { color: #fde68a; }
+.t-cursor { color: #4ade80; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.live-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #047857; }
+.live-dot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .t-cursor, .live-dot::before { animation: none; } }
+.terminal + p { margin-top: 10px; }

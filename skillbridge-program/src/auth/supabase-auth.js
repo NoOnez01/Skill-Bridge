@@ -356,6 +356,21 @@ export async function adminAudit({ kind, refId, verdict, note = '' }) {
   return rpc('admin_audit', { p_kind: kind, p_ref_id: refId, p_verdict: verdict, p_note: String(note ?? '') });
 }
 
+// AI activity log for the admin tab (RLS: team only). Newest 150 runs.
+export async function adminAiRuns() {
+  const sb = await client();
+  const { data, error } = await sb.from('ai_runs').select('*').order('started_at', { ascending: false }).limit(150);
+  if (error) throw error;
+  return data ?? [];
+}
+
+// Live updates while the admin watches the AI tab.
+export async function subscribeAiRuns(onChange) {
+  const sb = await client();
+  const channel = sb.channel('ai-runs').on('postgres_changes', { event: '*', schema: 'public', table: 'ai_runs' }, onChange).subscribe();
+  return () => sb.removeChannel(channel);
+}
+
 export async function subscribeRealtime(onChange) {
   const sb = await client();
   const channel = sb

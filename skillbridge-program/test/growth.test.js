@@ -640,3 +640,28 @@ test('courses: admin adds a picture and a short description; card and course pag
   assert.equal(store.dispatch({ type: 'adminCourseSave', ...base, summary: 'ใหม่' }).ok, true);
   assert.equal(store.getState().courses.find((c) => c.id === c0.id).imageUrl, 'https://img.test/c.jpg', 'saving without a new picture keeps the old one');
 });
+
+test('admin AI tab: terminal lines and 24h numbers from ai_runs; no answer text', async () => {
+  const { terminalLines, aiStats, runFromRow, clock } = await import('../src/domain/ai-log.js');
+  const { renderAdmin } = await import('../src/ui/views/admin.js');
+  assert.equal(clock('2026-11-29T05:04:03Z'), '12:04:03', 'Bangkok time');
+  const rows = [
+    { id: 'r1', user_id: 'u-1', task: 'assess', provider: 'anthropic', model: 'claude-opus-5-5', field_id: 'data', answers: 3, status: 'ok', detail: '',
+      steps: [{ at: '2026-11-29T05:00:01Z', msg: 'ส่งให้ anthropic/claude-opus-5-5' }], levels: { 'data.sql': 2 }, input_tokens: 1200, output_tokens: 300,
+      started_at: '2026-11-29T05:00:00Z', finished_at: '2026-11-29T05:00:04Z', duration_ms: 4200 },
+    { id: 'r2', user_id: 'u-2', task: 'assess', provider: 'anthropic', model: 'claude-opus-5-5', field_id: 'design', answers: 3, status: 'error', detail: 'provider_500 <script>',
+      steps: [], started_at: '2026-11-29T05:10:00Z', finished_at: '2026-11-29T05:10:02Z', duration_ms: 2000 },
+    { id: 'r3', user_id: 'u-3', status: 'running', provider: 'anthropic', model: '', field_id: 'data', steps: [], started_at: '2026-11-29T05:20:00Z' },
+  ].map(runFromRow);
+  const lines = terminalLines(rows);
+  assert.equal(lines[0].kind, 'start');
+  assert.ok(lines.some((l) => l.kind === 'ok' && l.text.includes('4.2s') && l.text.includes('1200+300')));
+  assert.equal(lines.at(-1).kind, 'running');
+  const st = aiStats(rows, '2026-11-29T06:00:00Z');
+  assert.deepEqual([st.total, st.ok, st.error, st.running, st.tokens, st.avgSeconds], [3, 1, 1, 1, 1500, 3.1]);
+  const store = make();
+  as(store, 'admin');
+  const page = renderAdmin(store.getState(), { tab: 'ai' }, NOW, undefined, { status: 'ready', runs: rows, live: true });
+  assert.ok(page.includes('class="terminal"') && page.includes('สด') && page.includes('provider_500 &lt;script&gt;'));
+  assert.ok(renderAdmin(store.getState(), { tab: 'ai' }, NOW).includes('ยังไม่มีงาน AI'), 'demo: empty terminal with a note');
+});

@@ -233,4 +233,5 @@ git push origin "$(git subtree split --prefix skillbridge-program)":refs/heads/g
    4. ทดสอบ: ทำแบบประเมินด้วยบัญชีจริง หน้าทักษะจะขึ้น "ตรวจโดย Claude (claude-opus-5-5)"
    - ใช้ AI เจ้าอื่นแทน (OpenAI, Gemini, Typhoon ที่มี API แบบ OpenAI): `supabase secrets set AI_PROVIDER=openai OPENAI_API_KEY=... OPENAI_MODEL=... OPENAI_BASE_URL=...`
    - จำกัดไว้ 10 ครั้งต่อคนต่อ 30 วัน เพื่อคุมค่าใช้จ่าย
-15. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร
+15. **หน้าแอดมิน "AI ทำงาน" (terminal ดูงาน AI สด ๆ):** รัน `supabase db push` (ขึ้น `20261129230000_ai_runs.sql`) แล้ว deploy function ใหม่ `supabase functions deploy assess-skills --use-api`
+16. **งานถัดไปที่ยังเป็นระบบจำลอง:** AI ตรวจงาน (Edge Function), การจ่ายเงินจริง (payment gateway), LINE push และ e-KYC สำหรับยืนยันบัตร

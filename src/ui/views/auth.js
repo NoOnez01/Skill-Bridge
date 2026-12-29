@@ -15,15 +15,15 @@ function aside(state, title, lede) {
       ${users ? html`<div><strong>${users}</strong><span>ผู้ใช้ในพอร์ต</span></div>` : ''}
       ${employers ? html`<div><strong>${employers}</strong><span>นายจ้างยืนยันแล้ว</span></div>` : ''}
     </div>
-    <p class="auth-note">เข้าสู่ระบบด้วย LINE, Google, เบอร์โทร หรืออีเมล เก็บเฉพาะวันเกิดและผลการยืนยัน ไม่เก็บรูปบัตรประชาชน</p>
+    <p class="auth-note">เข้าสู่ระบบด้วย LINE, Google หรืออีเมล เก็บเฉพาะวันเกิดและผลการยืนยัน ไม่เก็บรูปบัตรประชาชน</p>
   </div>`;
 }
 
 // LINE / Google sign-in, shared by the login and sign-up pages. A first sign-in goes to onboarding (name + birth date).
 function otherSignIns() {
   return html`<div class="social-row">
-      <button class="btn block line-btn" type="button" data-real="line">LINE <span class="arrow" aria-hidden="true">↗</span></button>
-      <button class="btn block google-btn" type="button" data-real="google"><span class="g-mark" aria-hidden="true">G</span> Google <span class="arrow" aria-hidden="true">↗</span></button>
+      <button class="btn block line-btn" type="button" data-real="line"><img src="assets/line.png" width="32" height="32" alt="">ดำเนินการต่อด้วย LINE</button>
+      <button class="btn block google-btn" type="button" data-real="google"><img src="assets/google.png" width="40" height="40" alt="">ดำเนินการต่อด้วย Google</button>
     </div>`;
 }
 

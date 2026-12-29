@@ -24,12 +24,12 @@ function tiles(state, p) {
     const done = mine.filter((s) => { const c = cohortOf(state, s); return c && isComplete(s, c); }).length;
     const credit = creditOf(state, p.id);
     return html`<div class="bento dash-tiles">
-      <a class="tile b-blue" href="#/workshops"><p class="eyebrow">เวิร์กช็อป</p><span class="big">${mine.length - done}</span><p>กำลังทำอยู่ ดูโจทย์ที่เปิดรับ</p></a>
+      <a class="tile b-blue" href="#/workshops"><p class="eyebrow">เวิร์กช็อป</p><span class="big">${mine.length - done}</span><p>รายการที่กำลังทำ</p></a>
       <a class="tile b-lime" href="#/profile/${p.id}"><p class="eyebrow">พอร์ตของฉัน</p><span class="big">${done}</span><p>ผลงานที่ทำจบ ${credit.isNew ? '· ผู้ใช้ใหม่' : `· เครดิต ${credit.score}`}</p></a>
-      <a class="tile b-black" href="#/chats"><p class="eyebrow">งานและแชท</p><span class="big">${waiting}</span><p>งานที่รอคุณดำเนินการ จาก ${chats} แชท</p></a>
+      <a class="tile b-black" href="#/chats"><p class="eyebrow">แชทและงาน</p><span class="big">${waiting}</span><p>งานที่รอคุณดำเนินการ จาก ${chats} แชท</p></a>
       ${assessedFields(state, p.id).length
         ? html`<a class="tile b-lime" href="#/skills"><p class="eyebrow">ทักษะของฉัน</p><span class="big">${assessedFields(state, p.id).length}</span><p>สายงานที่วัดแล้ว ดูกราฟและคอร์สแนะนำ</p></a>`
-        : html`<a class="tile b-blue" href="#/assessment"><p class="eyebrow">ทักษะของฉัน</p><p>ประเมินทักษะสั้น ๆ แล้วดูว่าควรเรียนอะไรต่อ</p><span class="go">เริ่มเลย ${arrow()}</span></a>`}
+        : html`<a class="tile b-blue" href="#/assessment"><p class="eyebrow">ทักษะของฉัน</p><p>ประเมินทักษะสั้น ๆ แล้วดูว่าควรเรียนอะไรต่อ</p><span class="go">เริ่มประเมิน ${arrow()}</span></a>`}
     </div>`;
   }
   const open = state.jobs.filter((j) => j.employerId === p.id && ['offered', 'accepted', 'submitted', 'closed'].includes(j.status)).length;
@@ -113,7 +113,7 @@ export function renderDashboard(state, query = {}, now) {
         ? (best >= 0 ? `คะแนนสูงสุดของคุณตอนนี้ ${best}/100 (ประเมินโดย AI) ทำเวิร์กช็อปต่อเพื่อเพิ่มผลงานในพอร์ต` : 'เริ่มจากเวิร์กช็อปแรก ผลงานที่ทำจบจะขึ้นพอร์ตให้นายจ้างเห็น')
         : 'ค้นหาคนจากผลงานจริง ทักแชท และยืนยันจ้างในระบบ'}</p>
       <div class="hero-cta">${p.kind === 'user'
-        ? html`<a class="btn primary" href="#/courses">ไปที่คอร์สและเวิร์กช็อป ${arrow()}</a><a class="btn ghost" href="#/profile/${p.id}">ดูพอร์ตของฉัน</a>`
+        ? html`<a class="btn primary" href="#/courses">เลือกคอร์ส ${arrow()}</a><a class="btn ghost" href="#/profile/${p.id}">ดูพอร์ตของฉัน</a>`
         : html`<a class="btn primary" href="#/search">ค้นหาคนเก่ง ${arrow()}</a><a class="btn ghost" href="#/chats">แชทและงาน</a>`}</div>
     </div></div></header>
     ${p.kind === 'user' && eligibilityOf(state, p.id, now).needsGuardian && !p.guardianVerified

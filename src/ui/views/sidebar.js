@@ -11,12 +11,12 @@ export function renderSidebar(state, current, now = new Date().toISOString(), qu
   if (!p) return '';
   const unread = unreadCount(state, p.id);
   const link = (route, href, label, extra = '') =>
-    html`<a class="side-link" href="${href}" ${current === route ? html`aria-current="page"` : ''}>${label}${extra}</a>`;
+    html`<a class="side-link" href="${href}" ${current === route && !(route === 'chats' && query.as === 'employer') ? html`aria-current="page"` : ''}>${label}${extra}</a>`;
   const links = p.kind === 'admin'
     ? [link('admin', '#/admin', 'ผู้ดูแลระบบ'), link('workshops', '#/workshops', 'เวิร์กช็อป'), link('notifications', '#/notifications', 'การแจ้งเตือน')]
     : [
       link('dashboard', '#/dashboard', 'หน้าหลัก'),
-      link('skills', '#/skills', 'ทักษะของฉัน'),
+      link(current === 'assessment' ? 'assessment' : 'skills', '#/skills', 'ทักษะของฉัน'),
       html`<a class="side-link" href="#/courses" ${current === 'courses' || current === 'workshops' ? html`aria-current="page"` : ''}>คอร์สและเวิร์กช็อป</a>`,
       link('profile', `#/profile/${p.id}`, p.kind === 'user' ? 'พอร์ตของฉัน' : 'โปรไฟล์บริษัท'),
       link('chats', '#/chats', 'แชทและงาน'),
@@ -28,10 +28,11 @@ export function renderSidebar(state, current, now = new Date().toISOString(), qu
     ? html`<p class="side-group">นายจ้าง</p>${link('search', '#/search', 'ค้นหาคนเก่ง')}<a class="side-link" href="#/chats?as=employer" ${current === 'chats' && query.as === 'employer' ? html`aria-current="page"` : ''}>งานที่ฉันจ้าง</a>`
     : '';
   return String(html`
-    <a class="brand side-brand" href="#/dashboard"><img class="brand-logo" src="logo.jpg" alt="" width="42" height="42"><span>Skill<b>bridge</b></span></a>
+    <a class="brand side-brand" aria-label="SkillBridge หน้าหลัก" href="#/dashboard"><span class="brand-symbol" aria-hidden="true"></span><span class="brand-wordmark" aria-hidden="true"></span></a>
     <div class="side-me">${avatarOf(state, p, 'md')}<span><strong>${p.name}</strong><span class="small">${KIND_TH[p.kind] ?? ''}</span></span></div>
     <nav class="side-nav" aria-label="เมนูหลัก">${links}${employerLinks}</nav>
     <div class="side-foot">
+      ${link('profile-settings', '#/profile-settings', 'ตั้งค่าโปรไฟล์')}
       ${link('settings', '#/settings', 'ตั้งค่าบัญชี')}
       <button class="side-link danger" type="button" data-action="logout">ออกจากระบบ</button>
     </div>`);

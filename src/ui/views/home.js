@@ -5,30 +5,21 @@ import { fmtDate, arrow } from '../format.js';
 import { FIELDS } from '../../data/skills/fields.js';
 import { workshopCover } from '../workshop-cover.js';
 
+import { courseArt } from '../course-art.js';
+import { isImageUrl } from '../../domain/profile-images.js';
+
 const openCohort = (w, now) => w.cohorts.find((c) => Date.parse(c.deadline) >= Date.parse(now)) ?? w.cohorts.at(-1);
 
-function heroVisual(state) {
-  const ws = state.workshops[0];
-  return html`<div class="hero-visual" aria-hidden="true">
-    <div class="float-card fc-port">
-      <div class="row"><span class="avatar usr" aria-hidden="true">ต</span><span><strong>ตัวอย่างพอร์ตผลงาน</strong><span class="muted small">ส่งได้หลายฉบับก่อนเดดไลน์</span></span></div>
-      <span class="ws-track">${ws?.track ?? 'กราฟิก'}</span>
-      <p class="fc-title">${ws?.title ?? 'ออกแบบโปสเตอร์ประชาสัมพันธ์ร้านชุมชน'}</p>
-      <div class="row"><span class="score"><strong>85</strong><small>/100</small></span><span class="ai">ประเมินโดย AI</span></div>
+function featured(course) {
+  if (!course) return '';
+  return html`<a class="featured-course" href="#/courses/${course.id}">
+    ${isImageUrl(course.imageUrl) ? html`<img src="${course.imageUrl}" alt="">` : courseArt(course)}
+    <div><span class="chip">คอร์สแนะนำ</span>
+      <strong>${course.title}</strong>
+      <span>${course.free ? 'เรียนฟรี' : 'มีค่าเรียน'} · ${course.hours} ชม. · ${course.mode === 'onsite' ? 'ออนไซต์' : 'ออนไลน์'}</span>
+      <b class="go">ดูรายละเอียด ${arrow()}</b>
     </div>
-    <div class="float-card fc-job">
-      <p class="eyebrow">การจ้างงาน</p>
-      <p class="fc-title">ยืนยันจ้างสองฝ่ายในระบบ</p>
-      <ol class="mini-steps"><li class="done"></li><li class="done"></li><li class="done"></li><li class="done"></li><li></li></ol>
-      <span class="muted small">ส่งงาน · ปิดงาน · รีวิว</span>
-    </div>
-    <div class="float-card fc-credit">
-      <p class="eyebrow">เครดิต</p>
-      <span class="big">92</span>
-      <span class="small">คิดจากผู้รีวิวที่ไม่ซ้ำกัน</span>
-    </div>
-    <span class="fc-note">ตัวอย่างภาพรวมในระบบ</span>
-  </div>`;
+  </a>`;
 }
 
 const STEPS = [
@@ -65,38 +56,56 @@ export function landingStats(state, now = new Date().toISOString()) {
 }
 
 export function renderHome(state, query = {}, now) {
-  const users = Object.values(state.people).filter((p) => p.kind === 'user');
+  const pick = state.courses?.find((c) => c.free && state.workshops.some((w) => w.courseId === c.id)) ?? state.courses?.[0];
   const tracks = [...new Set(state.workshops.map((w) => w.track))];
   const picked = tracks.includes(query.track) ? query.track : '';
-  const shown = state.workshops.filter((w) => !picked || w.track === picked);
-  const sponsored = state.workshops.filter((w) => w.cohorts.some((c) => c.sponsorEmployerId)).length;
+  const shown = state.workshops.filter((w) => w.cohorts.length && (!picked || w.track === picked));
   const st = landingStats(state, now);
 
   return String(html`
   <header class="hero home-hero">
     <div class="home-hero-grid">
       <div>
-        <p class="eyebrow">แพลตฟอร์มฝึกงานจากงานจริง สำหรับอายุ 15 ปีขึ้นไป</p>
-        <h1>พิสูจน์ฝีมือด้วยผลงานจริง แล้วได้งานแรกของคุณ</h1>
-        <ul class="hero-ticks">
-          <li>ทำโจทย์จากธุรกิจจริง ส่งได้หลายฉบับ ร่างแรกเก็บไว้เสมอ</li>
-          <li>ให้ AI ช่วยตรวจตามเกณฑ์ที่เปิดเผยทุกข้อ ตรวจฟรี 3 ครั้งต่องาน</li>
-          <li>จ้างงานแบบยืนยันสองฝ่าย มีผู้ปกครองดูแลสำหรับอายุต่ำกว่า 20 ปี</li>
-        </ul>
-        <div class="hero-cta">
-          <a class="btn primary" href="#/signup">เริ่มเวิร์กช็อปฟรี ${arrow()}</a>
-          <a class="btn ghost" href="#/courses">ดูคอร์สและเวิร์กช็อป</a>
-        </div>
+        <p class="eyebrow">สำหรับผู้เรียนอายุ 15 ปีขึ้นไป</p>
+        <h1>ฝึกทักษะใหม่<br><span>สร้างพอร์ตจากงานจริง</span></h1>
+        <p class="lede">เลือกคอร์ส ทำโจทย์เวิร์กช็อป แล้วเก็บผลงานไว้สมัครงาน</p>
+        <form class="home-search" role="search" data-nav="courses">
+          <input type="hidden" name="all" value="1">
+          <input type="search" name="q" aria-label="ค้นหาคอร์ส" placeholder="เช่น กราฟิก">
+          <button class="btn primary" type="submit">ค้นหา</button>
+        </form>
+        <div class="browse-links"><a href="#/courses?all=1">ดูทุกคอร์ส</a><a href="#/courses?all=1&amp;free=1">ดูเฉพาะคอร์สฟรี</a></div>
       </div>
-      ${heroVisual(state)}
+      ${featured(pick)}
     </div>
     <dl class="hero-stats">
       <div><dt>คอร์สทั้งหมด</dt><dd>${st.courses}</dd></div>
       <div><dt>เวิร์กช็อปเปิดรับ</dt><dd>${st.openWorkshops}</dd></div>
       <div><dt>สายงาน</dt><dd>${st.fields}</dd></div>
-      <div><dt>ตรวจด้วย AI ฟรี</dt><dd>3 <small>ครั้ง/งาน</small></dd></div>
+      <div><dt>ตรวจฟรีต่องาน</dt><dd>3 <small>ครั้ง</small></dd></div>
     </dl>
   </header>
+
+  ${shown.length ? html`<section class="band" id="courses">
+    <div class="band-head row between wrap">
+      <div><p class="eyebrow">เวิร์กช็อปแนะนำ</p><h2 class="section-title">เลือกโจทย์ที่อยากลอง</h2><a href="#/courses?all=1">ดูคอร์สทั้งหมด ↗</a></div>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-go="#/home" data-scroll="courses" ${picked ? '' : html`aria-selected="true"`}>ทั้งหมด</button>
+        ${tracks.map((t) => html`<button type="button" role="tab" data-go="#/home?track=${encodeURIComponent(t)}" data-scroll="courses" ${picked === t ? html`aria-selected="true"` : ''}>${t}</button>`)}
+      </div>
+    </div>
+    <div class="course-grid">${shown.map((w) => {
+      const c = openCohort(w, now);
+      const open = Date.parse(c.deadline) >= Date.parse(now);
+      return html`<a class="card course" href="#/workshops/${w.id}">
+        ${workshopCover(w, open)}
+        <h3>${w.title}</h3>
+        <ul class="meta"><li>ส่งภายใน ${fmtDate(c.deadline)}</li><li>${open ? 'เปิดรับ' : 'ปิดรับแล้ว'}</li></ul>
+        <div class="row between">${c.sponsorEmployerId ? html`<span class="chip sponsor">มีบริษัทสนับสนุน</span>` : html`<span class="muted small">ฟรี</span>`}
+          <span class="go">${state.session ? 'ดูโจทย์' : 'เข้าสู่ระบบเพื่อดูโจทย์'} ${arrow()}</span></div>
+      </a>`;
+    })}</div>
+  </section>` : ''}
 
   <section class="band">
     <div class="band-head center"><p class="eyebrow">ใช้งานอย่างไร</p><h2 class="section-title">จากโจทย์แรก ถึงงานแรก<br><span class="soft-ink">ใน 4 ขั้น</span></h2></div>
@@ -107,7 +116,7 @@ export function renderHome(state, query = {}, now) {
     <div class="dark-grid">
       <div>
         <p class="eyebrow">ปลอดภัยทั้งสองฝ่าย</p>
-        <h2 class="section-title">จ้างงานแบบยืนยันสองฝ่าย<br><span class="soft-dark">ไม่มีใครถูกเท</span></h2>
+        <h2 class="section-title">จ้างงานแบบยืนยันสองฝ่าย<br><span class="soft-dark">ติดตามสถานะได้ทุกขั้น</span></h2>
         <ul class="feature-list">
           <li><strong>บัญชีเดียว ทั้งเรียนและจ้าง</strong><span>ทุกคนสมัครเป็นผู้ใช้ อายุ 20 ปีขึ้นไปเห็นเมนูนายจ้าง ค้นหา ทักแชท และจ้างงานได้</span></li>
           <li><strong>ผู้ปกครองได้รับแจ้ง</strong><span>ทุกครั้งที่ผู้ใช้อายุต่ำกว่า 20 ปีกดรับงาน</span></li>
@@ -143,36 +152,14 @@ export function renderHome(state, query = {}, now) {
   </section>
 
   <section class="band">
-    <div class="band-head center"><p class="eyebrow">คำถามที่พบบ่อย</p><h2 class="section-title">มีคำถาม? เรามีคำตอบ</h2></div>
+    <div class="band-head center"><p class="eyebrow">คำถามที่พบบ่อย</p><h2 class="section-title">เรื่องที่ควรรู้ก่อนเริ่ม</h2></div>
     <div class="faq">${FAQ.map(([q, a], i) => html`<details ${i === 0 ? 'open' : ''}><summary>${q}</summary><p>${a}</p></details>`)}</div>
-  </section>
-
-  <section class="band" id="courses">
-    <div class="band-head row between wrap">
-      <div><p class="eyebrow">เวิร์กช็อปแนะนำ</p><h2 class="section-title">โจทย์ที่เปิดรับตอนนี้</h2><a href="#/courses">ดูคอร์สทั้งหมด ↗</a></div>
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-go="#/home" data-scroll="courses" ${picked ? '' : html`aria-selected="true"`}>ทั้งหมด</button>
-        ${tracks.map((t) => html`<button type="button" role="tab" data-go="#/home?track=${encodeURIComponent(t)}" data-scroll="courses" ${picked === t ? html`aria-selected="true"` : ''}>${t}</button>`)}
-      </div>
-    </div>
-    <div class="course-grid">${shown.map((w) => {
-      const c = openCohort(w, now);
-      const open = Date.parse(c.deadline) >= Date.parse(now);
-      const peers = new Set(state.submissions.filter((s) => s.cohortId === c.id).map((s) => s.userId)).size;
-      return html`<a class="card course" href="#/workshops/${w.id}">
-        ${workshopCover(w, open)}
-        <h3>${w.title}</h3>
-        <ul class="meta"><li>ส่งภายใน ${fmtDate(c.deadline)}</li><li>ทำพร้อมเพื่อนในรุ่น ${peers} คน</li></ul>
-        <div class="row between">${c.sponsorEmployerId ? html`<span class="chip sponsor">มีบริษัทสนับสนุน</span>` : html`<span class="muted small">ฟรี</span>`}
-          <span class="go">ดูโจทย์ ${arrow()}</span></div>
-      </a>`;
-    })}</div>
   </section>
 
   <section class="cta-sky">
     <h2>เส้นทางงานแรกของคุณ<br><span class="soft">เริ่มที่นี่</span></h2>
     <div class="hero-cta">
-      <a class="btn primary" href="#/signup">เริ่มเวิร์กช็อปฟรี ${arrow()}</a>
+      <a class="btn primary" href="#/courses?all=1">เลือกคอร์ส ${arrow()}</a>
       <a class="btn dark" href="#/login">เข้าสู่ระบบ</a>
     </div>
   </section>`);

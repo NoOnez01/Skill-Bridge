@@ -34,19 +34,26 @@ export async function linkGoogle() {
   return sb.auth.linkIdentity({ provider: 'google', options: { redirectTo: redirectTo() } });
 }
 
-// Sign-in methods on this account: [{ provider, email }].
-export async function myIdentities() {
+// Add LINE to the signed-in account (e.g. a Google or email account).
+export async function linkLine() {
   const sb = await client();
-  const { data, error } = await sb.auth.getUserIdentities();
-  if (error) throw error;
-  return (data?.identities ?? []).map((i) => ({ provider: i.provider, email: i.identity_data?.email ?? '' }));
+  return sb.auth.linkIdentity({ provider: LINE_PROVIDER, options: { redirectTo: redirectTo(), queryParams: { bot_prompt: 'aggressive' } } });
 }
 
-// The account's own email (a LINE/Google account carries the email the provider shared, if any).
-export async function myEmail() {
+// Fetch all sign-in methods together so the email and LINE status belong to the same account.
+export async function signInMethods() {
   const sb = await client();
-  const { data } = await sb.auth.getUser();
-  return data?.user?.email ?? '';
+  const { data, error } = await sb.auth.getUser();
+  if (error) throw error;
+  const user = data.user;
+  if (!Array.isArray(user?.identities)) throw new Error('missing_identities');
+  return {
+    email: user.email ?? '',
+    pendingEmail: user.new_email ?? '',
+    identities: user.identities.map(({ provider, identity_data: info }) => ({
+      provider, email: info?.email ?? '', name: info?.name || info?.full_name || info?.displayName || '',
+    })),
+  };
 }
 
 // Add or change the password of the signed-in account, so it can also sign in with email + password.
@@ -88,8 +95,14 @@ export async function setProfileImage(kind, path) {
   return rpc('set_profile_image', { p_kind: kind, p_path: path || null });
 }
 
-export async function verifyMyAge(idNumber) {
-  return rpc('verify_my_age', { p_id_number: String(idNumber ?? '') });
+export async function verifyWithIapp(form) {
+  const sb = await client();
+  const { data, error } = await sb.functions.invoke('verify-iapp', { body: form });
+  if (error) {
+    try { return { error: (await error.context.json()).error }; }
+    catch { return { error: 'unavailable' }; }
+  }
+  return data?.verified === true ? { verified: true } : { error: 'unavailable' };
 }
 
 export async function signInWithPassword(email, password) {

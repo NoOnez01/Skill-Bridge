@@ -11,9 +11,11 @@ const notice = () => html`<div class="panel privacy"><h2>ประกาศค�
   <p class="muted small">ฉบับ ${PDPA_VERSION} · ข้อความตัวอย่างช่วงนำร่อง ต้องให้นักกฎหมายตรวจก่อนใช้จริง</p>
   <dl class="pdpa-list">${PDPA_SECTIONS.map(([t, d]) => html`<div><dt>${t}</dt><dd>${d}</dd></div>`)}</dl></div>`;
 
-export function renderPrivacy() {
+export function renderPrivacy(state) {
+  const p = state && me(state);
   return String(html`<header class="hero"><p class="eyebrow">ความเป็นส่วนตัว</p><h1>เราดูแลข้อมูลของคุณอย่างไร</h1>
       <p class="lede">ตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) เก็บเท่าที่จำเป็น บอกชัดว่าใช้ทำอะไร และคุณขอดู แก้ ลบ หรือถอนความยินยอมได้</p></header>
+    ${p && p.kind !== 'admin' ? dataPanel(state, p) : ''}
     ${notice()}`);
 }
 
@@ -25,13 +27,12 @@ export function renderConsent(state) {
     ${notice()}
     <form class="panel stack-form" data-action="acceptPdpa">
       <label class="radio"><input type="checkbox" name="agree" required> ข้าพเจ้าอ่านและยินยอมให้เก็บและใช้ข้อมูลตามประกาศนี้</label>
-      <p class="muted small">ผู้ใช้อายุต่ำกว่า 20 ปี ผู้ปกครองจะยืนยันความยินยอมอีกขั้นผ่านลิงก์บนมือถือ · ถอนความยินยอมได้ทุกเมื่อที่เมนู "ข้อมูลของฉัน"</p>
+      <p class="muted small">ผู้ใช้อายุต่ำกว่า 20 ปี ผู้ปกครองจะยืนยันความยินยอมอีกขั้นผ่านลิงก์บนมือถือ · ถอนความยินยอมได้ที่<a href="#/privacy">หน้าความเป็นส่วนตัว</a></p>
       <div class="row wrap"><button class="btn primary" type="submit">ยินยอมและเริ่มใช้งาน ${arrow()}</button>
         <button class="btn ghost" type="button" data-action="logout">ไม่ยินยอม ออกจากระบบ</button></div>
     </form>`);
 }
 
-// Owner-only panel on the profile.
 // Gmail notifications: on by default, sent to the sign-in email unless another address is given.
 export function emailNotifyPanel(state, p) {
   if (state.session !== p.id) return '';
@@ -51,8 +52,8 @@ export function emailNotifyPanel(state, p) {
 export function dataPanel(state, p) {
   if (state.session !== p.id) return '';
   const mine = (state.dataRequests ?? []).filter((r) => r.userId === p.id).reverse();
-  return html`<div class="panel" id="my-data"><h2>ข้อมูลของฉัน (PDPA)</h2>
-    <p class="muted small">ยินยอมเมื่อ ${p.pdpaAt ? fmtDate(p.pdpaAt) : '-'} · ฉบับ ${p.pdpaVersion ?? '-'} · <a href="#/privacy">อ่านประกาศ</a></p>
+  return html`<div class="panel" id="my-data"><h2>ส่งคำขอเกี่ยวกับข้อมูลส่วนตัว</h2>
+    <p class="muted small">ยินยอมเมื่อ ${p.pdpaAt ? fmtDate(p.pdpaAt) : '-'} · ฉบับ ${p.pdpaVersion ?? '-'}</p>
     <form class="inline-form" data-action="requestData">
       <label class="sr" for="dr-kind">คำขอ</label>
       <select id="dr-kind" name="kind">${Object.entries(DATA_REQUESTS).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select>

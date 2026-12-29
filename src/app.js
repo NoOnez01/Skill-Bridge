@@ -9,6 +9,7 @@ import { me, unreadCount, eligibilityOf, canEmploy } from './selectors.js';
 import { renderHome } from './ui/views/home.js';
 import { renderLogin, renderSignup, renderOnboarding } from './ui/views/auth.js';
 import * as real from './auth/supabase-auth.js';
+import { authReturnError, authErrorText } from './auth/callback.js';
 import * as remote from './remote.js';
 import { onboardingRow, displayNameFrom } from './auth/profile.js';
 import { localDate } from './domain/age.js';
@@ -26,6 +27,7 @@ import { createAssessor } from './domain/assessor.js';
 import { renderCourses, renderCourseDetail } from './ui/views/courses.js';
 import { renderVerifyAge } from './ui/views/identity.js';
 import { renderPrivacy, renderConsent } from './ui/views/privacy.js';
+import { renderProfileSettings } from './ui/views/profile-settings.js';
 import { renderSettings } from './ui/views/settings.js';
 import { needsConsent, PDPA_VERSION } from './domain/pdpa.js';
 import { isEmail } from '../supabase/functions/_shared/email.js';
@@ -41,7 +43,7 @@ import { rulesOf, checkSubmission, COURSE_IMAGE, MAX_SUMMARY, axesFromForm } fro
 import { ALL_KEYS as REVIEW_KEYS } from './domain/review.js';
 import { fitBox, isImageKind, allowedSource, imagePath } from './domain/profile-images.js';
 import { checkShowcase, showcaseOf, IMAGE_SPEC as SHOWCASE_IMAGE } from './domain/showcase.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, LINE_PROVIDER, ASSESSOR_MODE, ASSESSOR_FUNCTION } from './config.js';
 
 // Anti-clickjacking: GitHub Pages cannot send X-Frame-Options / CSP frame-ancestors, so refuse to run inside a frame.
 if ((() => { try { return window.top !== window.self; } catch { return true; } })()) {
@@ -60,9 +62,10 @@ const ROUTES = {
   home: [(s, _p, q, now) => renderHome(s, q, now), false],
   login: [(s, _p, q, now) => renderLogin(s, q, now), false],
   signup: [(s, _p, q) => renderSignup(s, q), false],
+  'profile-settings': [renderProfileSettings, true],
   settings: [(s, _p, _q, now) => renderSettings(s, now, linkedState), true],
   'verify-age': [(s, _p, _q, now) => renderVerifyAge(s, now), true],
-  privacy: [() => renderPrivacy(), false],
+  privacy: [renderPrivacy, false],
   consent: [(s) => renderConsent(s), true],
   dashboard: [(s, _p, q, now) => renderDashboard(s, q, now), true],
   search: [(s, _p, q, now) => renderSearch(s, q, now), true],
@@ -88,14 +91,44 @@ let guardianState = { status: 'loading' }; // the guardian's form, keyed by toke
 let verifyState = { status: 'loading', code: null }; // public certificate check, keyed by code
 let linkedState = { status: 'off', identities: [] }; // sign-in methods on the real account (settings page)
 
+const LINK_KEY = 'sb-linking'; // provider being linked, kept across the round trip to LINE/Google
+
+// Back from LINE/Google/an email link. A reported error is taken out of the address before the Supabase client
+// starts: it would otherwise sign the user out when linking (not signing in) was cancelled or refused.
+function handleAuthReturn() {
+  const linking = sessionStorage.getItem(LINK_KEY);
+  sessionStorage.removeItem(LINK_KEY);
+  const failed = authReturnError(location.search, location.hash);
+  if (failed) {
+    history.replaceState(null, '', `${location.pathname}${linking ? '#/settings' : '#/login'}`);
+    const cancelled = linking && failed.code === 'access_denied';
+    return { linking, message: cancelled ? 'ยกเลิกการเชื่อมบัญชีแล้ว ลองใหม่ได้ทุกเมื่อ' : authErrorText(failed) };
+  }
+  if (!linking || !new URLSearchParams(location.search).has('code')) return { linking: null, message: '' };
+  history.replaceState(null, '', `${location.pathname}${location.search}#/settings`);
+  return { linking, message: '' };
+}
+
 async function loadIdentities() {
-  if (!real.isConfigured() || !String(store.getState().session ?? '').startsWith('sb:')) { linkedState = { status: 'off', identities: [] }; return; }
-  linkedState = { status: 'loading', identities: [] };
+  const session = store.getState().session;
+  if (!isRemoteSession()) { linkedState = { status: 'off', identities: [] }; return; }
+  const request = { status: 'loading', identities: [], session };
+  linkedState = request;
+  let methods;
   try {
-    const [identities, email] = await Promise.all([real.myIdentities(), real.myEmail().catch(() => '')]);
-    linkedState = { status: 'ready', identities, email };
-  } catch { linkedState = { status: 'off', identities: [] }; }
-  if (location.hash.startsWith('#/settings')) render();
+    methods = await real.signInMethods();
+  } catch { /* Show a retry button instead of treating the account as unlinked. */ }
+  if (linkedState !== request || session !== store.getState().session) return;
+  linkedState = methods ? { status: 'ready', session, ...methods } : { status: 'error', session, identities: [] };
+  if (parseRoute(location.hash).path[0] !== 'settings') return;
+  render();
+  if (methods && authReturn.linking && !authReturn.message) {
+    const provider = authReturn.linking;
+    authReturn.linking = null;
+    const connected = methods.identities.some((i) => i.provider === provider);
+    const label = provider === 'google' ? 'Google' : 'LINE';
+    banner(connected ? `เชื่อม ${label} แล้ว ใช้เข้าสู่บัญชีนี้ได้เลย` : `ยังไม่ได้เชื่อม ${label} กรุณาลองใหม่`, !connected);
+  }
 }
 
 // Resize to JPEG in the browser (drops EXIF/GPS). Cover: centre-crop 1500×500. Back cover: long side ≤ 1920.
@@ -241,7 +274,9 @@ const home = () => (store.getState().session ? '#/dashboard' : '#/home');
 function renderAccount(state) {
   const p = me(state);
   if (!p) {
-    $('#account').innerHTML = String(html`<a class="btn primary hdr-cta" href="#/login">เข้าสู่ระบบ</a>`);
+    $('#account').innerHTML = String(html`<a class="public-courses" href="#/courses?all=1">คอร์สทั้งหมด</a>
+      <a class="public-login" href="#/login">เข้าสู่ระบบ</a>
+      <a class="btn primary hdr-cta" href="#/signup">สมัครสมาชิก</a>`);
     return;
   }
   // Signed in: navigation lives in the sidebar; the top bar only keeps a menu button for small screens.
@@ -266,14 +301,14 @@ function render() {
   const route = Object.hasOwn(ROUTES, name) ? ROUTES[name] : null;
   if (!route) { location.replace(home()); return; }
   if (route[1] && !state.session) { location.replace(`#/login?return=${encodeURIComponent(location.hash)}`); return; }
-  if ((name === 'login' || name === 'signup') && state.session) { location.replace('#/dashboard'); return; }
+  if ((name === 'login' || name === 'signup') && state.session) { location.replace(returnTo(location.hash)); return; }
   if (name === 'dashboard' && me(state)?.kind === 'admin') { location.replace('#/admin'); return; }
   if (name === 'onboarding' && !pendingUser) { location.replace(home()); return; }
   // PDPA: signed-in people accept the current privacy notice before using the app.
   if (state.session && needsConsent(me(state)) && !['consent', 'privacy', 'verify'].includes(name)) { location.replace('#/consent'); return; }
   if (name === 'guardian' && guardianState.token !== query.t) { guardianState = { status: 'loading', token: query.t }; loadGuardianForm(query.t); }
   if (name === 'guardian-invite' && !state.session?.startsWith('sb:')) { location.replace(home()); return; }
-  if (name === 'settings' && lastRoute !== location.hash) loadIdentities();
+  if (name === 'settings' && (lastRoute !== location.hash || linkedState.session !== state.session)) loadIdentities();
   if (name === 'verify' && verifyState.code !== (path[1] ?? '').toUpperCase()) {
     verifyState = { status: 'loading', code: (path[1] ?? '').toUpperCase() };
     loadVerify(verifyState.code);
@@ -482,7 +517,6 @@ const AFTER = {
   draftStart: () => { location.hash = '#/assessment'; },
   draftCancel: () => { location.hash = '#/assessment'; },
   issueCertificate: (r) => { if (r.code) location.hash = `#/verify/${r.code}`; },
-  verifyAge: () => { location.hash = '#/dashboard'; },
   adminCourseSave: () => { if (location.hash.includes('edit=')) location.hash = '#/admin?tab=courses'; },
   adminWorkshopSave: () => { if (location.hash.includes('edit=')) location.hash = '#/admin?tab=workshops'; },
   acceptPdpa: () => { location.hash = returnTo(location.hash) === '#/dashboard' ? '#/dashboard' : returnTo(location.hash); },
@@ -591,10 +625,6 @@ const REMOTE_HANDLERS = {
   },
   adminCloseDataRequest: async ({ id }) => {
     await remote.adminCloseDataRequest(id);
-    return { ok: true };
-  },
-  verifyAge: async ({ idNumber }) => {
-    await remote.verifyMyAge(idNumber);
     return { ok: true };
   },
   requestGrade: ({ submissionId }, state, now) => remote.requestGrade(submissionId, state, now),
@@ -731,9 +761,24 @@ document.addEventListener('click', async (e) => {
       if (!real.isConfigured()) { banner('ยังไม่ได้ตั้งค่า Supabase', true); return; }
       const { error } = await real.signInWithGoogle().catch((err) => ({ error: err }));
       if (error) banner(realError(error), true);
-    } else if (realBtn.dataset.real === 'link-google') {
-      const { error } = await real.linkGoogle().catch((err) => ({ error: err }));
-      if (error) banner(/manual linking/i.test(error.message ?? '') ? ERROR_TEXT.linking_off : realError(error), true);
+    } else if (realBtn.dataset.real === 'link-google' || realBtn.dataset.real === 'link-line') {
+      const viaLine = realBtn.dataset.real === 'link-line';
+      if (!isRemoteSession() || linkedState.status !== 'ready') return;
+      realBtn.disabled = true;
+      const label = realBtn.textContent;
+      if (viaLine) realBtn.textContent = 'กำลังเปิด LINE…';
+      try {
+        sessionStorage.setItem(LINK_KEY, viaLine ? LINE_PROVIDER : 'google');
+        const { data, error } = await (viaLine ? real.linkLine() : real.linkGoogle());
+        if (error || !data?.url) throw error ?? new Error('missing_provider_url');
+      } catch (error) {
+        realBtn.disabled = false;
+        if (viaLine) realBtn.textContent = label;
+        try { sessionStorage.removeItem(LINK_KEY); } catch { /* Browser storage is unavailable. */ }
+        const message = /manual linking/i.test(error.message ?? '') ? ERROR_TEXT.linking_off
+          : authErrorText({ code: error.code, description: error.message });
+        banner(message, true);
+      }
     } else if (realBtn.dataset.real === 'guardian-invite') {
       makeInvite();
     } else if (realBtn.dataset.real === 'admin-set') {
@@ -755,7 +800,14 @@ document.addEventListener('click', async (e) => {
     return;
   }
   const local = e.target.closest('[data-local]');
+  if (local?.dataset.local === 'retry-identities') {
+    local.disabled = true;
+    local.textContent = 'กำลังตรวจสอบ…';
+    await loadIdentities();
+    return;
+  }
   if (local?.dataset.local === 'dismiss') { $('#banner').hidden = true; return; }
+  if (local?.dataset.local === 'focus-email') { e.preventDefault(); $('#add-email')?.focus(); return; }
   if (local?.dataset.local === 'ai-refresh') { loadAiRuns(); return; }
   if (local?.dataset.local === 'toggle-nav') { document.body.classList.toggle('nav-open'); return; }
   if (local?.dataset.local === 'close-nav') { document.body.classList.remove('nav-open'); return; }
@@ -781,6 +833,7 @@ document.addEventListener('submit', async (e) => {
   if (realForm) {
     e.preventDefault();
     const kind = realForm.dataset.real;
+    if (kind === 'iapp') { await checkIapp(realForm); return; }
     const fields = Object.fromEntries(new FormData(realForm));
     if (kind === 'guardian-sign') { await signGuardian(realForm); return; }
     if (kind === 'onboard') { await finishOnboarding(realForm); return; }
@@ -797,6 +850,53 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   run(payloadFrom(form, form), form);
 });
+
+const verificationErrors = {
+  image: 'ใช้ภาพ JPG หรือ PNG ขนาดไม่เกินภาพละ 5 MB',
+  card: 'อ่านบัตรไม่ครบ ลองถ่ายบัตรใหม่ในที่สว่างโดยไม่ให้มีแสงสะท้อน',
+  expired: 'กรุณาใช้บัตรที่ยังไม่หมดอายุ',
+  dob: 'วันเกิดไม่ตรงกับบัญชี ตรวจภาพหรือขอแก้ไขที่หน้าความเป็นส่วนตัว',
+  liveness: 'ตรวจบุคคลจริงไม่ผ่าน กรุณาถ่ายเซลฟีใหม่ในที่สว่าง',
+  face: 'เปรียบเทียบใบหน้าไม่ผ่าน กรุณาถ่ายหน้าตรงให้ชัดเจน',
+  limit: 'ตรวจครบ 3 ครั้งแล้ว ลองอีกครั้งหลังครบ 24 ชั่วโมงนับจากครั้งแรก',
+  review: 'ยืนยันบัตรนี้ไม่ได้ กรุณาติดต่อทีมงาน',
+  signed_out: 'กรุณาเข้าสู่ระบบใหม่',
+  ineligible: 'กรุณาตรวจสอบสถานะบัญชีและอายุก่อนยืนยัน',
+  consent: 'โปรดยืนยันความยินยอมก่อนส่งภาพ',
+  unavailable: 'ระบบตรวจสอบยังไม่พร้อม กรุณาลองใหม่ภายหลัง',
+};
+
+async function checkIapp(form) {
+  if (inFlight || !isRemoteSession()) return banner('กรุณารอหรือเข้าสู่ระบบใหม่', true);
+  const body = new FormData(form);
+  const status = form.querySelector('[role=status]');
+  const button = form.querySelector('button');
+  for (const file of [body.get('card'), body.get('selfie')]) {
+    if (!file?.size || file.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png'].includes(file.type)) {
+      status.textContent = verificationErrors.image;
+      return;
+    }
+  }
+  const session = store.getState().session;
+  inFlight = true;
+  button.disabled = true;
+  status.textContent = 'กำลังตรวจสอบ กรุณารอสักครู่…';
+  try {
+    const result = await real.verifyWithIapp(body);
+    if (store.getState().session !== session) return;
+    if (!result.verified) {
+      const msg = Object.hasOwn(verificationErrors, result.error) ? verificationErrors[result.error] : verificationErrors.unavailable;
+      if (form.isConnected) status.textContent = msg;
+      else banner(msg, true);
+      return;
+    }
+    form.reset();
+    status.textContent = 'ผ่านการตรวจสอบแล้ว';
+    await syncRealSession({ navigate: false });
+    if (parseRoute(location.hash).path[0] === 'verify-age' && me(store.getState())?.ageVerified) location.hash = '#/dashboard';
+  } catch { status.textContent = verificationErrors.unavailable; }
+  finally { button.disabled = false; inFlight = false; }
+}
 
 async function saveBio({ bio }) {
   try {
@@ -875,9 +975,20 @@ async function finishOnboarding(form) {
 
 store.subscribe(render);
 window.addEventListener('hashchange', render);
+// Back from the provider via browser history may restore a disabled link button.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted && parseRoute(location.hash).path[0] === 'settings') {
+    sessionStorage.removeItem(LINK_KEY);
+    loadIdentities();
+  }
+});
 window.addEventListener('resize', syncLayoutVars);
+const authReturn = real.isConfigured() ? handleAuthReturn() : { linking: null, message: '' };
 render();
+if (authReturn.message) banner(authReturn.message, true);
 if (real.isConfigured()) {
-  syncRealSession();
+  syncRealSession().then(() => {
+    if (authReturn.message) banner(authReturn.message, true);
+  });
   real.onAuthChange((event) => { if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') syncRealSession(); }).catch(() => {});
 }

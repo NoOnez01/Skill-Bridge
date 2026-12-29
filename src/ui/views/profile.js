@@ -102,17 +102,6 @@ function creditPanel(state, p) {
   </div>`;
 }
 
-function bioEditor(state, p) {
-  if (state.session !== p.id) return '';
-  const val = p.kind === 'user' ? (p.bio ?? '') : (p.about ?? '');
-  return html`<div class="panel"><h2>แนะนำตัว</h2>
-    <form class="inline-form" data-real="update-bio">
-      <label class="sr" for="bio-input">แนะนำตัว</label>
-      <input id="bio-input" name="bio" maxlength="300" value="${val === 'บัญชีจริง' ? '' : val}" placeholder="${p.kind === 'user' ? 'แนะนำตัวสั้นๆ เช่น กำลังเรียนสายไหน สนใจงานอะไร' : 'แนะนำร้านหรือบริษัทสั้นๆ'}">
-      <button class="btn primary small" type="submit">บันทึก</button>
-    </form></div>`;
-}
-
 function contactBox(state, p, now) {
   const viewer = me(state);
   if (p.kind !== 'user' || viewer.id === p.id) return '';
@@ -174,10 +163,11 @@ export function renderProfile(state, id, now, fieldId = null) {
     <header class="hero ${cover ? 'has-cover' : ''}">${cover ? html`<img class="profile-cover" src="${cover}" alt="ปกพอร์ตโฟลิโอของ ${p.name}">` : ''}<div class="profile-head">${avatarOf(state, p, 'xl')}<div>
       <p class="eyebrow">${{ user: 'โปรไฟล์ผู้ใช้', admin: 'โปรไฟล์ผู้ดูแลระบบ' }[p.kind] ?? 'โปรไฟล์นายจ้าง'}</p>
       <h1>${p.name}</h1>${headline(state, p, now)}<div class="row wrap">${badges}</div>
-      <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p></div></div></header>
+      <p class="lede">${p.kind === 'user' ? p.bio : p.about}</p>
+      ${state.session === p.id ? html`<a class="btn primary small" href="#/profile-settings">แก้ไขโปรไฟล์</a>` : ''}</div></div></header>
     ${state.session === p.id ? ageCheckNotice(state, now) : ''}
     <div class="two-col">
-      <div class="col">${bioEditor(state, p)}${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? html`${competencyPanel(state, p.id)}${certificatesPanel(state, p.id)}${showcasePanel(state, p)}${portfolio(state, p.id)}` : ''}${history(state, p)}</div>
-      <div class="col">${creditPanel(state, p)}${state.session === p.id ? html`<div class="panel"><h2>บัญชีของฉัน</h2><p class="muted small">ชื่อ การแจ้งเตือนทาง Gmail การยืนยันตัวตน และข้อมูลส่วนบุคคล (PDPA)</p><a class="btn small" href="#/settings">ตั้งค่าบัญชี ${arrow()}</a></div>` : ''}${safety(state, p)}</div>
+      <div class="col">${contactBox(state, p, now)}${p.kind === 'user' ? skillSection(state, p, fieldId) : ''}${p.kind === 'user' ? html`${competencyPanel(state, p.id)}${certificatesPanel(state, p.id)}${showcasePanel(state, p)}${portfolio(state, p.id)}` : ''}${history(state, p)}</div>
+      <div class="col">${creditPanel(state, p)}${state.session === p.id ? html`<div class="panel"><h2>บัญชีของฉัน</h2><p class="muted small">การยืนยันอายุ วิธีเข้าสู่ระบบ และการแจ้งเตือน</p><a class="btn small" href="#/settings">ตั้งค่าบัญชี ${arrow()}</a></div>` : ''}${safety(state, p)}</div>
     </div>`);
 }

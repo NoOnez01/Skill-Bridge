@@ -195,7 +195,7 @@ export function growthToState(growth) {
 // Growth lists for the state; also marks people whose 20+ age check passed (from growth_snapshot().ageVerified).
 function growthRest(growth, people, session, jobs) {
   if (!growth) {
-    for (const p of Object.values(people)) Object.assign(p, { ageVerified: true, pdpaVersion: PDPA_VERSION });
+    for (const p of Object.values(people)) Object.assign(p, { ageVerified: p.ageVerified === true, pdpaVersion: PDPA_VERSION });
     const { ageVerifiedIds: _a, myConsent: _m, myNotify: _n, jobPayments: _j, images: _i, ...empty } = growthToState(null);
     return empty;
   }
@@ -224,10 +224,6 @@ export const removeShowcase = (id) => sb.removeShowcase(id);
 export const uploadShowcaseImage = (path, blob) => sb.uploadShowcaseImage(path, blob);
 export const uploadProfileImage = (path, blob) => sb.uploadProfileImage(path, blob);
 export const adminCloseDataRequest = (id) => sb.adminCloseDataRequest(id);
-
-export async function verifyMyAge(idNumber) {
-  return sb.verifyMyAge(idNumber);
-}
 
 export async function loadPublicLanding() {
   return sb.publicLanding();

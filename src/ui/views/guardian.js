@@ -15,7 +15,7 @@ export function renderGuardianInvite(state, { url = '', expiresAt = '', status =
         <p class="muted">ผู้ปกครองเปิดลิงก์บนมือถือ กรอกข้อมูลและยืนยันได้ในไม่กี่นาที ลิงก์ใช้ได้ครั้งเดียว หมดอายุ ${fmtDateTime(expiresAt)}</p>
         <input readonly value="${url}" aria-label="ลิงก์สำหรับผู้ปกครอง">
         <div class="row wrap">
-          <a class="btn line-btn" href="${lineShareUrl(`ช่วยยืนยันการใช้งาน SkillBridge ให้หน่อยนะ ${url}`)}" target="_blank" rel="noopener">ส่งทาง LINE ${arrow()}</a>
+          <a class="btn line-btn" href="${lineShareUrl(`ช่วยยืนยันการใช้งาน SkillBridge ให้หน่อยนะ ${url}`)}" target="_blank" rel="noopener"><img src="assets/line.png" width="28" height="28" alt="">ส่งทาง LINE ${arrow()}</a>
           <button class="btn" type="button" data-real="copy-invite" data-url="${url}">คัดลอกลิงก์</button>
         </div>
         <p class="muted small">เมื่อผู้ปกครองยืนยันแล้ว กลับมาที่หน้านี้หรือโหลดหน้าใหม่ บัญชีจะปลดล็อกทันที</p>

@@ -15,7 +15,7 @@ test('CSP: scripts only from this site; no plugins, base or foreign forms', () =
   assert.equal(directive('object-src'), "object-src 'none'");
   assert.equal(directive('base-uri'), "base-uri 'self'");
   assert.equal(directive('form-action'), "form-action 'self'");
-  assert.match(directive('connect-src'), /https:\/\/xcxvcuqhwmqbhpmpjqku\.supabase\.co/);
+  assert.match(directive('connect-src'), /https:\/\/oihupjxuhvkxjfgjkbmc\.supabase\.co/);
   assert.doesNotMatch(csp, /unsafe-eval/);
   assert.match(index, /<meta name="referrer" content="no-referrer">/);
 });

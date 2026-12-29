@@ -20,7 +20,7 @@ UI copy is Thai.
 
 ## Real accounts (Supabase Auth)
 
-- Project ref `xcxvcuqhwmqbhpmpjqku` (folder is linked: `supabase/`). Schema lives in `supabase/migrations/`;
+- Project ref `oihupjxuhvkxjfgjkbmc` (folder is linked: `supabase/`). Schema lives in `supabase/migrations/`;
   apply with `supabase db push`. `profiles` has RLS (own row only) and a trigger that stops owners from setting
   `verification` / `guardian_verified` / `kind` — the team sets those in the dashboard.
 - Sign-in: LINE via custom provider `custom:line` (manual OAuth2 config, LINE Login channel, email optional,
